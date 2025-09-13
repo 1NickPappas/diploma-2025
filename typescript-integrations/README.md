@@ -22,7 +22,8 @@ Reusable TypeScript utilities for creating privacy-preserving IoT data verificat
 pnpm install
 pnpm build
 pnpm test
-pnpm demo  # See it in action!
+pnpm demo      # See basic privacy demo
+pnpm demo-2    # See 60-snapshot verification demo
 ```
 
 ## Scripts
@@ -34,6 +35,7 @@ pnpm demo  # See it in action!
 - `pnpm test:coverage` - Run tests with coverage report (92%+ coverage)
 - `pnpm typecheck` - Type checking without emit
 - `pnpm demo` - Run interactive Merkle tree demo
+- `pnpm demo-2` - Run 60-snapshot verification demo
 - `pnpm check-all` - Run all checks (typecheck + build + test + coverage)
 - `pnpm clean` - Remove dist directory
 
@@ -230,3 +232,48 @@ struct DeviceBatchMetadata has key, store {
 ✅ **Replay Attack Prevention** - Sequence numbers in readings
 ✅ **Unique Batch IDs** - Cryptographically secure randomness
 ✅ **Memory Safety** - Automatic cleanup of old batches
+
+## Historical Data Verification
+
+Run `pnpm demo-2` to see a complete demonstration of:
+
+### 🔍 **60-Snapshot Model**
+- 1 device collecting data every 10 seconds for 10 minutes
+- 60 snapshots × 4 sensors = 240 total sensor readings
+- 1 Merkle root stored on blockchain (240:1 cost reduction)
+
+### ✅ **Perfect Verification**
+```typescript
+// 1. Historical data collected (60 snapshots)
+const snapshots = [...] // Retrieved from secure off-chain storage
+
+// 2. Convert to sensor readings for Merkle tree
+const readings = snapshots.flatMap(snapshot =>
+  Object.entries(snapshot.readings).map(([sensorType, reading]) => ({
+    deviceId: snapshot.deviceId,
+    timestamp: snapshot.timestamp,
+    sensorType,
+    value: reading.value,
+    unit: reading.unit,
+    sequence: reading.sequence
+  }))
+)
+
+// 3. Recreate Merkle tree from historical data
+const historicalTree = new MerkleTree(readings)
+const recomputedRoot = historicalTree.getRootHash()
+
+// 4. Verify against blockchain
+const blockchainRoot = "03074a480d250c7c..." // From Sui blockchain
+const isValid = recomputedRoot === blockchainRoot // ✅ VALID
+```
+
+### 🔐 **Selective Proofs**
+- Prove specific readings (e.g., heart rate at 3:20) without revealing other data
+- Insurance verification without privacy breach
+- Regulatory compliance with mathematical certainty
+
+### 🚨 **Tamper Detection**
+- Any modification to even 1 reading out of 240 is immediately detected
+- Cryptographic integrity protecting patient safety
+- Complete audit trail without data exposure

@@ -62,6 +62,9 @@ Single IoT Device → Multi-Sensor Reading (10s) → Merkle Tree (10min) → Sui
 # See Merkle tree privacy demo
 cd typescript-integrations
 pnpm install && pnpm demo
+
+# See historical data verification demo
+pnpm demo-2  # 60-snapshot verification system
 ```
 
 ### Full Setup
@@ -74,7 +77,8 @@ pnpm install && pnpm demo
 ```bash
 # Test Merkle tree functionality
 cd typescript-integrations
-pnpm check-all  # Run all tests (55 tests, 97% coverage)
+pnpm check-all  # Run all tests (57 tests, 92% coverage)
+pnpm demo-2     # See 60-snapshot verification demo
 
 # Build smart contracts
 cd smart-contract
@@ -213,11 +217,27 @@ const aggregateProof = generateUrbanPlanningProof(trafficData)
 
 ## Next Steps
 
-1. **🧪 Try the Demo**: `cd typescript-integrations && pnpm demo`
+1. **🧪 Try the Demos**:
+   ```bash
+   cd typescript-integrations
+   pnpm demo     # Basic privacy demo
+   pnpm demo-2   # 60-snapshot verification system
+   ```
 2. **🔨 Build Smart Contracts**: Implement Sui Move contracts for your use case
 3. **🌐 Create Frontend**: Build user interface with privacy-preserving features
 4. **🚀 Deploy**: Launch your privacy-first IoT system
 5. **📈 Scale**: Add more IoT devices and sensor types
+
+## Historical Data Verification
+
+The system includes a powerful verification demo (`pnpm demo-2`) that shows:
+
+- ✅ **60-Snapshot Collection**: 1 device collecting data every 10 seconds for 10 minutes
+- ✅ **Perfect Verification**: Historical data matches blockchain Merkle root exactly
+- ✅ **Selective Proofs**: Verify specific readings (e.g., heart rate at 3:20) without revealing other data
+- ✅ **Tamper Detection**: Any modification to even 1 reading out of 240 is immediately detected
+- ✅ **Cost Efficiency**: 240 sensor readings → 1 blockchain transaction (240:1 reduction)
+- ✅ **Privacy Protection**: 100% of sensitive data stays off-chain while maintaining verifiability
 
 ---
 
