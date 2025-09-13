@@ -12,6 +12,11 @@ export * from './utils'
 // Types and interfaces
 export * from './types'
 
+// Merkle tree utilities for privacy-preserving IoT data verification
+export { MerkleTree } from './utils/merkle-tree'
+export { BatchProcessor } from './utils/batch-processor'
+export * from './utils/crypto'
+
 // SDK integrations (to be added)
 // export * from './sui'
 // export * from './wallet'

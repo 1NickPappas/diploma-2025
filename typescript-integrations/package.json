@@ -20,6 +20,7 @@
     "test:coverage": "jest --coverage",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist",
+    "demo": "tsx src/demo.ts",
     "check-all": "pnpm typecheck && pnpm build && pnpm test && pnpm test:coverage"
   },
   "keywords": ["iot", "health", "sui", "blockchain", "web3", "typescript"],
