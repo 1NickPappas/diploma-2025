@@ -20,7 +20,10 @@ pnpm test
 - `pnpm dev` - Watch mode for development
 - `pnpm test` - Run Jest tests
 - `pnpm test:watch` - Run tests in watch mode
+- `pnpm test:coverage` - Run tests with coverage report
 - `pnpm typecheck` - Type checking without emit
+- `pnpm check-all` - Run all checks (typecheck + build + test + coverage)
+- `pnpm clean` - Remove dist directory
 
 ## Structure
 
