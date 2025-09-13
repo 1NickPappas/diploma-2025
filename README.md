@@ -1,6 +1,6 @@
 # IoT Health Sui
 
-A comprehensive IoT health data management system built on the Sui blockchain with **privacy-preserving Merkle tree architecture** for sensor data verification.
+A comprehensive IoT health data management system built on the Sui blockchain with **privacy-preserving single-device Merkle tree architecture** for sensor data verification.
 
 ## Project Structure
 
@@ -22,17 +22,18 @@ This project revolutionizes IoT health monitoring by combining blockchain techno
 **Our Solution**: Store only cryptographic root hashes on Sui blockchain while keeping sensitive data private.
 
 ```
-IoT Devices → Batch Processing → Merkle Tree → Sui Blockchain
-    ↓              ↓               ↓            ↓
-Sensitive Data   Aggregation   Root Hash   Public Record
-(Private)        (Private)     (Public)    (Immutable)
+Single IoT Device → Multi-Sensor Reading (10s) → Merkle Tree (10min) → Sui Blockchain
+       ↓                    ↓                       ↓                    ↓
+   Multiple Sensors    Batch Collection         Root Hash         Public Record
+   (Heart, Temp, O2)      (Private)             (Public)         (Immutable)
 ```
 
 ### 💰 Cost Efficiency
 
-- **Traditional**: 1000 sensor readings = 1000 blockchain transactions 💸
-- **Our System**: 1000 sensor readings = 1 blockchain transaction ⚡
-- **Cost Reduction**: Up to 100x lower blockchain fees
+- **Traditional**: 60 sensor readings = 60 blockchain transactions 💸
+- **Our System**: 60 sensor readings (10min batch) = 1 blockchain transaction ⚡
+- **Real Example**: Patient monitor with 4 sensors reading every 10 seconds
+- **Cost Reduction**: 60x fewer transactions, massive gas savings
 
 ### 🏥 Real-World Use Cases
 
@@ -96,9 +97,10 @@ npm run dev
 
 **Privacy Layer** (`typescript-integrations/`)
 - **Merkle Tree Implementation**: Cryptographic data integrity
-- **Batch Processor**: Real-time IoT data aggregation
+- **Device Processor**: Single-device, multi-sensor data collection
 - **Proof Generation**: Selective disclosure capabilities
-- **Crypto Utilities**: Secure hashing with attack prevention
+- **10-Second Collection**: Real-time sensor reading intervals
+- **10-Minute Batching**: Cost-efficient blockchain submission
 
 **Blockchain Layer** (`smart-contract/`)
 - **IoT Data Management**: Core contract for batch metadata storage
@@ -110,12 +112,13 @@ npm run dev
 
 **What Goes On Blockchain (Public)**
 ```move
-struct BatchMetadata has key, store {
+struct DeviceBatchMetadata has key, store {
     batch_id: String,
+    device_id: String,      // Single device identifier
     timestamp: u64,
-    device_count: u64,
-    reading_count: u64,
-    merkle_root: String  // 🔑 Only this cryptographic proof
+    sensor_count: u64,      // Number of sensor types
+    reading_count: u64,     // Total readings (sensors × time)
+    merkle_root: String     // 🔑 Only this cryptographic proof
 }
 ```
 
@@ -146,19 +149,30 @@ struct BatchMetadata has key, store {
 
 ### 🏥 Hospital Patient Monitoring
 ```typescript
+// Single device with multiple sensors (every 10 seconds)
+const deviceProcessor = new DeviceProcessor({
+  deviceId: 'patient-room-205',
+  sensorTypes: ['heart_rate', 'temperature', 'oxygen_saturation'],
+  readingIntervalMs: 10000,  // 10 seconds
+  batchIntervalMs: 600000    // 10 minutes
+})
+
 // Patient data stays private
-const patientReading = {
-  deviceId: 'patient-001-heart',
-  value: 72, // ❌ Never stored on blockchain
-  sensorType: 'heart_rate'
+const snapshot = {
+  deviceId: 'patient-room-205',
+  readings: {
+    heart_rate: { value: 72 },      // ❌ Never on blockchain
+    temperature: { value: 36.5 },   // ❌ Never on blockchain
+    oxygen_saturation: { value: 98 } // ❌ Never on blockchain
+  }
 }
 
-// Only cryptographic proof goes on-chain
+// Only cryptographic proof goes on-chain (every 10 minutes)
 const merkleRoot = "a1b2c3..." // ✅ Public verification hash
 
 // Regulator can verify specific reading with proof
-const proof = generateProof(patientReading, batchId)
-const isValid = verifyProof(patientReading, proof) // ✅ Valid
+const proof = deviceProcessor.generateProof(reading, batchId)
+const isValid = MerkleTree.verifyProof(reading, proof) // ✅ Valid
 ```
 
 ### 🏭 Industrial Manufacturing

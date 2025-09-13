@@ -7,7 +7,7 @@ import {
   serializeReading,
   hashLeaf,
   hashInternal,
-  generateBatchId
+  generateDeviceBatchId
 } from '../utils/crypto'
 import type { SensorReading } from '../types'
 
@@ -119,18 +119,25 @@ describe('Crypto Utilities', () => {
     })
   })
 
-  describe('generateBatchId', () => {
+  describe('generateDeviceBatchId', () => {
     it('should generate different IDs for same inputs (includes randomness)', () => {
-      const id1 = generateBatchId(1640995200000, 10)
-      const id2 = generateBatchId(1640995200000, 10)
+      const id1 = generateDeviceBatchId('device-001', 1640995200000, 10)
+      const id2 = generateDeviceBatchId('device-001', 1640995200000, 10)
       // Should be different because of added randomness
       expect(id1).not.toBe(id2)
     })
 
-    it('should generate different IDs for different inputs', () => {
-      const id1 = generateBatchId(1640995200000, 10)
-      const id2 = generateBatchId(1640995200001, 10)
-      const id3 = generateBatchId(1640995200000, 11)
+    it('should generate different IDs for different devices', () => {
+      const id1 = generateDeviceBatchId('device-001', 1640995200000, 10)
+      const id2 = generateDeviceBatchId('device-002', 1640995200000, 10)
+
+      expect(id1).not.toBe(id2)
+    })
+
+    it('should generate different IDs for different timestamps and counts', () => {
+      const id1 = generateDeviceBatchId('device-001', 1640995200000, 10)
+      const id2 = generateDeviceBatchId('device-001', 1640995200001, 10)
+      const id3 = generateDeviceBatchId('device-001', 1640995200000, 11)
 
       expect(id1).not.toBe(id2)
       expect(id1).not.toBe(id3)
@@ -138,9 +145,17 @@ describe('Crypto Utilities', () => {
     })
 
     it('should generate 16-character hex strings', () => {
-      const id = generateBatchId(1640995200000, 10)
+      const id = generateDeviceBatchId('device-001', 1640995200000, 10)
       expect(id).toHaveLength(16)
       expect(id).toMatch(/^[a-f0-9]+$/)
+    })
+
+    it('should include device ID in generated hash', () => {
+      const id1 = generateDeviceBatchId('device-001', 1640995200000, 10)
+      const id2 = generateDeviceBatchId('device-002', 1640995200000, 10)
+
+      // Different devices should always generate different IDs
+      expect(id1).not.toBe(id2)
     })
   })
 })

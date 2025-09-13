@@ -14,7 +14,7 @@ export * from './types'
 
 // Merkle tree utilities for privacy-preserving IoT data verification
 export { MerkleTree } from './utils/merkle-tree'
-export { BatchProcessor } from './utils/batch-processor'
+export { DeviceProcessor } from './utils/device-processor'
 export * from './utils/crypto'
 
 // SDK integrations (to be added)

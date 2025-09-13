@@ -1,16 +1,18 @@
 # TypeScript Integrations
 
-TypeScript package for IoT Health Sui Web3 functionality and privacy-preserving blockchain interactions using Merkle trees.
+TypeScript package for IoT Health Sui Web3 functionality and privacy-preserving blockchain interactions using **single-device, multi-sensor Merkle trees**.
 
 ## Overview
 
-Reusable TypeScript utilities for creating privacy-preserving IoT data verification systems. Features a complete Merkle tree implementation that allows storing cryptographic proofs on the Sui blockchain while keeping sensitive sensor data private.
+Reusable TypeScript utilities for creating privacy-preserving IoT data verification systems. Features a **single-device, multi-sensor architecture** with complete Merkle tree implementation that collects data every 10 seconds and creates blockchain batches every 10 minutes.
 
 ## Key Features
 
 🔐 **Privacy-Preserving**: Sensor data never stored on blockchain - only cryptographic root hashes
+⏰ **10-Second Collection**: Real-time multi-sensor data from single IoT device
+⏳ **10-Minute Batching**: Cost-efficient blockchain submission intervals
 🛡️ **Tamper Detection**: Any modification to historical data is cryptographically detectable
-⚡ **Cost Efficient**: Batch processing reduces blockchain transactions by 100x
+⚡ **Cost Efficient**: Single device batch processing reduces transactions by 60x per 10-minute window
 🔍 **Selective Disclosure**: Prove specific readings without revealing others
 🏥 **Compliance Ready**: Perfect for medical, industrial, and regulated IoT applications
 
@@ -27,9 +29,9 @@ pnpm demo  # See it in action!
 
 - `pnpm build` - Build distribution files
 - `pnpm dev` - Watch mode for development
-- `pnpm test` - Run Jest tests (55 tests)
+- `pnpm test` - Run Jest tests (57 tests)
 - `pnpm test:watch` - Run tests in watch mode
-- `pnpm test:coverage` - Run tests with coverage report (97%+ coverage)
+- `pnpm test:coverage` - Run tests with coverage report (92%+ coverage)
 - `pnpm typecheck` - Type checking without emit
 - `pnpm demo` - Run interactive Merkle tree demo
 - `pnpm check-all` - Run all checks (typecheck + build + test + coverage)
@@ -38,32 +40,33 @@ pnpm demo  # See it in action!
 ## Quick Start
 
 ```typescript
-import { BatchProcessor, MerkleTree } from '@iot-health-sui/integrations'
+import { DeviceProcessor, MerkleTree } from '@iot-health-sui/integrations'
 
-// 1. Create batch processor for real-time IoT data
-const processor = new BatchProcessor(
-  100,    // Batch size (readings)
-  600000, // Timeout (10 minutes)
-  (metadata) => {
-    // Store only this metadata on Sui blockchain
-    console.log('Batch ready:', metadata.merkleRoot)
-  }
-)
-
-// 2. Add IoT sensor readings
-processor.addReading({
-  deviceId: 'heart-monitor-001',
-  timestamp: Date.now(),
-  sensorType: 'heart_rate',
-  value: 72,
-  unit: 'bpm',
-  sequence: 1
+// 1. Create device processor for single IoT device with multiple sensors
+const processor = new DeviceProcessor({
+  deviceId: 'patient-room-205',
+  sensorTypes: ['heart_rate', 'temperature', 'oxygen_saturation'],
+  readingIntervalMs: 10000,  // Collect data every 10 seconds
+  batchIntervalMs: 600000    // Submit to blockchain every 10 minutes
+}, (metadata) => {
+  // Store only this metadata on Sui blockchain
+  console.log('Device batch ready:', metadata.merkleRoot)
 })
 
-// 3. Generate cryptographic proof for specific reading
+// 2. Start device data collection
+processor.start() // Automatically collects from all sensors every 10s
+
+// 3. Manually simulate specific sensor readings (for testing)
+processor.simulateSensorReading({
+  heart_rate: 72,      // All sensor values stay private
+  temperature: 36.5,   // Never stored on blockchain
+  oxygen_saturation: 98
+})
+
+// 4. Generate cryptographic proof for specific reading
 const proof = processor.generateProof(reading, batchId)
 
-// 4. Verify proof (can be done by anyone with the proof)
+// 5. Verify proof (can be done by anyone with the proof)
 const isValid = MerkleTree.verifyProof(reading, proof)
 ```
 
@@ -78,45 +81,67 @@ const rootHash = tree.getRootHash() // Store this on blockchain
 const proof = tree.generateProof(specificReading) // For later verification
 ```
 
-**BatchProcessor** - Real-time IoT data collection and batching
+**DeviceProcessor** - Single-device, multi-sensor data collection
 ```typescript
-const processor = new BatchProcessor(batchSize, timeoutMs, onBatchReady)
-processor.addReading(sensorData) // Automatically batches and processes
+const processor = new DeviceProcessor(deviceConfig, onBatchReady, onSensorData)
+processor.start() // Collects from all sensors every 10 seconds
+processor.simulateSensorReading(customValues) // Manual simulation for testing
+```
+
+**Device Configuration** - Flexible sensor and timing setup
+```typescript
+const deviceConfig = {
+  deviceId: 'patient-monitor-001',
+  sensorTypes: ['heart_rate', 'temperature', 'oxygen_saturation'],
+  readingIntervalMs: 10000,   // 10-second sensor readings
+  batchIntervalMs: 600000,    // 10-minute blockchain submission
+  mockTimers: true            // For testing without real time delays
+}
 ```
 
 **Crypto Utilities** - Secure hashing with attack prevention
 ```typescript
-import { hashLeaf, hashInternal, generateBatchId } from './utils/crypto'
+import { hashLeaf, hashInternal, generateDeviceBatchId } from './utils/crypto'
 ```
 
 ### Privacy Model
 
 ```
-IoT Devices → BatchProcessor → MerkleTree → Sui Blockchain
-    ↓              ↓              ↓            ↓
- Raw Data      Batching     Root Hash     Public Record
-(Private)     (Private)     (Public)      (Immutable)
+Single IoT Device → Multi-Sensor Collection (10s) → DeviceProcessor → MerkleTree → Sui Blockchain
+       ↓                      ↓                         ↓              ↓            ↓
+   Multiple Sensors       Real-time Data           Device Batch    Root Hash    Public Record
+(Heart, Temp, O2, BP)      (Private)              (Private)       (Public)     (Immutable)
 ```
 
-1. **Raw sensor data** stays private (never on blockchain)
-2. **Batch processing** groups readings for efficiency
-3. **Root hash** provides cryptographic integrity proof
+1. **Multi-sensor readings** collected every 10 seconds (private)
+2. **Device-specific batching** groups 10 minutes of data for efficiency
+3. **Root hash** provides cryptographic integrity proof per device
 4. **Selective proofs** allow verification without data exposure
+5. **Device isolation** ensures privacy boundaries between IoT devices
 
 ## Use Cases
 
 ### 🏥 Healthcare IoT
 ```typescript
-// Patient monitoring with regulatory compliance
-const patientData = {
-  deviceId: 'patient-001-heart',
-  sensorType: 'heart_rate',
-  value: 72, // Private - never on blockchain
-  // ... other fields
+// Single patient monitor with multiple sensors (every 10 seconds)
+const patientDevice = new DeviceProcessor({
+  deviceId: 'patient-room-205',
+  sensorTypes: ['heart_rate', 'temperature', 'oxygen_saturation', 'blood_pressure'],
+  readingIntervalMs: 10000,   // 10 seconds
+  batchIntervalMs: 600000     // 10 minutes
+})
+
+// Multi-sensor snapshot (all private - never on blockchain)
+const snapshot = {
+  heart_rate: { value: 72, unit: 'bpm' },
+  temperature: { value: 36.5, unit: '°C' },
+  oxygen_saturation: { value: 98, unit: '%' },
+  blood_pressure: { value: 120, unit: 'mmHg' }
 }
 
-// Only Merkle root goes on Sui blockchain
-// Regulators can verify specific readings with proofs
+// Only device-specific Merkle root goes on Sui blockchain
+// Regulators can verify specific readings with cryptographic proofs
+// 10-minute batches = 60 sensor readings → 1 blockchain transaction
 ```
 
 ### 🏭 Industrial IoT
@@ -156,11 +181,11 @@ src/
 ├── utils/
 │   ├── crypto.ts           # Secure hashing utilities
 │   ├── merkle-tree.ts      # Core Merkle tree implementation
-│   └── batch-processor.ts  # Real-time IoT data batching
-└── __tests__/              # Comprehensive test suite (55 tests)
+│   └── device-processor.ts # Single-device, multi-sensor processing
+└── __tests__/              # Comprehensive test suite (57 tests)
     ├── crypto.test.ts
     ├── merkle-tree.test.ts
-    └── batch-processor.test.ts
+    └── device-processor.test.ts
 ```
 
 ## Integration with Vercel
@@ -176,13 +201,14 @@ Code from this package is designed for copy-paste integration into Vercel applic
 
 ### On Sui Blockchain (Public)
 ```move
-// Only store batch metadata - no sensitive data
-struct BatchMetadata has key, store {
+// Only store device batch metadata - no sensitive data
+struct DeviceBatchMetadata has key, store {
     batch_id: String,
+    device_id: String,       // Single device identifier
     timestamp: u64,
-    device_count: u64,
-    reading_count: u64,
-    merkle_root: String  // 🔑 Key: only this hash on blockchain
+    sensor_count: u64,       // Number of sensor types on device
+    reading_count: u64,      // Total readings (sensors × time intervals)
+    merkle_root: String      // 🔑 Key: only this hash on blockchain
 }
 ```
 
@@ -192,9 +218,10 @@ struct BatchMetadata has key, store {
 - Processing logic
 - Business intelligence
 
-### Cost Savings
-- **Before**: 1000 readings = 1000 transactions
-- **After**: 1000 readings = 1 transaction (100x reduction!)
+### Cost Savings (Single Device Example)
+- **Before**: 60 readings (4 sensors × 15 minutes) = 60 transactions
+- **After**: 60 readings = 1 transaction (60x reduction!)
+- **Real Device**: Patient monitor collecting every 10s for 10min = 24 readings → 1 transaction
 
 ## Security Features
 

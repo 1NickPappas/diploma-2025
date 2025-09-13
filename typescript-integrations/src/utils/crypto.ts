@@ -53,10 +53,10 @@ export function hashInternal(left: string, right: string): string {
 }
 
 /**
- * Generates a unique batch ID based on timestamp and content
- * Used to identify batches on the blockchain
+ * Generates a unique device batch ID for single-device batches
+ * Used to identify device-specific batches on the blockchain
  */
-export function generateBatchId(timestamp: number, readingCount: number): string {
-  const data = `batch_${timestamp}_${readingCount}_${Math.random()}`
+export function generateDeviceBatchId(deviceId: string, timestamp: number, readingCount: number): string {
+  const data = `device_batch_${deviceId}_${timestamp}_${readingCount}_${Math.random()}`
   return sha256(data).substring(0, 16) // Use first 16 chars for shorter ID
 }

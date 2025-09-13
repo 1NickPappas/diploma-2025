@@ -68,7 +68,8 @@ export class MerkleTree {
     return {
       leaf: leafHash,
       proofPath,
-      root: this.getRootHash()
+      root: this.getRootHash(),
+      deviceId: reading.deviceId
     }
   }
 
