@@ -4,7 +4,7 @@
 C4Container
     title Container diagram for IoT Sui Platform
 
-    System(iot_devices, "IoT Device Network", "Multi-sensor devices", $tags="v1.0")
+    System(iot_devices, "IoT Device", "Multi-sensor device", $tags="v1.0")
     System_Ext(sui_blockchain, "Sui Blockchain Network", "Decentralized blockchain with fullnode", $tags="v1.0")
 
     Person(iot_provider, "IoT Provider", "Device owner and data permissions manager", $tags="v1.0")

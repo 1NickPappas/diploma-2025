@@ -8,7 +8,7 @@ C4Context
     Person(data_consumer, "Data Consumer", "Pays for access to IoT device data (real-time and historical)")
 
     System(iot_sui_platform, "IoT Sui Platform", "Privacy-preserving IoT data marketplace with blockchain integrity verification")
-    System(iot_devices, "IoT Device Network", "Multi-sensor devices collecting and transmitting real-time data")
+    System(iot_devices, "IoT Device", "Multi-sensor device collecting and transmitting real-time data")
 
     System_Ext(sui_blockchain, "Sui Blockchain Network", "Decentralized blockchain storing Merkle roots and batch metadata")
 

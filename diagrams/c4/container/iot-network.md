@@ -1,13 +1,13 @@
-# IoT Device Network - Container Diagram
+# IoT Device - Container Diagram
 
 ```mermaid
 C4Container
-    title Container diagram for IoT Device Network
+    title Container diagram for IoT Device
 
     System(iot_sui_platform, "IoT Sui Platform", "Receives encrypted sensor data", $tags="v1.0")
     System_Ext(sui_blockchain, "Sui Blockchain Network", "Receives Merkle proofs", $tags="v1.0")
 
-    Container_Boundary(c1, "IoT Device Network") {
+    Container_Boundary(c1, "IoT Device") {
         Container_Boundary(device1, "IoT Device") {
             Container(sensor1, "Sensor 1", "Sensor Component", "Collects specific type of data")
             Container(sensor2, "Sensor 2", "Sensor Component", "Collects specific type of data")
