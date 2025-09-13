@@ -1,22 +1,37 @@
 # TypeScript Integrations
 
-This directory contains TypeScript integrations for Web3 functionality and Sui blockchain interactions.
+TypeScript package for IoT Health Sui Web3 functionality and blockchain interactions.
 
 ## Overview
 
-TypeScript utilities and SDK integrations for connecting the frontend with Sui smart contracts and Web3 services.
+Reusable TypeScript utilities and integrations designed to be copied into Vercel applications for Sui smart contract interactions.
 
-## Development
+## Setup
 
 ```bash
-npm install
-npm run build
-npm run test
+pnpm install
+pnpm build
+pnpm test
 ```
 
-## Features
+## Scripts
 
-- Sui SDK integrations
-- Web3 wallet connections
-- Smart contract interaction utilities
-- Type definitions for blockchain data
+- `pnpm build` - Build distribution files
+- `pnpm dev` - Watch mode for development
+- `pnpm test` - Run Jest tests
+- `pnpm test:watch` - Run tests in watch mode
+- `pnpm typecheck` - Type checking without emit
+
+## Structure
+
+```
+src/
+├── index.ts          # Main exports
+├── types/            # TypeScript type definitions
+├── utils/            # Utility functions
+└── __tests__/        # Test files
+```
+
+## Usage
+
+Code from this package is designed to be copied into Vercel applications as needed, ensuring compatibility with Next.js and Vercel deployment requirements.
