@@ -7,6 +7,7 @@ C4Component
     Person(data_consumer, "Data Consumer", "Pays for IoT device data access")
     Container(api_app, "API Application", "Server Technology TBD", "Provides IoT data functionality via API")
     Container_Ext(sui_fullnode, "Sui Fullnode", "Blockchain Node", "Processes transactions, maintains state, communicates with external systems")
+    System_Ext(seal_key_servers, "SEAL Key Servers", "Distributed key management servers")
     Container_Boundary(web, "Web Application") {
         Boundary(react_components, "React Components") {
             Component(auth_component, "Authentication Component", "React Component", "Handles wallet connection UI and user authentication")
@@ -16,6 +17,7 @@ C4Component
         Boundary(sdk_boundary, "SDK Services") {
             Component(web3_wallet, "Web3 Wallet Service", "Sui dApp Kit SDK", "Manages wallet connection and authentication via Sui wallets")
             Component(blockchain_service, "Blockchain Service", "@mysten/sui SDK", "Reads onchain data and submits transactions to fullnode")
+            Component(seal_service, "SEAL Service", "@mysten/seal SDK", "Manages encryption/decryption and access control for IoT data")
         }
         Component(api_service, "API Service", "Axios", "Handles all communication with backend API")
 
@@ -25,6 +27,9 @@ C4Component
         Rel(blockchain_service, sui_fullnode, "Read data, submit TX", "@mysten/sui SDK")
         Rel(data_viz, api_service, "Fetch IoT data", "React hooks")
         Rel(blockchain_verify, blockchain_service, "Verify Merkle proofs", "React hooks")
+        Rel(seal_service, seal_key_servers, "Request decryption keys", "HTTPS")
+        Rel(data_viz, seal_service, "Decrypt IoT data", "React hooks")
+        Rel(blockchain_verify, seal_service, "Access control validation", "React hooks")
     }
     Rel_Back(iot_provider, auth_component, "Connect wallet", "Web UI")
     Rel_Back(data_consumer, auth_component, "Connect wallet", "Web UI")
