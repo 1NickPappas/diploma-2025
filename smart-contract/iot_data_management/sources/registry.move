@@ -1,6 +1,8 @@
 module iot_data_management::registry;
 
 use iot_data_management::device_data::{Self, DeviceData};
+use std::string::{Self, String};
+use sui::derived_object;
 use sui::table::{Self, Table};
 use sui::vec_set::{Self, VecSet};
 
@@ -18,7 +20,7 @@ const EDeviceNotRegistered: u64 = 2;
 
 // === Constructor ===
 
-public fun new(ctx: &mut TxContext): Registry {
+public(package) fun new(ctx: &mut TxContext): Registry {
     Registry {
         id: object::new(ctx),
         devices: table::new(ctx),
@@ -77,7 +79,7 @@ public fun increment_device_index(self: &mut Registry, device_address: address):
 
 // === Sharing Functions ===
 
-public fun share(registry: Registry) {
+public(package) fun share(registry: Registry) {
     transfer::share_object(registry);
 }
 

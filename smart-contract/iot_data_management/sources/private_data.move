@@ -15,6 +15,7 @@ module iot_data_management::private_data;
 use iot_data_management::access_data_ticket::AccessDataTicket;
 use iot_data_management::registry::{Self, Registry};
 use sui::clock::Clock;
+use sui::derived_object;
 
 const ENoAccess: u64 = 77;
 const EDeviceNotRegistered: u64 = 78;
@@ -25,6 +26,10 @@ public struct PrivateData has key {
     creator: address,
     nonce: vector<u8>,
     data: vector<u8>,
+}
+
+public struct DerivedRef has key {
+    id: UID,
 }
 
 /// The encryption key id is [pkg id][creator address][random nonce]
@@ -42,6 +47,7 @@ fun compute_key_id(sender: address, nonce: vector<u8>): vector<u8> {
 /// Store an encrypted data that was encrypted using the above key id.
 public fun store(
     registry: &mut Registry,
+    derived_ref: &mut DerivedRef,
     nonce: vector<u8>,
     data: vector<u8>,
     ctx: &mut TxContext,
@@ -54,8 +60,11 @@ public fun store(
     // Increment and get new index
     let new_index = registry.increment_device_index(device_address);
 
+    let mut key = device_address.to_string();
+    key.append(new_index.to_string());
+
     PrivateData {
-        id: object::new(ctx),
+        id: derived_object::claim(&mut derived_ref.id, key),
         index: new_index,
         creator: device_address,
         nonce,
@@ -66,11 +75,18 @@ public fun store(
 // Helper function for storing and sending back to sender.
 entry fun store_entry(
     registry: &mut Registry,
+    derived_ref: &mut DerivedRef,
     nonce: vector<u8>,
     data: vector<u8>,
     ctx: &mut TxContext,
 ) {
-    transfer::share_object(store(registry, nonce, data, ctx));
+    transfer::share_object(store(registry, derived_ref, nonce, data, ctx));
+}
+
+public(package) fun init_der_ref(ctx: &mut TxContext) {
+    transfer::share_object(DerivedRef {
+        id: object::new(ctx),
+    })
 }
 
 //////////////////////////////////////////////
