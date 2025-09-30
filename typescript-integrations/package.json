@@ -46,6 +46,6 @@
   },
   "dependencies": {
     "@mysten/seal": "^0.8.0",
-    "@mysten/sui": "1.29.1"
+    "@mysten/sui": "^1.38.0"
   }
 }
