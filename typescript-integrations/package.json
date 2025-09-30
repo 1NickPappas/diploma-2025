@@ -24,7 +24,14 @@
     "demo-2": "tsx src/verification-demo.ts",
     "check-all": "pnpm typecheck && pnpm build && pnpm test && pnpm test:coverage"
   },
-  "keywords": ["iot", "health", "sui", "blockchain", "web3", "typescript"],
+  "keywords": [
+    "iot",
+    "health",
+    "sui",
+    "blockchain",
+    "web3",
+    "typescript"
+  ],
   "author": "",
   "license": "ISC",
   "packageManager": "pnpm@10.15.1",
@@ -36,5 +43,9 @@
     "tsup": "^8.5.0",
     "tsx": "^4.20.5",
     "typescript": "^5.9.2"
+  },
+  "dependencies": {
+    "@mysten/seal": "^0.8.0",
+    "@mysten/sui": "1.29.1"
   }
 }
