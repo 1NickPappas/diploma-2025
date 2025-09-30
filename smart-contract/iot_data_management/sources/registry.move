@@ -51,27 +51,41 @@ public fun get_device_owner(registry: &Registry, device_address: address): addre
 
 // === Device Management ===
 
-public fun add_device(registry: &mut Registry, device_address: address, ctx: &mut TxContext) {
-    assert!(!registry.devices.contains(device_address), EDeviceAlreadyRegistered);
+public fun add_device(self: &mut Registry, device_address: address, ctx: &mut TxContext) {
+    assert!(!self.devices.contains(device_address), EDeviceAlreadyRegistered);
 
     let caller = ctx.sender();
     let device_data = device_data::new(0, caller);
-    registry.devices.add(device_address, device_data);
+    self.devices.add(device_address, device_data);
 
     // Update owners table
-    if (!registry.owners.contains(caller)) {
-        registry.owners.add(caller, vec_set::empty());
+    if (!self.owners.contains(caller)) {
+        self.owners.add(caller, vec_set::empty());
     };
 
-    let owner_devices = &mut registry.owners[caller];
+    let owner_devices = &mut self.owners[caller];
     owner_devices.insert(device_address);
+}
+
+public fun increment_device_index(self: &mut Registry, device_address: address): u64 {
+    assert!(self.devices.contains(device_address), EDeviceNotRegistered);
+
+    let device_data = &mut self.devices[device_address];
+    device_data::increment_last_index(device_data);
+    device_data::last_index(device_data)
+}
+
+// === Sharing Functions ===
+
+public fun share(registry: Registry) {
+    transfer::share_object(registry);
 }
 
 // === Testing Functions ===
 
 #[test_only]
-public fun destroy_for_testing(registry: Registry) {
-    let Registry { id, devices, owners, version: _ } = registry;
+public fun destroy_for_testing(self: Registry) {
+    let Registry { id, devices, owners, version: _ } = self;
     devices.destroy_empty();
     owners.destroy_empty();
     id.delete();

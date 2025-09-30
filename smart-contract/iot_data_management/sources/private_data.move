@@ -13,9 +13,11 @@
 module iot_data_management::private_data;
 
 use iot_data_management::access_data_ticket::AccessDataTicket;
+use iot_data_management::registry::{Self, Registry};
 use sui::clock::Clock;
 
 const ENoAccess: u64 = 77;
+const EDeviceNotRegistered: u64 = 78;
 
 public struct PrivateData has key {
     id: UID,
@@ -38,19 +40,37 @@ fun compute_key_id(sender: address, nonce: vector<u8>): vector<u8> {
 }
 
 /// Store an encrypted data that was encrypted using the above key id.
-public fun store(nonce: vector<u8>, data: vector<u8>, ctx: &mut TxContext): PrivateData {
+public fun store(
+    registry: &mut Registry,
+    nonce: vector<u8>,
+    data: vector<u8>,
+    ctx: &mut TxContext,
+): PrivateData {
+    let device_address = ctx.sender();
+
+    // Check if device is registered
+    assert!(registry.is_device_registered(device_address), EDeviceNotRegistered);
+
+    // Increment and get new index
+    let new_index = registry.increment_device_index(device_address);
+
     PrivateData {
         id: object::new(ctx),
-        index: 0,
-        creator: ctx.sender(),
+        index: new_index,
+        creator: device_address,
         nonce,
         data: data,
     }
 }
 
 // Helper function for storing and sending back to sender.
-entry fun store_entry(nonce: vector<u8>, data: vector<u8>, ctx: &mut TxContext) {
-    transfer::share_object(store(nonce, data, ctx));
+entry fun store_entry(
+    registry: &mut Registry,
+    nonce: vector<u8>,
+    data: vector<u8>,
+    ctx: &mut TxContext,
+) {
+    transfer::share_object(store(registry, nonce, data, ctx));
 }
 
 //////////////////////////////////////////////
