@@ -16,7 +16,7 @@ export default function DashboardPage() {
   const accessibleDevices = MOCK_MARKETPLACE_DEVICES.filter(d => d.hasAccess);
 
   return (
-    <div className="container py-8">
+    <div className="container py-8 px-6 md:px-8">
       <div className="flex flex-col gap-8">
         {/* Header */}
         <div>

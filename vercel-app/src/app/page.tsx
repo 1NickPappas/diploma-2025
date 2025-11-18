@@ -1,9 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { useCurrentAccount } from "@mysten/dapp-kit";
+import { ConnectButton } from "@mysten/dapp-kit";
 
 export default function Home() {
+  const currentAccount = useCurrentAccount();
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
-      <main className="container mx-auto px-4 py-16">
+      <main className="container mx-auto px-6 md:px-8 py-16">
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="text-5xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-cyan-600 dark:from-blue-400 dark:to-cyan-400">
             IoT Health Sui
@@ -45,12 +50,18 @@ export default function Home() {
           </div>
 
           <div className="mt-12">
-            <Link
-              href="/dashboard"
-              className="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 py-3 rounded-lg transition-colors"
-            >
-              Get Started
-            </Link>
+            {currentAccount ? (
+              <Link
+                href="/dashboard"
+                className="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 py-3 rounded-lg transition-colors"
+              >
+                Get Started
+              </Link>
+            ) : (
+              <div className="inline-block">
+                <ConnectButton className="!px-8 !py-3 !text-base !font-semibold" />
+              </div>
+            )}
           </div>
         </div>
       </main>
