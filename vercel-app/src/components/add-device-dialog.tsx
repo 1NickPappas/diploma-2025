@@ -44,8 +44,7 @@ export function AddDeviceDialog({ trigger }: AddDeviceDialogProps) {
       // Create the transaction
       const tx = createAddDeviceTransaction(
         deviceAddress,
-        deviceName,
-        currentAccount.address
+        deviceName
       );
 
       // Sign and execute the transaction

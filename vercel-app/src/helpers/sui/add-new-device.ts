@@ -1,40 +1,44 @@
 import { Transaction } from "@mysten/sui/transactions";
 
+// Get package and registry IDs from environment variables
+const PACKAGE_ID = process.env.NEXT_PUBLIC_PACKAGE_ID;
+const REGISTRY_ID = process.env.NEXT_PUBLIC_REGISTRY_ID;
+
 /**
- * Creates a transaction to add a new device
- * For now, this sends 100 MIST as a test transaction
+ * Creates a transaction to add a new device by calling the smart contract
+ * Calls: registry::add_device(registry: &mut Registry, device_address: address)
  *
- * @param deviceAddress - The Sui address of the device
- * @param deviceName - The name of the device
- * @param senderAddress - The address of the sender (device owner)
+ * @param deviceAddress - The Sui address of the device to add
+ * @param deviceName - The name of the device (for UI purposes, not stored on-chain)
  * @returns Transaction object ready to be signed and executed
  */
 export function createAddDeviceTransaction(
   deviceAddress: string,
-  deviceName: string,
-  senderAddress: string
+  deviceName: string
 ): Transaction {
+  if (!PACKAGE_ID || !REGISTRY_ID) {
+    throw new Error(
+      "Missing environment variables. Please set NEXT_PUBLIC_PACKAGE_ID and NEXT_PUBLIC_REGISTRY_ID in .env.local"
+    );
+  }
+
   const tx = new Transaction();
 
-  // For now, send 100 MIST (0.0000001 SUI) as a test transaction
-  // 1 SUI = 1,000,000,000 MIST
-  const amount = 100; // 100 MIST
-
-  const [coin] = tx.splitCoins(tx.gas, [amount]);
-
-  tx.transferObjects([coin], deviceAddress);
-
-  // TODO: Add actual device registration logic here
-  // This could include:
-  // - Calling a smart contract function to register the device
-  // - Storing device metadata on-chain
-  // - Creating SEAL access policies
+  // Call the smart contract function: registry::add_device
+  tx.moveCall({
+    target: `${PACKAGE_ID}::registry::add_device`,
+    arguments: [
+      tx.object(REGISTRY_ID), // &mut Registry
+      tx.pure.address(deviceAddress), // device_address
+    ],
+  });
 
   console.log("Creating add device transaction:", {
+    packageId: PACKAGE_ID,
+    registryId: REGISTRY_ID,
     deviceAddress,
     deviceName,
-    senderAddress,
-    amount: `${amount} MIST`,
+    function: "registry::add_device",
   });
 
   return tx;
