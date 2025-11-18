@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useCurrentAccount, useSuiClient } from "@mysten/dapp-kit";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -21,17 +22,63 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MOCK_DEVICES, MOCK_ADDRESSES, timeAgo } from "@/lib/mock-data";
+import { timeAgo } from "@/lib/mock-data";
+import { getUserDeviceAddresses } from "@/helpers/sui/get-user-devices";
 import { MoreHorizontal, Eye, Settings, Trash2, Search } from "lucide-react";
+import type { Device } from "@/types";
 
 export default function DevicesPage() {
+  const currentAccount = useCurrentAccount();
+  const suiClient = useSuiClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [userDevices, setUserDevices] = useState<Device[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Mock: Get provider's devices
-  const providerDevices = MOCK_DEVICES.filter(
-    (device) => device.owner === MOCK_ADDRESSES.provider1
-  );
+  // Fetch user's devices from the blockchain
+  useEffect(() => {
+    async function fetchUserDevices() {
+      if (!currentAccount) {
+        setUserDevices([]);
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        setIsLoading(true);
+        const deviceAddresses = await getUserDeviceAddresses(
+          suiClient,
+          currentAccount.address
+        );
+
+        // Create mock device objects for each address
+        const devices: Device[] = deviceAddresses.map((address) => ({
+          id: address,
+          name: `Device ${address.slice(0, 6)}...${address.slice(-4)}`,
+          description: "IoT Device",
+          type: "medical" as const,
+          sensors: ["heart_rate", "temperature", "oxygen_saturation"],
+          status: "active" as const,
+          owner: currentAccount.address,
+          lastReading: Date.now() - Math.random() * 3600000,
+          accessCount: 0,
+          merkleRoot: `0x${Math.random().toString(16).slice(2, 18)}...`,
+          createdAt: Date.now() - Math.random() * 86400000 * 7,
+        }));
+
+        setUserDevices(devices);
+      } catch (error) {
+        console.error("Error fetching user devices:", error);
+        setUserDevices([]);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    fetchUserDevices();
+  }, [currentAccount, suiClient]);
+
+  const providerDevices = userDevices;
 
   // Filter devices
   const filteredDevices = providerDevices.filter((device) => {
@@ -112,7 +159,11 @@ export default function DevicesPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {filteredDevices.length > 0 ? (
+            {isLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <p className="text-muted-foreground">Loading your devices...</p>
+              </div>
+            ) : filteredDevices.length > 0 ? (
               <Table>
                 <TableHeader>
                   <TableRow>

@@ -1,17 +1,69 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useCurrentAccount, useSuiClient } from "@mysten/dapp-kit";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { AddDeviceDialog } from "@/components/add-device-dialog";
-import { MOCK_DEVICES, MOCK_MARKETPLACE_DEVICES, timeAgo, generateMockReadings } from "@/lib/mock-data";
+import { MOCK_MARKETPLACE_DEVICES, timeAgo, generateMockReadings } from "@/lib/mock-data";
+import { getUserDeviceAddresses } from "@/helpers/sui/get-user-devices";
 import { Activity, Eye, Settings } from "lucide-react";
+import type { Device } from "@/types";
 
 export default function DashboardPage() {
-  // Mock: Get provider's devices
-  const myDevices = MOCK_DEVICES.slice(0, 3);
+  const currentAccount = useCurrentAccount();
+  const suiClient = useSuiClient();
+  const [userDevices, setUserDevices] = useState<Device[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Fetch user's devices from the blockchain
+  useEffect(() => {
+    async function fetchUserDevices() {
+      if (!currentAccount) {
+        setUserDevices([]);
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        setIsLoading(true);
+        const deviceAddresses = await getUserDeviceAddresses(
+          suiClient,
+          currentAccount.address
+        );
+
+        // Create mock device objects for each address
+        // TODO: Fetch actual device metadata from smart contract
+        const devices: Device[] = deviceAddresses.map((address, index) => ({
+          id: address,
+          name: `Device ${address.slice(0, 6)}...${address.slice(-4)}`,
+          description: "IoT Device",
+          type: "medical" as const,
+          sensors: ["heart_rate", "temperature", "oxygen_saturation"],
+          status: "active" as const,
+          owner: currentAccount.address,
+          lastReading: Date.now() - Math.random() * 3600000,
+          accessCount: 0,
+          merkleRoot: `0x${Math.random().toString(16).slice(2, 18)}...`,
+          createdAt: Date.now() - Math.random() * 86400000 * 7,
+        }));
+
+        setUserDevices(devices);
+      } catch (error) {
+        console.error("Error fetching user devices:", error);
+        setUserDevices([]);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    fetchUserDevices();
+  }, [currentAccount, suiClient]);
+
+  const myDevices = userDevices.slice(0, 3);
 
   // Mock: Get consumer's accessible devices
   const accessibleDevices = MOCK_MARKETPLACE_DEVICES.filter(d => d.hasAccess);
@@ -47,77 +99,83 @@ export default function DashboardPage() {
             {/* My Devices Grid */}
             <div>
               <h2 className="text-2xl font-semibold mb-4">My Devices</h2>
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {myDevices.map((device) => {
-                  const readings = generateMockReadings(device.sensors);
-                  return (
-                    <Card key={device.id} className="hover:shadow-lg transition-shadow">
-                      <CardHeader>
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <CardTitle className="text-lg">{device.name}</CardTitle>
-                            <CardDescription className="mt-1">
-                              {device.sensors.length} sensors
-                            </CardDescription>
+              {isLoading ? (
+                <Card>
+                  <CardContent className="flex items-center justify-center py-12">
+                    <p className="text-muted-foreground">Loading your devices...</p>
+                  </CardContent>
+                </Card>
+              ) : myDevices.length > 0 ? (
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {myDevices.map((device) => {
+                    const readings = generateMockReadings(device.sensors);
+                    return (
+                      <Card key={device.id} className="hover:shadow-lg transition-shadow">
+                        <CardHeader>
+                          <div className="flex items-start justify-between">
+                            <div>
+                              <CardTitle className="text-lg">{device.name}</CardTitle>
+                              <CardDescription className="mt-1">
+                                {device.sensors.length} sensors
+                              </CardDescription>
+                            </div>
+                            <Badge variant={device.status === "active" ? "default" : "secondary"}>
+                              {device.status}
+                            </Badge>
                           </div>
-                          <Badge variant={device.status === "active" ? "default" : "secondary"}>
-                            {device.status}
-                          </Badge>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="space-y-4">
-                          {/* Latest Readings */}
-                          <div className="space-y-2">
-                            <p className="text-sm font-medium">Latest Readings</p>
-                            <div className="grid grid-cols-2 gap-2">
-                              {device.sensors.slice(0, 4).map((sensor) => (
-                                <div
-                                  key={sensor}
-                                  className="rounded-md bg-muted p-2 text-xs"
-                                >
-                                  <div className="font-medium capitalize">
-                                    {sensor.replace(/_/g, " ")}
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-4">
+                            {/* Latest Readings */}
+                            <div className="space-y-2">
+                              <p className="text-sm font-medium">Latest Readings</p>
+                              <div className="grid grid-cols-2 gap-2">
+                                {device.sensors.slice(0, 4).map((sensor) => (
+                                  <div
+                                    key={sensor}
+                                    className="rounded-md bg-muted p-2 text-xs"
+                                  >
+                                    <div className="font-medium capitalize">
+                                      {sensor.replace(/_/g, " ")}
+                                    </div>
+                                    <div className="text-muted-foreground">
+                                      {readings[sensor]?.value.toFixed(1)} {readings[sensor]?.unit}
+                                    </div>
                                   </div>
-                                  <div className="text-muted-foreground">
-                                    {readings[sensor]?.value.toFixed(1)} {readings[sensor]?.unit}
-                                  </div>
-                                </div>
-                              ))}
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Stats */}
+                            <div className="flex items-center justify-between text-sm text-muted-foreground">
+                              <div className="flex items-center gap-1">
+                                <Activity className="h-4 w-4" />
+                                <span>{device.lastReading ? timeAgo(device.lastReading) : "No data"}</span>
+                              </div>
+                              <span>{device.accessCount} users</span>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex gap-2">
+                              <Link href={`/devices/${device.id}`} className="flex-1">
+                                <Button variant="outline" size="sm" className="w-full">
+                                  <Eye className="mr-2 h-4 w-4" />
+                                  View
+                                </Button>
+                              </Link>
+                              <Link href={`/devices/${device.id}/permissions`}>
+                                <Button variant="outline" size="sm">
+                                  <Settings className="h-4 w-4" />
+                                </Button>
+                              </Link>
                             </div>
                           </div>
-
-                          {/* Stats */}
-                          <div className="flex items-center justify-between text-sm text-muted-foreground">
-                            <div className="flex items-center gap-1">
-                              <Activity className="h-4 w-4" />
-                              <span>{device.lastReading ? timeAgo(device.lastReading) : "No data"}</span>
-                            </div>
-                            <span>{device.accessCount} users</span>
-                          </div>
-
-                          {/* Actions */}
-                          <div className="flex gap-2">
-                            <Link href={`/devices/${device.id}`} className="flex-1">
-                              <Button variant="outline" size="sm" className="w-full">
-                                <Eye className="mr-2 h-4 w-4" />
-                                View
-                              </Button>
-                            </Link>
-                            <Link href={`/devices/${device.id}/permissions`}>
-                              <Button variant="outline" size="sm">
-                                <Settings className="h-4 w-4" />
-                              </Button>
-                            </Link>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-
-              {myDevices.length === 0 && (
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              ) : (
                 <Card>
                   <CardContent className="flex flex-col items-center justify-center py-12">
                     <p className="text-muted-foreground mb-4">No devices yet</p>
