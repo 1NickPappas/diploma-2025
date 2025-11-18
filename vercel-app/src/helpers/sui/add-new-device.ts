@@ -6,15 +6,17 @@ const REGISTRY_ID = process.env.NEXT_PUBLIC_REGISTRY_ID;
 
 /**
  * Creates a transaction to add a new device by calling the smart contract
- * Calls: registry::add_device(registry: &mut Registry, device_address: address)
+ * Calls: registry::add_device(registry: &mut Registry, device_address: address, name: String, sensors: vector<String>)
  *
  * @param deviceAddress - The Sui address of the device to add
- * @param deviceName - The name of the device (for UI purposes, not stored on-chain)
+ * @param deviceName - The name of the device
+ * @param sensors - Array of sensor names
  * @returns Transaction object ready to be signed and executed
  */
 export function createAddDeviceTransaction(
   deviceAddress: string,
-  deviceName: string
+  deviceName: string,
+  sensors: string[]
 ): Transaction {
   if (!PACKAGE_ID || !REGISTRY_ID) {
     throw new Error(
@@ -30,6 +32,8 @@ export function createAddDeviceTransaction(
     arguments: [
       tx.object(REGISTRY_ID), // &mut Registry
       tx.pure.address(deviceAddress), // device_address
+      tx.pure.string(deviceName), // name: String
+      tx.pure.vector("string", sensors), // sensors: vector<String>
     ],
   });
 
@@ -38,6 +42,7 @@ export function createAddDeviceTransaction(
     registryId: REGISTRY_ID,
     deviceAddress,
     deviceName,
+    sensors,
     function: "registry::add_device",
   });
 

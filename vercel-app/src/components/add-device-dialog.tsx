@@ -25,6 +25,7 @@ export function AddDeviceDialog({ trigger }: AddDeviceDialogProps) {
   const [open, setOpen] = useState(false);
   const [deviceAddress, setDeviceAddress] = useState("");
   const [deviceName, setDeviceName] = useState("");
+  const [sensors, setSensors] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const currentAccount = useCurrentAccount();
@@ -41,10 +42,17 @@ export function AddDeviceDialog({ trigger }: AddDeviceDialogProps) {
     setIsSubmitting(true);
 
     try {
+      // Parse sensors from comma-separated string
+      const sensorList = sensors
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+
       // Create the transaction
       const tx = createAddDeviceTransaction(
         deviceAddress,
-        deviceName
+        deviceName,
+        sensorList
       );
 
       // Sign and execute the transaction
@@ -60,6 +68,7 @@ export function AddDeviceDialog({ trigger }: AddDeviceDialogProps) {
             // Reset form and close dialog
             setDeviceAddress("");
             setDeviceName("");
+            setSensors("");
             setOpen(false);
           },
           onError: (error) => {
@@ -112,6 +121,16 @@ export function AddDeviceDialog({ trigger }: AddDeviceDialogProps) {
                 placeholder="e.g., Patient Monitor - Room 205"
                 value={deviceName}
                 onChange={(e) => setDeviceName(e.target.value)}
+                required
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="sensors">Sensors (comma-separated)</Label>
+              <Input
+                id="sensors"
+                placeholder="e.g., heart_rate, temperature, oxygen_saturation"
+                value={sensors}
+                onChange={(e) => setSensors(e.target.value)}
                 required
               />
             </div>

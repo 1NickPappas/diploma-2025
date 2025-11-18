@@ -51,13 +51,31 @@ public fun get_device_owner(registry: &Registry, device_address: address): addre
     device_data::current_owner(device_data)
 }
 
+public fun get_device_name(registry: &Registry, device_address: address): String {
+    assert!(registry.devices.contains(device_address), EDeviceNotRegistered);
+    let device_data = &registry.devices[device_address];
+    device_data::name(device_data)
+}
+
+public fun get_device_sensors(registry: &Registry, device_address: address): vector<String> {
+    assert!(registry.devices.contains(device_address), EDeviceNotRegistered);
+    let device_data = &registry.devices[device_address];
+    device_data::sensors(device_data)
+}
+
 // === Device Management ===
 
-public fun add_device(self: &mut Registry, device_address: address, ctx: &mut TxContext) {
+public fun add_device(
+    self: &mut Registry,
+    device_address: address,
+    name: String,
+    sensors: vector<String>,
+    ctx: &mut TxContext
+) {
     assert!(!self.devices.contains(device_address), EDeviceAlreadyRegistered);
 
     let caller = ctx.sender();
-    let device_data = device_data::new(0, caller);
+    let device_data = device_data::new(0, caller, name, sensors);
     self.devices.add(device_address, device_data);
 
     // Update owners table
