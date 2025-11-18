@@ -14,8 +14,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Plus, X } from "lucide-react";
 import { createAddDeviceTransaction } from "@/helpers/sui/add-new-device";
+
+// Available sensor types
+const AVAILABLE_SENSORS = ["temp", "oxyg", "co2", "humidity"];
 
 interface AddDeviceDialogProps {
   trigger?: React.ReactNode;
@@ -25,11 +29,23 @@ export function AddDeviceDialog({ trigger }: AddDeviceDialogProps) {
   const [open, setOpen] = useState(false);
   const [deviceAddress, setDeviceAddress] = useState("");
   const [deviceName, setDeviceName] = useState("");
-  const [sensors, setSensors] = useState("");
+  const [selectedSensors, setSelectedSensors] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const currentAccount = useCurrentAccount();
   const { mutate: signAndExecuteTransaction } = useSignAndExecuteTransaction();
+
+  const toggleSensor = (sensor: string) => {
+    setSelectedSensors((prev) =>
+      prev.includes(sensor)
+        ? prev.filter((s) => s !== sensor)
+        : [...prev, sensor]
+    );
+  };
+
+  const removeSensor = (sensor: string) => {
+    setSelectedSensors((prev) => prev.filter((s) => s !== sensor));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,17 +58,18 @@ export function AddDeviceDialog({ trigger }: AddDeviceDialogProps) {
     setIsSubmitting(true);
 
     try {
-      // Parse sensors from comma-separated string
-      const sensorList = sensors
-        .split(",")
-        .map((s) => s.trim())
-        .filter((s) => s.length > 0);
+      // Validate that at least one sensor is selected
+      if (selectedSensors.length === 0) {
+        alert("Please select at least one sensor");
+        setIsSubmitting(false);
+        return;
+      }
 
       // Create the transaction
       const tx = createAddDeviceTransaction(
         deviceAddress,
         deviceName,
-        sensorList
+        selectedSensors
       );
 
       // Sign and execute the transaction
@@ -68,7 +85,7 @@ export function AddDeviceDialog({ trigger }: AddDeviceDialogProps) {
             // Reset form and close dialog
             setDeviceAddress("");
             setDeviceName("");
-            setSensors("");
+            setSelectedSensors([]);
             setOpen(false);
           },
           onError: (error) => {
@@ -125,14 +142,39 @@ export function AddDeviceDialog({ trigger }: AddDeviceDialogProps) {
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="sensors">Sensors (comma-separated)</Label>
-              <Input
-                id="sensors"
-                placeholder="e.g., heart_rate, temperature, oxygen_saturation"
-                value={sensors}
-                onChange={(e) => setSensors(e.target.value)}
-                required
-              />
+              <Label>Sensors</Label>
+              <div className="space-y-3">
+                {/* Selected Sensors */}
+                {selectedSensors.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {selectedSensors.map((sensor) => (
+                      <Badge key={sensor} variant="default" className="gap-1">
+                        {sensor}
+                        <X
+                          className="h-3 w-3 cursor-pointer"
+                          onClick={() => removeSensor(sensor)}
+                        />
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+
+                {/* Available Sensors to Add */}
+                <div className="flex flex-wrap gap-2">
+                  {AVAILABLE_SENSORS.filter((s) => !selectedSensors.includes(s)).map((sensor) => (
+                    <Button
+                      key={sensor}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => toggleSensor(sensor)}
+                    >
+                      <Plus className="h-3 w-3 mr-1" />
+                      {sensor}
+                    </Button>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
           <DialogFooter>
