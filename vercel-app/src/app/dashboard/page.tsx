@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { AddDeviceDialog } from "@/components/add-device-dialog";
 import { MOCK_MARKETPLACE_DEVICES, timeAgo, generateMockReadings } from "@/lib/mock-data";
 import { getUserDeviceAddresses } from "@/helpers/sui/get-user-devices";
+import { getDeviceMetadata } from "@/helpers/sui/get-device-metadata";
 import { Activity, Eye, Settings } from "lucide-react";
 import type { Device } from "@/types";
 
@@ -35,23 +36,46 @@ export default function DashboardPage() {
           currentAccount.address
         );
 
-        // Create mock device objects for each address
-        // TODO: Fetch actual device metadata from smart contract
-        const devices: Device[] = deviceAddresses.map((address, index) => ({
-          id: address,
-          name: `Device ${address.slice(0, 6)}...${address.slice(-4)}`,
-          description: "IoT Device",
-          type: "medical" as const,
-          sensors: ["heart_rate", "temperature", "oxygen_saturation"],
-          status: "active" as const,
-          owner: currentAccount.address,
-          lastReading: Date.now() - Math.random() * 3600000,
-          accessCount: 0,
-          merkleRoot: `0x${Math.random().toString(16).slice(2, 18)}...`,
-          createdAt: Date.now() - Math.random() * 86400000 * 7,
-        }));
+        // Fetch metadata for each device
+        const devicesWithMetadata = await Promise.all(
+          deviceAddresses.map(async (address) => {
+            try {
+              const metadata = await getDeviceMetadata(suiClient, address);
 
-        setUserDevices(devices);
+              return {
+                id: address,
+                name: metadata?.name || `Device ${address.slice(0, 6)}...${address.slice(-4)}`,
+                description: "IoT Device",
+                type: "medical" as const,
+                sensors: metadata?.sensors || [],
+                status: "active" as const,
+                owner: metadata?.owner || currentAccount.address,
+                lastReading: Date.now() - Math.random() * 3600000,
+                accessCount: 0,
+                merkleRoot: `0x${Math.random().toString(16).slice(2, 18)}...`,
+                createdAt: Date.now() - Math.random() * 86400000 * 7,
+              };
+            } catch (error) {
+              console.error(`Error fetching metadata for device ${address}:`, error);
+              // Return device with minimal data if metadata fetch fails
+              return {
+                id: address,
+                name: `Device ${address.slice(0, 6)}...${address.slice(-4)}`,
+                description: "IoT Device",
+                type: "medical" as const,
+                sensors: [],
+                status: "active" as const,
+                owner: currentAccount.address,
+                lastReading: Date.now() - Math.random() * 3600000,
+                accessCount: 0,
+                merkleRoot: `0x${Math.random().toString(16).slice(2, 18)}...`,
+                createdAt: Date.now() - Math.random() * 86400000 * 7,
+              };
+            }
+          })
+        );
+
+        setUserDevices(devicesWithMetadata);
       } catch (error) {
         console.error("Error fetching user devices:", error);
         setUserDevices([]);
@@ -113,8 +137,11 @@ export default function DashboardPage() {
                       <Card key={device.id} className="hover:shadow-lg transition-shadow">
                         <CardHeader>
                           <div className="flex items-start justify-between">
-                            <div>
+                            <div className="flex-1 min-w-0">
                               <CardTitle className="text-lg">{device.name}</CardTitle>
+                              <CardDescription className="mt-1 text-xs truncate">
+                                {device.id}
+                              </CardDescription>
                               <CardDescription className="mt-1">
                                 {device.sensors.length} sensors
                               </CardDescription>
@@ -126,25 +153,19 @@ export default function DashboardPage() {
                         </CardHeader>
                         <CardContent>
                           <div className="space-y-4">
-                            {/* Latest Readings */}
-                            <div className="space-y-2">
-                              <p className="text-sm font-medium">Latest Readings</p>
-                              <div className="grid grid-cols-2 gap-2">
-                                {device.sensors.slice(0, 4).map((sensor) => (
-                                  <div
-                                    key={sensor}
-                                    className="rounded-md bg-muted p-2 text-xs"
-                                  >
-                                    <div className="font-medium capitalize">
-                                      {sensor.replace(/_/g, " ")}
-                                    </div>
-                                    <div className="text-muted-foreground">
-                                      {readings[sensor]?.value.toFixed(1)} {readings[sensor]?.unit}
-                                    </div>
-                                  </div>
-                                ))}
+                            {/* Sensors */}
+                            {device.sensors.length > 0 && (
+                              <div className="space-y-2">
+                                <p className="text-sm font-medium">Sensors</p>
+                                <div className="flex flex-wrap gap-2">
+                                  {device.sensors.map((sensor) => (
+                                    <Badge key={sensor} variant="outline" className="text-xs">
+                                      {sensor}
+                                    </Badge>
+                                  ))}
+                                </div>
                               </div>
-                            </div>
+                            )}
 
                             {/* Stats */}
                             <div className="flex items-center justify-between text-sm text-muted-foreground">

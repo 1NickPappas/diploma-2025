@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { timeAgo } from "@/lib/mock-data";
 import { getUserDeviceAddresses } from "@/helpers/sui/get-user-devices";
+import { getDeviceMetadata } from "@/helpers/sui/get-device-metadata";
 import { MoreHorizontal, Eye, Settings, Trash2, Search } from "lucide-react";
 import type { Device } from "@/types";
 
@@ -51,22 +52,46 @@ export default function DevicesPage() {
           currentAccount.address
         );
 
-        // Create mock device objects for each address
-        const devices: Device[] = deviceAddresses.map((address) => ({
-          id: address,
-          name: `Device ${address.slice(0, 6)}...${address.slice(-4)}`,
-          description: "IoT Device",
-          type: "medical" as const,
-          sensors: ["heart_rate", "temperature", "oxygen_saturation"],
-          status: "active" as const,
-          owner: currentAccount.address,
-          lastReading: Date.now() - Math.random() * 3600000,
-          accessCount: 0,
-          merkleRoot: `0x${Math.random().toString(16).slice(2, 18)}...`,
-          createdAt: Date.now() - Math.random() * 86400000 * 7,
-        }));
+        // Fetch metadata for each device
+        const devicesWithMetadata = await Promise.all(
+          deviceAddresses.map(async (address) => {
+            try {
+              const metadata = await getDeviceMetadata(suiClient, address);
 
-        setUserDevices(devices);
+              return {
+                id: address,
+                name: metadata?.name || `Device ${address.slice(0, 6)}...${address.slice(-4)}`,
+                description: "IoT Device",
+                type: "medical" as const,
+                sensors: metadata?.sensors || [],
+                status: "active" as const,
+                owner: metadata?.owner || currentAccount.address,
+                lastReading: Date.now() - Math.random() * 3600000,
+                accessCount: 0,
+                merkleRoot: `0x${Math.random().toString(16).slice(2, 18)}...`,
+                createdAt: Date.now() - Math.random() * 86400000 * 7,
+              };
+            } catch (error) {
+              console.error(`Error fetching metadata for device ${address}:`, error);
+              // Return device with minimal data if metadata fetch fails
+              return {
+                id: address,
+                name: `Device ${address.slice(0, 6)}...${address.slice(-4)}`,
+                description: "IoT Device",
+                type: "medical" as const,
+                sensors: [],
+                status: "active" as const,
+                owner: currentAccount.address,
+                lastReading: Date.now() - Math.random() * 3600000,
+                accessCount: 0,
+                merkleRoot: `0x${Math.random().toString(16).slice(2, 18)}...`,
+                createdAt: Date.now() - Math.random() * 86400000 * 7,
+              };
+            }
+          })
+        );
+
+        setUserDevices(devicesWithMetadata);
       } catch (error) {
         console.error("Error fetching user devices:", error);
         setUserDevices([]);
