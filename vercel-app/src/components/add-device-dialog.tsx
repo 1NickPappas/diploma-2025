@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSignAndExecuteTransaction, useCurrentAccount } from "@mysten/dapp-kit";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Plus } from "lucide-react";
+import { createAddDeviceTransaction } from "@/helpers/sui/add-new-device";
 
 interface AddDeviceDialogProps {
   trigger?: React.ReactNode;
@@ -25,21 +27,54 @@ export function AddDeviceDialog({ trigger }: AddDeviceDialogProps) {
   const [deviceName, setDeviceName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const currentAccount = useCurrentAccount();
+  const { mutate: signAndExecuteTransaction } = useSignAndExecuteTransaction();
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!currentAccount) {
+      alert("Please connect your wallet first");
+      return;
+    }
+
     setIsSubmitting(true);
 
-    // TODO: Add device registration logic here
-    console.log("Adding device:", { deviceAddress, deviceName });
+    try {
+      // Create the transaction
+      const tx = createAddDeviceTransaction(
+        deviceAddress,
+        deviceName,
+        currentAccount.address
+      );
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+      // Sign and execute the transaction
+      signAndExecuteTransaction(
+        {
+          transaction: tx,
+        },
+        {
+          onSuccess: (result) => {
+            console.log("Transaction successful:", result);
+            alert(`Device added successfully! Transaction: ${result.digest}`);
 
-    // Reset form and close dialog
-    setDeviceAddress("");
-    setDeviceName("");
-    setIsSubmitting(false);
-    setOpen(false);
+            // Reset form and close dialog
+            setDeviceAddress("");
+            setDeviceName("");
+            setOpen(false);
+          },
+          onError: (error) => {
+            console.error("Transaction failed:", error);
+            alert(`Transaction failed: ${error.message}`);
+          },
+        }
+      );
+    } catch (error) {
+      console.error("Error creating transaction:", error);
+      alert(`Error: ${error instanceof Error ? error.message : "Unknown error"}`);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
