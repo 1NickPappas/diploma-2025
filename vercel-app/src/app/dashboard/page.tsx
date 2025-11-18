@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { AddDeviceDialog } from "@/components/add-device-dialog";
 import { MOCK_DEVICES, MOCK_MARKETPLACE_DEVICES, timeAgo, generateMockReadings } from "@/lib/mock-data";
-import { Activity, Plus, Eye, Settings } from "lucide-react";
+import { Activity, Eye, Settings } from "lucide-react";
 
 export default function DashboardPage() {
   // Mock: Get provider's devices
@@ -37,12 +38,7 @@ export default function DashboardPage() {
           <TabsContent value="provider" className="space-y-6 mt-6">
             {/* Quick Actions */}
             <div className="flex gap-4">
-              <Link href="/devices/new">
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add New Device
-                </Button>
-              </Link>
+              <AddDeviceDialog />
               <Link href="/devices">
                 <Button variant="outline">View All Devices</Button>
               </Link>
@@ -125,12 +121,7 @@ export default function DashboardPage() {
                 <Card>
                   <CardContent className="flex flex-col items-center justify-center py-12">
                     <p className="text-muted-foreground mb-4">No devices yet</p>
-                    <Link href="/devices/new">
-                      <Button>
-                        <Plus className="mr-2 h-4 w-4" />
-                        Add Your First Device
-                      </Button>
-                    </Link>
+                    <AddDeviceDialog />
                   </CardContent>
                 </Card>
               )}

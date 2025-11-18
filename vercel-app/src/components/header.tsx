@@ -17,32 +17,22 @@ export function Header() {
             <span className="font-bold text-xl">IoT Health Sui</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm">
-            <Link
-              href="/dashboard"
-              className="text-foreground/60 hover:text-foreground transition-colors"
-            >
-              Dashboard
-            </Link>
-            <Link
-              href="/devices"
-              className="text-foreground/60 hover:text-foreground transition-colors"
-            >
-              My Devices
-            </Link>
-            <Link
-              href="/marketplace"
-              className="text-foreground/60 hover:text-foreground transition-colors"
-            >
-              Marketplace
-            </Link>
-            <Link
-              href="/verify"
-              className="text-foreground/60 hover:text-foreground transition-colors"
-            >
-              Verify
-            </Link>
-          </nav>
+          {currentAccount && (
+            <nav className="hidden md:flex items-center gap-6 text-sm">
+              <Link
+                href="/dashboard"
+                className="text-foreground/60 hover:text-foreground transition-colors"
+              >
+                Dashboard
+              </Link>
+              <Link
+                href="/devices"
+                className="text-foreground/60 hover:text-foreground transition-colors"
+              >
+                My Devices
+              </Link>
+            </nav>
+          )}
         </div>
 
         <div className="flex items-center gap-4">

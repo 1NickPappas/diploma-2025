@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { AddDeviceDialog } from "@/components/add-device-dialog";
 import {
   Table,
   TableBody,
@@ -21,7 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MOCK_DEVICES, MOCK_ADDRESSES, timeAgo } from "@/lib/mock-data";
-import { Plus, MoreHorizontal, Eye, Settings, Trash2, Search } from "lucide-react";
+import { MoreHorizontal, Eye, Settings, Trash2, Search } from "lucide-react";
 
 export default function DevicesPage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -51,12 +52,7 @@ export default function DevicesPage() {
               Manage your IoT devices and access permissions
             </p>
           </div>
-          <Link href="/devices/new">
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Device
-            </Button>
-          </Link>
+          <AddDeviceDialog />
         </div>
 
         {/* Filters */}
@@ -211,12 +207,7 @@ export default function DevicesPage() {
                     : "You haven't added any devices yet"}
                 </p>
                 {!searchQuery && statusFilter === "all" && (
-                  <Link href="/devices/new">
-                    <Button>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Add Your First Device
-                    </Button>
-                  </Link>
+                  <AddDeviceDialog />
                 )}
               </div>
             )}
