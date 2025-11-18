@@ -133,6 +133,7 @@ PUBLISH_OBJECTS=$(echo "$PUBLISH_RES" | jq -r '.objectChanges[] | select(.type =
 PACKAGE_ID=$(echo "$PUBLISH_OBJECTS" | jq -r '.packageId')
 CREATED_OBJS=$(echo "$PUBLISH_RES" | jq -r '.objectChanges[] | select(.type == "created")')
 UPGRADE_CAP=$(echo "$CREATED_OBJS" | jq -r 'select (.objectType == "0x2::package::UpgradeCap").objectId')
+REGISTRY=$(echo "$CREATED_OBJS" | jq -r 'select (.objectType | contains("registry::Registry")).objectId')
 ADMIN=$(sui client active-address)
 
 EXPORT_RESP=$(sui keytool export --key-identity $ADMIN --json)
@@ -143,6 +144,7 @@ BADGE_PUBLISHER_SK=$(echo "$EXPORT_BADGE_PUBLISHER_RESP" | jq -r '.exportedPriva
 echo "Publish new env var to scripts/.env: "
 echo "FULLNODE_URL=$FULLNODE_URL"
 echo "PACKAGE_ADDRESS=$PACKAGE_ID"
+echo "REGISTRY=$REGISTRY"
 echo "ADMIN_ADDRESS=$ADMIN"
 
 cat >.env <<-API_ENV
@@ -150,6 +152,7 @@ cat >.env <<-API_ENV
 	PACKAGE_ID=$PACKAGE_ID
 	PUBLISHER=$PUBLISHER
 	UPGRADE_CAP=$UPGRADE_CAP
+	REGISTRY=$REGISTRY
 	ADMIN_PRIVATE_KEY=$ADMIN_PRIVATE_KEY
 	USER_SK=$USER_SK
 	BADGE_PUBLISHER_SK=$BADGE_PUBLISHER_SK
