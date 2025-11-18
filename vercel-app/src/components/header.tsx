@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { ConnectButton, useCurrentAccount } from "@mysten/dapp-kit";
 import { Badge } from "@/components/ui/badge";
+import { formatAddress } from "@/lib/mock-data";
 
 export function Header() {
-  // TODO: Replace with Sui dApp Kit wallet connection
-  const isConnected = false;
-  const walletAddress = "0x1234...5678";
+  const currentAccount = useCurrentAccount();
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -47,20 +46,12 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-4">
-          {isConnected ? (
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="hidden sm:flex">
-                {walletAddress}
-              </Badge>
-              <Button variant="outline" size="sm">
-                Disconnect
-              </Button>
-            </div>
-          ) : (
-            <Button size="sm">
-              Connect Wallet
-            </Button>
+          {currentAccount && (
+            <Badge variant="outline" className="hidden sm:flex">
+              {formatAddress(currentAccount.address)}
+            </Badge>
           )}
+          <ConnectButton />
         </div>
       </div>
     </header>
