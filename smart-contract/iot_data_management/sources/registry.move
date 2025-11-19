@@ -17,6 +17,8 @@ public struct Registry has key {
 
 const EDeviceAlreadyRegistered: u64 = 1;
 const EDeviceNotRegistered: u64 = 2;
+const ENotDeviceOwner: u64 = 3;
+const ENoAccess: u64 = 4;
 
 // === Constructor ===
 
@@ -70,7 +72,7 @@ public fun add_device(
     device_address: address,
     name: String,
     sensors: vector<String>,
-    ctx: &mut TxContext
+    ctx: &mut TxContext,
 ) {
     assert!(!self.devices.contains(device_address), EDeviceAlreadyRegistered);
 
@@ -93,6 +95,79 @@ public fun increment_device_index(self: &mut Registry, device_address: address):
     let device_data = &mut self.devices[device_address];
     device_data::increment_last_index(device_data);
     device_data::last_index(device_data)
+}
+
+// === Access Control ===
+
+public fun grant_device_access(
+    self: &mut Registry,
+    device_address: address,
+    user: address,
+    ctx: &mut TxContext,
+) {
+    assert!(self.devices.contains(device_address), EDeviceNotRegistered);
+
+    let caller = ctx.sender();
+    let device_data = &mut self.devices[device_address];
+
+    // Only device owner can grant access
+    assert!(device_data::current_owner(device_data) == caller, ENotDeviceOwner);
+
+    device_data::grant_access(device_data, user);
+}
+
+public fun revoke_device_access(
+    self: &mut Registry,
+    device_address: address,
+    user: address,
+    ctx: &mut TxContext,
+) {
+    assert!(self.devices.contains(device_address), EDeviceNotRegistered);
+
+    let caller = ctx.sender();
+    let device_data = &mut self.devices[device_address];
+
+    // Only device owner can revoke access
+    assert!(device_data::current_owner(device_data) == caller, ENotDeviceOwner);
+
+    device_data::revoke_access(device_data, user);
+}
+
+public fun check_device_access(self: &Registry, device_address: address, user: address): bool {
+    if (!self.devices.contains(device_address)) {
+        return false
+    };
+
+    let device_data = &self.devices[device_address];
+    device_data::is_user_allowed(device_data, user)
+}
+
+//////////////////////////////////////////////////////////
+/// Access control
+/// key format: [pkg id][whitelist id][random nonce]
+/// (Alternative key format: [pkg id][creator address][random nonce] - see private_data.move)
+
+/// All whitelisted addresses can access all IDs with the prefix of the whitelist
+fun check_policy(caller: address, device: address, id: vector<u8>, registry: &Registry): bool {
+    // Check if the id has the right prefix
+    let prefix = registry.id.to_bytes();
+    let mut i = 0;
+    if (prefix.length() > id.length()) {
+        return false
+    };
+    while (i < prefix.length()) {
+        if (prefix[i] != id[i]) {
+            return false
+        };
+        i = i + 1;
+    };
+
+    // Check if user is in the whitelist
+    (registry.get_device_owner(device) == caller) || registry.check_device_access(device, caller)
+}
+
+entry fun seal_approve(id: vector<u8>, device: address, registry: &Registry, ctx: &TxContext) {
+    assert!(check_policy(ctx.sender(), device, id, registry), ENoAccess);
 }
 
 // === Sharing Functions ===
