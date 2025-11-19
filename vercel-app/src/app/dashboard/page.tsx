@@ -206,6 +206,24 @@ export default function DashboardPage() {
               )}
             </div>
 
+            {/* Accessible Devices (granted access, not owned) */}
+            <div>
+              <h2 className="text-2xl font-semibold mb-4">Accessible Devices</h2>
+              <p className="text-muted-foreground mb-4 text-sm">
+                Devices you have been granted access to decrypt data from
+              </p>
+              <Card>
+                <CardContent className="flex flex-col items-center justify-center py-12">
+                  <p className="text-muted-foreground mb-2">
+                    No accessible devices yet
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Device owners can grant you access to their IoT data
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+
             {/* Recent Activity */}
             <div>
               <h2 className="text-2xl font-semibold mb-4">Recent Activity</h2>

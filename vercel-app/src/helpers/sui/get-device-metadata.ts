@@ -7,6 +7,7 @@ export interface DeviceMetadata {
   sensors: string[];
   owner: string;
   lastIndex: number;
+  allowedUsers: string[];
 }
 
 /**
@@ -70,11 +71,14 @@ export async function getDeviceMetadata(
       }
 
       // Extract device metadata
+      const allowedUsersVecSet = deviceData.allowed_users?.fields?.contents || [];
+
       const metadata: DeviceMetadata = {
         name: deviceData.name || "",
         sensors: deviceData.sensors || [],
         owner: deviceData.current_owner || "",
         lastIndex: parseInt(deviceData.last_index || "0"),
+        allowedUsers: Array.isArray(allowedUsersVecSet) ? allowedUsersVecSet : [],
       };
 
       console.log("Found device metadata:", {

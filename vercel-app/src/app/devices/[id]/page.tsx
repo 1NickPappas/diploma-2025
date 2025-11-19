@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AccessManagementDialog } from "@/components/access-management-dialog";
 import { ArrowLeft, Activity } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 
@@ -74,6 +75,10 @@ export default function DeviceDetailPage() {
     sensors: ["temp", "oxyg", "co2", "humidity"],
     owner: deviceId,
     lastIndex: 1250,
+    allowedUsers: [
+      "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+      "0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
+    ],
   };
 
   return (
@@ -90,7 +95,14 @@ export default function DeviceDetailPage() {
             <h1 className="text-4xl font-bold">{mockMetadata.name}</h1>
             <p className="text-muted-foreground mt-1 text-sm">{deviceId}</p>
           </div>
-          <Badge variant="default">Active</Badge>
+          <div className="flex items-center gap-3">
+            <Badge variant="default">Active</Badge>
+            <AccessManagementDialog
+              deviceId={deviceId}
+              deviceName={mockMetadata.name}
+              allowedUsers={mockMetadata.allowedUsers}
+            />
+          </div>
         </div>
 
         {/* Device Info Card */}
@@ -100,7 +112,7 @@ export default function DeviceDetailPage() {
             <CardDescription>Details about this IoT device</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Owner</p>
                 <p className="text-sm font-mono mt-1 truncate">{mockMetadata.owner}</p>
@@ -108,6 +120,10 @@ export default function DeviceDetailPage() {
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Total Readings</p>
                 <p className="text-sm mt-1">{mockMetadata.lastIndex} snapshots</p>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">Allowed Users</p>
+                <p className="text-sm mt-1">{mockMetadata.allowedUsers.length} users</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Sensors</p>
