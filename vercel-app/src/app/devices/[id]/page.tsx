@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { useCurrentAccount, useSuiClient } from "@mysten/dapp-kit";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccessManagementDialog } from "@/components/access-management-dialog";
+import { getDeviceMetadata, type DeviceMetadata } from "@/helpers/sui/get-device-metadata";
 import { ArrowLeft, Activity } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 
@@ -68,18 +70,62 @@ function getSensorInfo(sensorName: string) {
 export default function DeviceDetailPage() {
   const params = useParams();
   const deviceId = params.id as string;
+  const currentAccount = useCurrentAccount();
+  const suiClient = useSuiClient();
+  const [metadata, setMetadata] = useState<DeviceMetadata | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Mock device metadata - in production this would be fetched from blockchain
-  const mockMetadata = {
-    name: `Device ${deviceId.slice(0, 6)}...${deviceId.slice(-4)}`,
-    sensors: ["temp", "oxyg", "co2", "humidity"],
-    owner: deviceId,
-    lastIndex: 1250,
-    allowedUsers: [
-      "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
-      "0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
-    ],
-  };
+  useEffect(() => {
+    async function fetchDeviceData() {
+      if (!deviceId) {
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        setIsLoading(true);
+        const deviceMetadata = await getDeviceMetadata(suiClient, deviceId);
+        setMetadata(deviceMetadata);
+      } catch (error) {
+        console.error("Error fetching device metadata:", error);
+        setMetadata(null);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    fetchDeviceData();
+  }, [suiClient, deviceId]);
+
+  if (isLoading) {
+    return (
+      <div className="container py-8 px-6 md:px-8">
+        <Card>
+          <CardContent className="flex items-center justify-center py-12">
+            <p className="text-muted-foreground">Loading device data...</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!metadata) {
+    return (
+      <div className="container py-8 px-6 md:px-8">
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <p className="text-muted-foreground mb-4">Device not found or not registered</p>
+            <Link href="/devices">
+              <Button variant="outline">
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back to Devices
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="container py-8 px-6 md:px-8">
@@ -92,15 +138,15 @@ export default function DeviceDetailPage() {
             </Button>
           </Link>
           <div className="flex-1">
-            <h1 className="text-4xl font-bold">{mockMetadata.name}</h1>
+            <h1 className="text-4xl font-bold">{metadata.name}</h1>
             <p className="text-muted-foreground mt-1 text-sm">{deviceId}</p>
           </div>
           <div className="flex items-center gap-3">
             <Badge variant="default">Active</Badge>
             <AccessManagementDialog
               deviceId={deviceId}
-              deviceName={mockMetadata.name}
-              allowedUsers={mockMetadata.allowedUsers}
+              deviceName={metadata.name}
+              allowedUsers={metadata.allowedUsers}
             />
           </div>
         </div>
@@ -115,20 +161,20 @@ export default function DeviceDetailPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Owner</p>
-                <p className="text-sm font-mono mt-1 truncate">{mockMetadata.owner}</p>
+                <p className="text-sm font-mono mt-1 truncate">{metadata.owner}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Total Readings</p>
-                <p className="text-sm mt-1">{mockMetadata.lastIndex} snapshots</p>
+                <p className="text-sm mt-1">{metadata.lastIndex} snapshots</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Allowed Users</p>
-                <p className="text-sm mt-1">{mockMetadata.allowedUsers.length} users</p>
+                <p className="text-sm mt-1">{metadata.allowedUsers.length} users</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Sensors</p>
                 <div className="flex flex-wrap gap-1 mt-1">
-                  {mockMetadata.sensors.map((sensor) => (
+                  {metadata.sensors.map((sensor) => (
                     <Badge key={sensor} variant="outline" className="text-xs">
                       {sensor}
                     </Badge>
@@ -140,10 +186,10 @@ export default function DeviceDetailPage() {
         </Card>
 
         {/* Sensor Data Tabs */}
-        {mockMetadata.sensors.length > 0 ? (
-          <Tabs defaultValue={mockMetadata.sensors[0]} className="w-full">
+        {metadata.sensors.length > 0 ? (
+          <Tabs defaultValue={metadata.sensors[0]} className="w-full">
             <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
-              {mockMetadata.sensors.map((sensor) => {
+              {metadata.sensors.map((sensor) => {
                 const info = getSensorInfo(sensor);
                 return (
                   <TabsTrigger key={sensor} value={sensor}>
@@ -153,7 +199,7 @@ export default function DeviceDetailPage() {
               })}
             </TabsList>
 
-            {mockMetadata.sensors.map((sensor) => {
+            {metadata.sensors.map((sensor) => {
               const info = getSensorInfo(sensor);
               const data = generateSensorData(sensor);
               const latestValue = data[data.length - 1]?.value;

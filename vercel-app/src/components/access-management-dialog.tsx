@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { UserPlus, UserMinus, Users } from "lucide-react";
+import { UserPlus, UserMinus, Users, Copy, Check } from "lucide-react";
 import { createGrantAccessTransaction, createRevokeAccessTransaction } from "@/helpers/sui/manage-device-access";
 
 interface AccessManagementDialogProps {
@@ -35,9 +35,20 @@ export function AccessManagementDialog({
   const [open, setOpen] = useState(false);
   const [userAddress, setUserAddress] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
 
   const currentAccount = useCurrentAccount();
   const { mutate: signAndExecuteTransaction } = useSignAndExecuteTransaction();
+
+  const handleCopyAddress = async (address: string) => {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopiedAddress(address);
+      setTimeout(() => setCopiedAddress(null), 2000);
+    } catch (error) {
+      console.error("Failed to copy address:", error);
+    }
+  };
 
   const handleGrantAccess = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -175,19 +186,32 @@ export function AccessManagementDialog({
                   {allowedUsers.map((user) => (
                     <div
                       key={user}
-                      className="flex items-center justify-between p-3 border rounded-lg"
+                      className="flex items-center justify-between gap-2 p-3 border rounded-lg"
                     >
-                      <div className="font-mono text-sm truncate flex-1">
-                        {user}
+                      <div className="font-mono text-sm flex-1">
+                        {user.slice(0, 9)}...{user.slice(-4)}
                       </div>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => handleRevokeAccess(user)}
-                        disabled={isSubmitting}
-                      >
-                        <UserMinus className="h-4 w-4" />
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleCopyAddress(user)}
+                        >
+                          {copiedAddress === user ? (
+                            <Check className="h-4 w-4" />
+                          ) : (
+                            <Copy className="h-4 w-4" />
+                          )}
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleRevokeAccess(user)}
+                          disabled={isSubmitting}
+                        >
+                          <UserMinus className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>
