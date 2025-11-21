@@ -2,47 +2,224 @@
  * Smart Contract Integration Tests
  *
  * These tests interact with the deployed IoT Data Management smart contract on Sui testnet.
+ * They test the same helper functions used in the vercel-app frontend.
  *
  * Prerequisites:
  * 1. Deploy the smart contract to testnet
- * 2. Set environment variables:
+ * 2. Create .env file with:
+ *    - FULLNODE_URL: Sui fullnode URL
  *    - PACKAGE_ID: The deployed package ID
- *    - REGISTRY_ID: The shared Registry object ID
- *    - TEST_SECRET_KEY: A funded testnet wallet secret key (for signing transactions)
+ *    - REGISTRY: The shared Registry object ID
+ *    - ADMIN_PRIVATE_KEY: Admin wallet private key (suiprivkey format)
+ *    - USER_SK: User wallet private key (suiprivkey format)
  *
  * Run tests:
- *   PACKAGE_ID=0x... REGISTRY_ID=0x... TEST_SECRET_KEY=... pnpm test smart-contract.test.ts
+ *   pnpm test smart-contract.test.ts
  */
 
-import { SuiClient, getFullnodeUrl } from "@mysten/sui/client";
+import { SuiClient } from "@mysten/sui/client";
 import { Transaction } from "@mysten/sui/transactions";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
-import { fromBase64 } from "@mysten/sui/utils";
+import { decodeSuiPrivateKey } from "@mysten/sui/cryptography";
 
-// Environment variables
+// Environment variables (from .env file)
+const FULLNODE_URL = process.env.FULLNODE_URL || "https://fullnode.testnet.sui.io:443";
 const PACKAGE_ID = process.env.PACKAGE_ID;
-const REGISTRY_ID = process.env.REGISTRY_ID;
-const TEST_SECRET_KEY = process.env.TEST_SECRET_KEY;
+const REGISTRY_ID = process.env.REGISTRY;
+const ADMIN_PRIVATE_KEY = process.env.ADMIN_PRIVATE_KEY;
+const USER_PRIVATE_KEY = process.env.USER_SK;
 
-// Check if we have the required environment variables
-const hasRequiredEnv = PACKAGE_ID && REGISTRY_ID && TEST_SECRET_KEY;
+// =============================================================================
+// HELPER FUNCTIONS (Same as vercel-app/src/helpers/sui/)
+// =============================================================================
+
+/**
+ * Creates a transaction to add a new device
+ * Same as: vercel-app/src/helpers/sui/add-new-device.ts
+ */
+function createAddDeviceTransaction(
+  deviceAddress: string,
+  deviceName: string,
+  sensors: string[]
+): Transaction {
+  const tx = new Transaction();
+  tx.moveCall({
+    target: `${PACKAGE_ID}::registry::add_device`,
+    arguments: [
+      tx.object(REGISTRY_ID!),
+      tx.pure.address(deviceAddress),
+      tx.pure.string(deviceName),
+      tx.pure.vector("string", sensors),
+    ],
+  });
+  return tx;
+}
+
+/**
+ * Creates a transaction to grant device access to a user
+ * Same as: vercel-app/src/helpers/sui/manage-device-access.ts
+ */
+function createGrantAccessTransaction(
+  deviceAddress: string,
+  userAddress: string
+): Transaction {
+  const tx = new Transaction();
+  tx.moveCall({
+    target: `${PACKAGE_ID}::registry::grant_device_access`,
+    arguments: [
+      tx.object(REGISTRY_ID!),
+      tx.pure.address(deviceAddress),
+      tx.pure.address(userAddress),
+    ],
+  });
+  return tx;
+}
+
+/**
+ * Creates a transaction to revoke device access from a user
+ * Same as: vercel-app/src/helpers/sui/manage-device-access.ts
+ */
+function createRevokeAccessTransaction(
+  deviceAddress: string,
+  userAddress: string
+): Transaction {
+  const tx = new Transaction();
+  tx.moveCall({
+    target: `${PACKAGE_ID}::registry::revoke_device_access`,
+    arguments: [
+      tx.object(REGISTRY_ID!),
+      tx.pure.address(deviceAddress),
+      tx.pure.address(userAddress),
+    ],
+  });
+  return tx;
+}
+
+/**
+ * Device metadata interface
+ * Same as: vercel-app/src/helpers/sui/get-device-metadata.ts
+ */
+interface DeviceMetadata {
+  name: string;
+  sensors: string[];
+  owner: string;
+  lastIndex: number;
+  allowedUsers: string[];
+}
+
+/**
+ * Fetches user's owned device addresses from Registry
+ * Same as: vercel-app/src/helpers/sui/get-user-devices.ts
+ */
+async function getUserDeviceAddresses(
+  client: SuiClient,
+  ownerAddress: string
+): Promise<string[]> {
+  const registryObject = await client.getObject({
+    id: REGISTRY_ID!,
+    options: { showContent: true },
+  });
+
+  if (!registryObject.data?.content || registryObject.data.content.dataType !== "moveObject") {
+    throw new Error("Registry object not found");
+  }
+
+  const fields = registryObject.data.content.fields as any;
+  const ownersTableId = fields.owners?.fields?.id?.id;
+
+  if (!ownersTableId) {
+    return [];
+  }
+
+  try {
+    const ownerDevicesField = await client.getDynamicFieldObject({
+      parentId: ownersTableId,
+      name: { type: "address", value: ownerAddress },
+    });
+
+    if (!ownerDevicesField.data?.content || ownerDevicesField.data.content.dataType !== "moveObject") {
+      return [];
+    }
+
+    const deviceVecSet = (ownerDevicesField.data.content.fields as any)?.value?.fields?.contents;
+    return Array.isArray(deviceVecSet) ? deviceVecSet : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Fetches device metadata from Registry
+ * Same as: vercel-app/src/helpers/sui/get-device-metadata.ts
+ */
+async function getDeviceMetadata(
+  client: SuiClient,
+  deviceAddress: string
+): Promise<DeviceMetadata | null> {
+  const registryObject = await client.getObject({
+    id: REGISTRY_ID!,
+    options: { showContent: true },
+  });
+
+  if (!registryObject.data?.content || registryObject.data.content.dataType !== "moveObject") {
+    throw new Error("Registry object not found");
+  }
+
+  const fields = registryObject.data.content.fields as any;
+  const devicesTableId = fields.devices?.fields?.id?.id;
+
+  if (!devicesTableId) {
+    return null;
+  }
+
+  try {
+    const deviceDataField = await client.getDynamicFieldObject({
+      parentId: devicesTableId,
+      name: { type: "address", value: deviceAddress },
+    });
+
+    if (!deviceDataField.data?.content || deviceDataField.data.content.dataType !== "moveObject") {
+      return null;
+    }
+
+    const deviceData = (deviceDataField.data.content.fields as any)?.value?.fields;
+    if (!deviceData) return null;
+
+    const allowedUsersVecSet = deviceData.allowed_users?.fields?.contents || [];
+
+    return {
+      name: deviceData.name || "",
+      sensors: deviceData.sensors || [],
+      owner: deviceData.current_owner || "",
+      lastIndex: parseInt(deviceData.last_index || "0"),
+      allowedUsers: Array.isArray(allowedUsersVecSet) ? allowedUsersVecSet : [],
+    };
+  } catch {
+    return null;
+  }
+}
 
 // Helper to create a Sui client
 function createSuiClient(): SuiClient {
-  return new SuiClient({ url: getFullnodeUrl("testnet") });
+  return new SuiClient({ url: FULLNODE_URL });
 }
 
-// Helper to create a keypair from secret key
-function createKeypair(): Ed25519Keypair {
-  if (!TEST_SECRET_KEY) {
-    throw new Error("TEST_SECRET_KEY environment variable is required");
+// Helper to create admin keypair from suiprivkey format
+function createAdminKeypair(): Ed25519Keypair {
+  if (!ADMIN_PRIVATE_KEY) {
+    throw new Error("ADMIN_PRIVATE_KEY environment variable is required");
   }
-  // Support both base64 encoded secret keys and raw hex
-  try {
-    return Ed25519Keypair.fromSecretKey(fromBase64(TEST_SECRET_KEY));
-  } catch {
-    return Ed25519Keypair.fromSecretKey(Buffer.from(TEST_SECRET_KEY, "hex"));
+  const { secretKey } = decodeSuiPrivateKey(ADMIN_PRIVATE_KEY);
+  return Ed25519Keypair.fromSecretKey(secretKey);
+}
+
+// Helper to create user keypair from suiprivkey format
+function createUserKeypair(): Ed25519Keypair {
+  if (!USER_PRIVATE_KEY) {
+    throw new Error("USER_SK environment variable is required");
   }
+  const { secretKey } = decodeSuiPrivateKey(USER_PRIVATE_KEY);
+  return Ed25519Keypair.fromSecretKey(secretKey);
 }
 
 // Helper to sign and execute transaction
@@ -82,39 +259,32 @@ function generateRandomAddress(): string {
 }
 
 describe("Smart Contract Integration Tests", () => {
-  // Skip all tests if environment variables are not set
-  const describeIfEnv = hasRequiredEnv ? describe : describe.skip;
-
-  describeIfEnv("Registry Contract", () => {
+  describe("Registry Contract", () => {
     let client: SuiClient;
-    let keypair: Ed25519Keypair;
-    let walletAddress: string;
+    let adminKeypair: Ed25519Keypair;
+    let userKeypair: Ed25519Keypair;
+    let adminAddress: string;
+    let userAddress: string;
 
     beforeAll(() => {
       client = createSuiClient();
-      keypair = createKeypair();
-      walletAddress = keypair.getPublicKey().toSuiAddress();
-      console.log("Test wallet address:", walletAddress);
+      adminKeypair = createAdminKeypair();
+      userKeypair = createUserKeypair();
+      adminAddress = adminKeypair.getPublicKey().toSuiAddress();
+      userAddress = userKeypair.getPublicKey().toSuiAddress();
+      console.log("Admin wallet address:", adminAddress);
+      console.log("User wallet address:", userAddress);
     });
 
-    describe("Device Registration", () => {
-      it("should add a new device to the registry", async () => {
+    describe("Device Registration (using vercel-app helpers)", () => {
+      it("should add a new device using createAddDeviceTransaction", async () => {
         const deviceAddress = generateRandomAddress();
         const deviceName = "Test Device " + Date.now();
         const sensors = ["temp", "humidity"];
 
-        const tx = new Transaction();
-        tx.moveCall({
-          target: `${PACKAGE_ID}::registry::add_device`,
-          arguments: [
-            tx.object(REGISTRY_ID!),
-            tx.pure.address(deviceAddress),
-            tx.pure.string(deviceName),
-            tx.pure.vector("string", sensors),
-          ],
-        });
-
-        const result = await signAndExecuteTransaction(client, keypair, tx);
+        // Use the same helper function as vercel-app
+        const tx = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
+        const result = await signAndExecuteTransaction(client, adminKeypair, tx);
 
         expect(result.effects?.status.status).toBe("success");
         console.log("Device added:", deviceAddress);
@@ -127,225 +297,93 @@ describe("Smart Contract Integration Tests", () => {
         const sensors = ["temp"];
 
         // First registration should succeed
-        const tx1 = new Transaction();
-        tx1.moveCall({
-          target: `${PACKAGE_ID}::registry::add_device`,
-          arguments: [
-            tx1.object(REGISTRY_ID!),
-            tx1.pure.address(deviceAddress),
-            tx1.pure.string(deviceName),
-            tx1.pure.vector("string", sensors),
-          ],
-        });
-
-        await signAndExecuteTransaction(client, keypair, tx1);
+        const tx1 = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
+        await signAndExecuteTransaction(client, adminKeypair, tx1);
 
         // Second registration should fail
-        const tx2 = new Transaction();
-        tx2.moveCall({
-          target: `${PACKAGE_ID}::registry::add_device`,
-          arguments: [
-            tx2.object(REGISTRY_ID!),
-            tx2.pure.address(deviceAddress),
-            tx2.pure.string(deviceName),
-            tx2.pure.vector("string", sensors),
-          ],
-        });
-
+        const tx2 = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
         await expect(
-          signAndExecuteTransaction(client, keypair, tx2)
+          signAndExecuteTransaction(client, adminKeypair, tx2)
         ).rejects.toThrow();
       }, 60000);
     });
 
-    describe("Access Control", () => {
+    describe("Access Control (using vercel-app helpers)", () => {
       let testDeviceAddress: string;
       const testUserAddress = generateRandomAddress();
 
       beforeAll(async () => {
         // Register a device for access control tests
         testDeviceAddress = generateRandomAddress();
-        const tx = new Transaction();
-        tx.moveCall({
-          target: `${PACKAGE_ID}::registry::add_device`,
-          arguments: [
-            tx.object(REGISTRY_ID!),
-            tx.pure.address(testDeviceAddress),
-            tx.pure.string("Access Control Test Device"),
-            tx.pure.vector("string", ["temp", "oxyg"]),
-          ],
-        });
-
-        await signAndExecuteTransaction(client, keypair, tx);
+        const tx = createAddDeviceTransaction(testDeviceAddress, "Access Control Test Device", ["temp", "oxyg"]);
+        await signAndExecuteTransaction(client, adminKeypair, tx);
         console.log("Test device for access control:", testDeviceAddress);
       }, 30000);
 
-      it("should grant device access to a user", async () => {
-        const tx = new Transaction();
-        tx.moveCall({
-          target: `${PACKAGE_ID}::registry::grant_device_access`,
-          arguments: [
-            tx.object(REGISTRY_ID!),
-            tx.pure.address(testDeviceAddress),
-            tx.pure.address(testUserAddress),
-          ],
-        });
-
-        const result = await signAndExecuteTransaction(client, keypair, tx);
+      it("should grant device access using createGrantAccessTransaction", async () => {
+        const tx = createGrantAccessTransaction(testDeviceAddress, testUserAddress);
+        const result = await signAndExecuteTransaction(client, adminKeypair, tx);
         expect(result.effects?.status.status).toBe("success");
         console.log("Access granted to:", testUserAddress);
       }, 30000);
 
-      it("should revoke device access from a user", async () => {
-        // First grant access
-        const grantTx = new Transaction();
-        grantTx.moveCall({
-          target: `${PACKAGE_ID}::registry::grant_device_access`,
-          arguments: [
-            grantTx.object(REGISTRY_ID!),
-            grantTx.pure.address(testDeviceAddress),
-            grantTx.pure.address(generateRandomAddress()),
-          ],
-        });
-        await signAndExecuteTransaction(client, keypair, grantTx);
+      it("should revoke device access using createRevokeAccessTransaction", async () => {
+        // First grant access to a new user
+        const userToRevoke = generateRandomAddress();
+        const grantTx = createGrantAccessTransaction(testDeviceAddress, userToRevoke);
+        await signAndExecuteTransaction(client, adminKeypair, grantTx);
 
         // Then revoke access
-        const revokeTx = new Transaction();
-        revokeTx.moveCall({
-          target: `${PACKAGE_ID}::registry::revoke_device_access`,
-          arguments: [
-            revokeTx.object(REGISTRY_ID!),
-            revokeTx.pure.address(testDeviceAddress),
-            revokeTx.pure.address(testUserAddress),
-          ],
-        });
-
-        const result = await signAndExecuteTransaction(client, keypair, revokeTx);
+        const revokeTx = createRevokeAccessTransaction(testDeviceAddress, userToRevoke);
+        const result = await signAndExecuteTransaction(client, adminKeypair, revokeTx);
         expect(result.effects?.status.status).toBe("success");
-        console.log("Access revoked from:", testUserAddress);
+        console.log("Access revoked from:", userToRevoke);
       }, 60000);
 
       it("should fail when non-owner tries to grant access", async () => {
-        // Create a different keypair (non-owner)
         const otherKeypair = Ed25519Keypair.generate();
-
-        // Try to grant access with non-owner
-        const tx = new Transaction();
-        tx.moveCall({
-          target: `${PACKAGE_ID}::registry::grant_device_access`,
-          arguments: [
-            tx.object(REGISTRY_ID!),
-            tx.pure.address(testDeviceAddress),
-            tx.pure.address(generateRandomAddress()),
-          ],
-        });
-
-        // This should fail because otherKeypair is not the device owner
+        const tx = createGrantAccessTransaction(testDeviceAddress, generateRandomAddress());
         await expect(
           signAndExecuteTransaction(client, otherKeypair, tx)
         ).rejects.toThrow();
       }, 30000);
     });
 
-    describe("Device Data Query", () => {
-      it("should fetch registry object", async () => {
-        const registryObject = await client.getObject({
-          id: REGISTRY_ID!,
-          options: {
-            showContent: true,
-          },
-        });
-
-        expect(registryObject.data).toBeDefined();
-        expect(registryObject.data?.content?.dataType).toBe("moveObject");
-        console.log("Registry object fetched successfully");
-      });
-
-      it("should fetch device data from registry", async () => {
+    describe("Device Data Query (using vercel-app helpers)", () => {
+      it("should fetch device metadata using getDeviceMetadata", async () => {
         // First add a device
         const deviceAddress = generateRandomAddress();
         const deviceName = "Query Test Device";
         const sensors = ["temp", "co2"];
 
-        const tx = new Transaction();
-        tx.moveCall({
-          target: `${PACKAGE_ID}::registry::add_device`,
-          arguments: [
-            tx.object(REGISTRY_ID!),
-            tx.pure.address(deviceAddress),
-            tx.pure.string(deviceName),
-            tx.pure.vector("string", sensors),
-          ],
-        });
+        const tx = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
+        await signAndExecuteTransaction(client, adminKeypair, tx);
 
-        await signAndExecuteTransaction(client, keypair, tx);
+        // Use the helper function to get metadata
+        const metadata = await getDeviceMetadata(client, deviceAddress);
 
-        // Fetch the registry to get devices table ID
-        const registryObject = await client.getObject({
-          id: REGISTRY_ID!,
-          options: { showContent: true },
-        });
+        expect(metadata).not.toBeNull();
+        expect(metadata!.name).toBe(deviceName);
+        expect(metadata!.sensors).toEqual(sensors);
+        expect(metadata!.owner).toBe(adminAddress);
 
-        const fields = (registryObject.data?.content as any)?.fields;
-        const devicesTableId = fields?.devices?.fields?.id?.id;
-
-        expect(devicesTableId).toBeDefined();
-
-        // Query the device data
-        const deviceData = await client.getDynamicFieldObject({
-          parentId: devicesTableId,
-          name: {
-            type: "address",
-            value: deviceAddress,
-          },
-        });
-
-        expect(deviceData.data?.content).toBeDefined();
-
-        const deviceFields = (deviceData.data?.content as any)?.fields?.value
-          ?.fields;
-        expect(deviceFields.name).toBe(deviceName);
-        expect(deviceFields.sensors).toEqual(sensors);
-        expect(deviceFields.current_owner).toBe(walletAddress);
-
-        console.log("Device data fetched:", {
-          name: deviceFields.name,
-          sensors: deviceFields.sensors,
-          owner: deviceFields.current_owner,
-        });
+        console.log("Device metadata fetched:", metadata);
       }, 60000);
 
-      it("should fetch user owned devices from registry", async () => {
-        // Fetch the registry to get owners table ID
-        const registryObject = await client.getObject({
-          id: REGISTRY_ID!,
-          options: { showContent: true },
-        });
+      it("should fetch user devices using getUserDeviceAddresses", async () => {
+        const devices = await getUserDeviceAddresses(client, adminAddress);
 
-        const fields = (registryObject.data?.content as any)?.fields;
-        const ownersTableId = fields?.owners?.fields?.id?.id;
-
-        expect(ownersTableId).toBeDefined();
-
-        // Query the owner's devices
-        try {
-          const ownerDevices = await client.getDynamicFieldObject({
-            parentId: ownersTableId,
-            name: {
-              type: "address",
-              value: walletAddress,
-            },
-          });
-
-          const deviceSet = (ownerDevices.data?.content as any)?.fields?.value
-            ?.fields?.contents;
-          console.log("Owner devices:", deviceSet);
-
-          expect(Array.isArray(deviceSet)).toBe(true);
-        } catch (error) {
-          // It's okay if the owner has no devices yet
-          console.log("No devices found for owner");
+        expect(Array.isArray(devices)).toBe(true);
+        console.log("User devices count:", devices.length);
+        if (devices.length > 0) {
+          console.log("First device:", devices[0]);
         }
+      }, 30000);
+
+      it("should return null for non-existent device", async () => {
+        const fakeDeviceAddress = generateRandomAddress();
+        const metadata = await getDeviceMetadata(client, fakeDeviceAddress);
+        expect(metadata).toBeNull();
       }, 30000);
     });
 
@@ -366,7 +404,7 @@ describe("Smart Contract Integration Tests", () => {
           ],
         });
 
-        await signAndExecuteTransaction(client, keypair, tx);
+        await signAndExecuteTransaction(client, adminKeypair, tx);
       }, 30000);
 
       it("should approve seal access for device owner", async () => {
@@ -386,7 +424,7 @@ describe("Smart Contract Integration Tests", () => {
           ],
         });
 
-        const result = await signAndExecuteTransaction(client, keypair, tx);
+        const result = await signAndExecuteTransaction(client, adminKeypair, tx);
         expect(result.effects?.status.status).toBe("success");
         console.log("SEAL access approved for owner");
       }, 30000);
@@ -411,7 +449,7 @@ describe("Smart Contract Integration Tests", () => {
 
         const grantResult = await signAndExecuteTransaction(
           client,
-          keypair,
+          adminKeypair,
           grantTx
         );
         expect(grantResult.effects?.status.status).toBe("success");
@@ -451,21 +489,12 @@ describe("Smart Contract Integration Tests", () => {
     });
   });
 
-  // Always run this test to verify the test file loads correctly
   describe("Test Setup", () => {
-    it("should have correct environment variable documentation", () => {
-      if (!hasRequiredEnv) {
-        console.log("\n⚠️  Smart contract tests skipped!");
-        console.log("To run these tests, set the following environment variables:");
-        console.log("  PACKAGE_ID=<deployed package id>");
-        console.log("  REGISTRY_ID=<shared registry object id>");
-        console.log("  TEST_SECRET_KEY=<base64 encoded secret key>");
-        console.log("\nExample:");
-        console.log(
-          "  PACKAGE_ID=0x... REGISTRY_ID=0x... TEST_SECRET_KEY=... pnpm test smart-contract.test.ts"
-        );
-      }
-      expect(true).toBe(true);
+    it("should have required environment variables", () => {
+      expect(PACKAGE_ID).toBeDefined();
+      expect(REGISTRY_ID).toBeDefined();
+      expect(ADMIN_PRIVATE_KEY).toBeDefined();
+      expect(USER_PRIVATE_KEY).toBeDefined();
     });
 
     it("should verify Sui client connectivity", async () => {
