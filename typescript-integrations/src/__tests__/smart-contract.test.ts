@@ -21,6 +21,8 @@ import { SuiClient } from "@mysten/sui/client";
 import { Transaction } from "@mysten/sui/transactions";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { decodeSuiPrivateKey } from "@mysten/sui/cryptography";
+import { fromHex } from "@mysten/sui/utils";
+import { SealClient } from "@mysten/seal";
 
 // Environment variables (from .env file)
 const FULLNODE_URL = process.env.FULLNODE_URL || "https://fullnode.testnet.sui.io:443";
@@ -485,6 +487,54 @@ describe("Smart Contract Integration Tests", () => {
         await expect(
           signAndExecuteTransaction(client, nonWhitelistedUser, tx)
         ).rejects.toThrow();
+      }, 30000);
+    });
+
+    describe("SEAL Encryption", () => {
+      it("should encrypt sensor data using SEAL", async () => {
+        // Initialize SEAL client with testnet key servers
+        const sealClient = new SealClient({
+          suiClient: client,
+          serverConfigs: [
+            { objectId: "0x73d05d62c18d9374e3ea529e8e0ed6161da1a141a94d3f76ae3fe4e99356db75", weight: 1 },
+            { objectId: "0xf5d14a81a982144ae441cd7d64b09027f116a468bd36e7eca494f750591623c8", weight: 1 },
+          ],
+          verifyKeyServers: false,
+        });
+
+        // Sample IoT sensor data
+        const sensorData = {
+          temperature: 36.5,
+          co2: 400,
+          humidity: 65,
+          timestamp: Date.now(),
+        };
+
+        // Convert to bytes
+        const data = new TextEncoder().encode(JSON.stringify(sensorData));
+
+        // Use registry ID without 0x prefix as the key ID
+        const keyId = REGISTRY_ID!.startsWith("0x") ? REGISTRY_ID!.slice(2) : REGISTRY_ID!;
+
+        // Encrypt using SEAL
+        const { encryptedObject, key: backupKey } = await sealClient.encrypt({
+          threshold: 2,
+          packageId: PACKAGE_ID!,
+          id: keyId,
+          data,
+        });
+
+        expect(encryptedObject).toBeInstanceOf(Uint8Array);
+        expect(encryptedObject.length).toBeGreaterThan(0);
+        expect(backupKey).toBeInstanceOf(Uint8Array);
+        expect(backupKey.length).toBeGreaterThan(0);
+
+        console.log("=== SEAL Encryption Result ===");
+        console.log("Original data:", JSON.stringify(sensorData));
+        console.log("Key ID:", keyId.slice(0, 16) + "...");
+        console.log("Encrypted bytes length:", encryptedObject.length);
+        console.log("Backup key length:", backupKey.length);
+        console.log("==============================");
       }, 30000);
     });
   });
