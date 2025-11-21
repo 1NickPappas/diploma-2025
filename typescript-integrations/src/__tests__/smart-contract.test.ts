@@ -22,7 +22,7 @@ import { Transaction } from "@mysten/sui/transactions";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { decodeSuiPrivateKey } from "@mysten/sui/cryptography";
 import { fromHex } from "@mysten/sui/utils";
-import { SealClient } from "@mysten/seal";
+import { SealClient, SessionKey } from "@mysten/seal";
 
 // Environment variables (from .env file)
 const FULLNODE_URL = process.env.FULLNODE_URL || "https://fullnode.testnet.sui.io:443";
@@ -40,21 +40,21 @@ const USER_PRIVATE_KEY = process.env.USER_SK;
  * Same as: vercel-app/src/helpers/sui/add-new-device.ts
  */
 function createAddDeviceTransaction(
-  deviceAddress: string,
-  deviceName: string,
-  sensors: string[]
+    deviceAddress: string,
+    deviceName: string,
+    sensors: string[]
 ): Transaction {
-  const tx = new Transaction();
-  tx.moveCall({
-    target: `${PACKAGE_ID}::registry::add_device`,
-    arguments: [
-      tx.object(REGISTRY_ID!),
-      tx.pure.address(deviceAddress),
-      tx.pure.string(deviceName),
-      tx.pure.vector("string", sensors),
-    ],
-  });
-  return tx;
+    const tx = new Transaction();
+    tx.moveCall({
+        target: `${PACKAGE_ID}::registry::add_device`,
+        arguments: [
+            tx.object(REGISTRY_ID!),
+            tx.pure.address(deviceAddress),
+            tx.pure.string(deviceName),
+            tx.pure.vector("string", sensors),
+        ],
+    });
+    return tx;
 }
 
 /**
@@ -62,19 +62,19 @@ function createAddDeviceTransaction(
  * Same as: vercel-app/src/helpers/sui/manage-device-access.ts
  */
 function createGrantAccessTransaction(
-  deviceAddress: string,
-  userAddress: string
+    deviceAddress: string,
+    userAddress: string
 ): Transaction {
-  const tx = new Transaction();
-  tx.moveCall({
-    target: `${PACKAGE_ID}::registry::grant_device_access`,
-    arguments: [
-      tx.object(REGISTRY_ID!),
-      tx.pure.address(deviceAddress),
-      tx.pure.address(userAddress),
-    ],
-  });
-  return tx;
+    const tx = new Transaction();
+    tx.moveCall({
+        target: `${PACKAGE_ID}::registry::grant_device_access`,
+        arguments: [
+            tx.object(REGISTRY_ID!),
+            tx.pure.address(deviceAddress),
+            tx.pure.address(userAddress),
+        ],
+    });
+    return tx;
 }
 
 /**
@@ -82,19 +82,19 @@ function createGrantAccessTransaction(
  * Same as: vercel-app/src/helpers/sui/manage-device-access.ts
  */
 function createRevokeAccessTransaction(
-  deviceAddress: string,
-  userAddress: string
+    deviceAddress: string,
+    userAddress: string
 ): Transaction {
-  const tx = new Transaction();
-  tx.moveCall({
-    target: `${PACKAGE_ID}::registry::revoke_device_access`,
-    arguments: [
-      tx.object(REGISTRY_ID!),
-      tx.pure.address(deviceAddress),
-      tx.pure.address(userAddress),
-    ],
-  });
-  return tx;
+    const tx = new Transaction();
+    tx.moveCall({
+        target: `${PACKAGE_ID}::registry::revoke_device_access`,
+        arguments: [
+            tx.object(REGISTRY_ID!),
+            tx.pure.address(deviceAddress),
+            tx.pure.address(userAddress),
+        ],
+    });
+    return tx;
 }
 
 /**
@@ -102,11 +102,11 @@ function createRevokeAccessTransaction(
  * Same as: vercel-app/src/helpers/sui/get-device-metadata.ts
  */
 interface DeviceMetadata {
-  name: string;
-  sensors: string[];
-  owner: string;
-  lastIndex: number;
-  allowedUsers: string[];
+    name: string;
+    sensors: string[];
+    owner: string;
+    lastIndex: number;
+    allowedUsers: string[];
 }
 
 /**
@@ -114,40 +114,40 @@ interface DeviceMetadata {
  * Same as: vercel-app/src/helpers/sui/get-user-devices.ts
  */
 async function getUserDeviceAddresses(
-  client: SuiClient,
-  ownerAddress: string
+    client: SuiClient,
+    ownerAddress: string
 ): Promise<string[]> {
-  const registryObject = await client.getObject({
-    id: REGISTRY_ID!,
-    options: { showContent: true },
-  });
-
-  if (!registryObject.data?.content || registryObject.data.content.dataType !== "moveObject") {
-    throw new Error("Registry object not found");
-  }
-
-  const fields = registryObject.data.content.fields as any;
-  const ownersTableId = fields.owners?.fields?.id?.id;
-
-  if (!ownersTableId) {
-    return [];
-  }
-
-  try {
-    const ownerDevicesField = await client.getDynamicFieldObject({
-      parentId: ownersTableId,
-      name: { type: "address", value: ownerAddress },
+    const registryObject = await client.getObject({
+        id: REGISTRY_ID!,
+        options: { showContent: true },
     });
 
-    if (!ownerDevicesField.data?.content || ownerDevicesField.data.content.dataType !== "moveObject") {
-      return [];
+    if (!registryObject.data?.content || registryObject.data.content.dataType !== "moveObject") {
+        throw new Error("Registry object not found");
     }
 
-    const deviceVecSet = (ownerDevicesField.data.content.fields as any)?.value?.fields?.contents;
-    return Array.isArray(deviceVecSet) ? deviceVecSet : [];
-  } catch {
-    return [];
-  }
+    const fields = registryObject.data.content.fields as any;
+    const ownersTableId = fields.owners?.fields?.id?.id;
+
+    if (!ownersTableId) {
+        return [];
+    }
+
+    try {
+        const ownerDevicesField = await client.getDynamicFieldObject({
+            parentId: ownersTableId,
+            name: { type: "address", value: ownerAddress },
+        });
+
+        if (!ownerDevicesField.data?.content || ownerDevicesField.data.content.dataType !== "moveObject") {
+            return [];
+        }
+
+        const deviceVecSet = (ownerDevicesField.data.content.fields as any)?.value?.fields?.contents;
+        return Array.isArray(deviceVecSet) ? deviceVecSet : [];
+    } catch {
+        return [];
+    }
 }
 
 /**
@@ -155,403 +155,486 @@ async function getUserDeviceAddresses(
  * Same as: vercel-app/src/helpers/sui/get-device-metadata.ts
  */
 async function getDeviceMetadata(
-  client: SuiClient,
-  deviceAddress: string
+    client: SuiClient,
+    deviceAddress: string
 ): Promise<DeviceMetadata | null> {
-  const registryObject = await client.getObject({
-    id: REGISTRY_ID!,
-    options: { showContent: true },
-  });
-
-  if (!registryObject.data?.content || registryObject.data.content.dataType !== "moveObject") {
-    throw new Error("Registry object not found");
-  }
-
-  const fields = registryObject.data.content.fields as any;
-  const devicesTableId = fields.devices?.fields?.id?.id;
-
-  if (!devicesTableId) {
-    return null;
-  }
-
-  try {
-    const deviceDataField = await client.getDynamicFieldObject({
-      parentId: devicesTableId,
-      name: { type: "address", value: deviceAddress },
+    const registryObject = await client.getObject({
+        id: REGISTRY_ID!,
+        options: { showContent: true },
     });
 
-    if (!deviceDataField.data?.content || deviceDataField.data.content.dataType !== "moveObject") {
-      return null;
+    if (!registryObject.data?.content || registryObject.data.content.dataType !== "moveObject") {
+        throw new Error("Registry object not found");
     }
 
-    const deviceData = (deviceDataField.data.content.fields as any)?.value?.fields;
-    if (!deviceData) return null;
+    const fields = registryObject.data.content.fields as any;
+    const devicesTableId = fields.devices?.fields?.id?.id;
 
-    const allowedUsersVecSet = deviceData.allowed_users?.fields?.contents || [];
+    if (!devicesTableId) {
+        return null;
+    }
 
-    return {
-      name: deviceData.name || "",
-      sensors: deviceData.sensors || [],
-      owner: deviceData.current_owner || "",
-      lastIndex: parseInt(deviceData.last_index || "0"),
-      allowedUsers: Array.isArray(allowedUsersVecSet) ? allowedUsersVecSet : [],
-    };
-  } catch {
-    return null;
-  }
+    try {
+        const deviceDataField = await client.getDynamicFieldObject({
+            parentId: devicesTableId,
+            name: { type: "address", value: deviceAddress },
+        });
+
+        if (!deviceDataField.data?.content || deviceDataField.data.content.dataType !== "moveObject") {
+            return null;
+        }
+
+        const deviceData = (deviceDataField.data.content.fields as any)?.value?.fields;
+        if (!deviceData) return null;
+
+        const allowedUsersVecSet = deviceData.allowed_users?.fields?.contents || [];
+
+        return {
+            name: deviceData.name || "",
+            sensors: deviceData.sensors || [],
+            owner: deviceData.current_owner || "",
+            lastIndex: parseInt(deviceData.last_index || "0"),
+            allowedUsers: Array.isArray(allowedUsersVecSet) ? allowedUsersVecSet : [],
+        };
+    } catch {
+        return null;
+    }
 }
 
 // Helper to create a Sui client
 function createSuiClient(): SuiClient {
-  return new SuiClient({ url: FULLNODE_URL });
+    return new SuiClient({ url: FULLNODE_URL });
 }
 
 // Helper to create admin keypair from suiprivkey format
 function createAdminKeypair(): Ed25519Keypair {
-  if (!ADMIN_PRIVATE_KEY) {
-    throw new Error("ADMIN_PRIVATE_KEY environment variable is required");
-  }
-  const { secretKey } = decodeSuiPrivateKey(ADMIN_PRIVATE_KEY);
-  return Ed25519Keypair.fromSecretKey(secretKey);
+    if (!ADMIN_PRIVATE_KEY) {
+        throw new Error("ADMIN_PRIVATE_KEY environment variable is required");
+    }
+    const { secretKey } = decodeSuiPrivateKey(ADMIN_PRIVATE_KEY);
+    return Ed25519Keypair.fromSecretKey(secretKey);
 }
 
 // Helper to create user keypair from suiprivkey format
 function createUserKeypair(): Ed25519Keypair {
-  if (!USER_PRIVATE_KEY) {
-    throw new Error("USER_SK environment variable is required");
-  }
-  const { secretKey } = decodeSuiPrivateKey(USER_PRIVATE_KEY);
-  return Ed25519Keypair.fromSecretKey(secretKey);
+    if (!USER_PRIVATE_KEY) {
+        throw new Error("USER_SK environment variable is required");
+    }
+    const { secretKey } = decodeSuiPrivateKey(USER_PRIVATE_KEY);
+    return Ed25519Keypair.fromSecretKey(secretKey);
 }
 
 // Helper to sign and execute transaction
 async function signAndExecuteTransaction(
-  client: SuiClient,
-  keypair: Ed25519Keypair,
-  tx: Transaction
+    client: SuiClient,
+    keypair: Ed25519Keypair,
+    tx: Transaction
 ) {
-  const result = await client.signAndExecuteTransaction({
-    signer: keypair,
-    transaction: tx,
-    options: {
-      showEffects: true,
-      showObjectChanges: true,
-    },
-  });
+    const result = await client.signAndExecuteTransaction({
+        signer: keypair,
+        transaction: tx,
+        options: {
+            showEffects: true,
+            showObjectChanges: true,
+        },
+    });
 
-  // Wait for transaction to be confirmed
-  await client.waitForTransaction({
-    digest: result.digest,
-    options: { showEffects: true },
-  });
+    // Wait for transaction to be confirmed
+    await client.waitForTransaction({
+        digest: result.digest,
+        options: { showEffects: true },
+    });
 
-  return result;
+    return result;
 }
 
 // Generate a random device address for testing
 function generateRandomAddress(): string {
-  const bytes = new Uint8Array(32);
-  crypto.getRandomValues(bytes);
-  return (
-    "0x" +
-    Array.from(bytes)
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("")
-  );
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    return (
+        "0x" +
+        Array.from(bytes)
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("")
+    );
 }
 
 describe("Smart Contract Integration Tests", () => {
-  describe("Registry Contract", () => {
-    let client: SuiClient;
-    let adminKeypair: Ed25519Keypair;
-    let userKeypair: Ed25519Keypair;
-    let adminAddress: string;
-    let userAddress: string;
+    describe("Registry Contract", () => {
+        let client: SuiClient;
+        let adminKeypair: Ed25519Keypair;
+        let userKeypair: Ed25519Keypair;
+        let adminAddress: string;
+        let userAddress: string;
 
-    beforeAll(() => {
-      client = createSuiClient();
-      adminKeypair = createAdminKeypair();
-      userKeypair = createUserKeypair();
-      adminAddress = adminKeypair.getPublicKey().toSuiAddress();
-      userAddress = userKeypair.getPublicKey().toSuiAddress();
-      console.log("Admin wallet address:", adminAddress);
-      console.log("User wallet address:", userAddress);
-    });
-
-    describe("Device Registration (using vercel-app helpers)", () => {
-      it("should add a new device using createAddDeviceTransaction", async () => {
-        const deviceAddress = generateRandomAddress();
-        const deviceName = "Test Device " + Date.now();
-        const sensors = ["temp", "humidity"];
-
-        // Use the same helper function as vercel-app
-        const tx = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
-        const result = await signAndExecuteTransaction(client, adminKeypair, tx);
-
-        expect(result.effects?.status.status).toBe("success");
-        console.log("Device added:", deviceAddress);
-        console.log("Transaction digest:", result.digest);
-      }, 30000);
-
-      it("should fail to add duplicate device", async () => {
-        const deviceAddress = generateRandomAddress();
-        const deviceName = "Duplicate Test Device";
-        const sensors = ["temp"];
-
-        // First registration should succeed
-        const tx1 = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
-        await signAndExecuteTransaction(client, adminKeypair, tx1);
-
-        // Second registration should fail
-        const tx2 = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
-        await expect(
-          signAndExecuteTransaction(client, adminKeypair, tx2)
-        ).rejects.toThrow();
-      }, 60000);
-    });
-
-    describe("Access Control (using vercel-app helpers)", () => {
-      let testDeviceAddress: string;
-      const testUserAddress = generateRandomAddress();
-
-      beforeAll(async () => {
-        // Register a device for access control tests
-        testDeviceAddress = generateRandomAddress();
-        const tx = createAddDeviceTransaction(testDeviceAddress, "Access Control Test Device", ["temp", "oxyg"]);
-        await signAndExecuteTransaction(client, adminKeypair, tx);
-        console.log("Test device for access control:", testDeviceAddress);
-      }, 30000);
-
-      it("should grant device access using createGrantAccessTransaction", async () => {
-        const tx = createGrantAccessTransaction(testDeviceAddress, testUserAddress);
-        const result = await signAndExecuteTransaction(client, adminKeypair, tx);
-        expect(result.effects?.status.status).toBe("success");
-        console.log("Access granted to:", testUserAddress);
-      }, 30000);
-
-      it("should revoke device access using createRevokeAccessTransaction", async () => {
-        // First grant access to a new user
-        const userToRevoke = generateRandomAddress();
-        const grantTx = createGrantAccessTransaction(testDeviceAddress, userToRevoke);
-        await signAndExecuteTransaction(client, adminKeypair, grantTx);
-
-        // Then revoke access
-        const revokeTx = createRevokeAccessTransaction(testDeviceAddress, userToRevoke);
-        const result = await signAndExecuteTransaction(client, adminKeypair, revokeTx);
-        expect(result.effects?.status.status).toBe("success");
-        console.log("Access revoked from:", userToRevoke);
-      }, 60000);
-
-      it("should fail when non-owner tries to grant access", async () => {
-        const otherKeypair = Ed25519Keypair.generate();
-        const tx = createGrantAccessTransaction(testDeviceAddress, generateRandomAddress());
-        await expect(
-          signAndExecuteTransaction(client, otherKeypair, tx)
-        ).rejects.toThrow();
-      }, 30000);
-    });
-
-    describe("Device Data Query (using vercel-app helpers)", () => {
-      it("should fetch device metadata using getDeviceMetadata", async () => {
-        // First add a device
-        const deviceAddress = generateRandomAddress();
-        const deviceName = "Query Test Device";
-        const sensors = ["temp", "co2"];
-
-        const tx = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
-        await signAndExecuteTransaction(client, adminKeypair, tx);
-
-        // Use the helper function to get metadata
-        const metadata = await getDeviceMetadata(client, deviceAddress);
-
-        expect(metadata).not.toBeNull();
-        expect(metadata!.name).toBe(deviceName);
-        expect(metadata!.sensors).toEqual(sensors);
-        expect(metadata!.owner).toBe(adminAddress);
-
-        console.log("Device metadata fetched:", metadata);
-      }, 60000);
-
-      it("should fetch user devices using getUserDeviceAddresses", async () => {
-        const devices = await getUserDeviceAddresses(client, adminAddress);
-
-        expect(Array.isArray(devices)).toBe(true);
-        console.log("User devices count:", devices.length);
-        if (devices.length > 0) {
-          console.log("First device:", devices[0]);
-        }
-      }, 30000);
-
-      it("should return null for non-existent device", async () => {
-        const fakeDeviceAddress = generateRandomAddress();
-        const metadata = await getDeviceMetadata(client, fakeDeviceAddress);
-        expect(metadata).toBeNull();
-      }, 30000);
-    });
-
-    describe("SEAL Policy", () => {
-      let sealTestDeviceAddress: string;
-
-      beforeAll(async () => {
-        // Register a device for SEAL tests
-        sealTestDeviceAddress = generateRandomAddress();
-        const tx = new Transaction();
-        tx.moveCall({
-          target: `${PACKAGE_ID}::registry::add_device`,
-          arguments: [
-            tx.object(REGISTRY_ID!),
-            tx.pure.address(sealTestDeviceAddress),
-            tx.pure.string("SEAL Test Device"),
-            tx.pure.vector("string", ["temp"]),
-          ],
+        beforeAll(() => {
+            client = createSuiClient();
+            adminKeypair = createAdminKeypair();
+            userKeypair = createUserKeypair();
+            adminAddress = adminKeypair.getPublicKey().toSuiAddress();
+            userAddress = userKeypair.getPublicKey().toSuiAddress();
+            console.log("Admin wallet address:", adminAddress);
+            console.log("User wallet address:", userAddress);
         });
 
-        await signAndExecuteTransaction(client, adminKeypair, tx);
-      }, 30000);
+        describe("Device Registration (using vercel-app helpers)", () => {
+            it("should add a new device using createAddDeviceTransaction", async () => {
+                const deviceAddress = generateRandomAddress();
+                const deviceName = "Test Device " + Date.now();
+                const sensors = ["temp", "humidity"];
 
-      it("should approve seal access for device owner", async () => {
-        // Create a mock encrypted key ID with registry prefix
-        const registryBytes = Buffer.from(REGISTRY_ID!.slice(2), "hex");
-        const randomNonce = new Uint8Array(32);
-        crypto.getRandomValues(randomNonce);
-        const keyId = Buffer.concat([registryBytes, Buffer.from(randomNonce)]);
+                // Use the same helper function as vercel-app
+                const tx = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
+                const result = await signAndExecuteTransaction(client, adminKeypair, tx);
 
-        const tx = new Transaction();
-        tx.moveCall({
-          target: `${PACKAGE_ID}::registry::seal_approve`,
-          arguments: [
-            tx.pure.vector("u8", Array.from(keyId)),
-            tx.pure.address(sealTestDeviceAddress),
-            tx.object(REGISTRY_ID!),
-          ],
+                expect(result.effects?.status.status).toBe("success");
+                console.log("Device added:", deviceAddress);
+                console.log("Transaction digest:", result.digest);
+            }, 30000);
+
+            it("should fail to add duplicate device", async () => {
+                const deviceAddress = generateRandomAddress();
+                const deviceName = "Duplicate Test Device";
+                const sensors = ["temp"];
+
+                // First registration should succeed
+                const tx1 = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
+                await signAndExecuteTransaction(client, adminKeypair, tx1);
+
+                // Second registration should fail
+                const tx2 = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
+                await expect(
+                    signAndExecuteTransaction(client, adminKeypair, tx2)
+                ).rejects.toThrow();
+            }, 60000);
         });
 
-        const result = await signAndExecuteTransaction(client, adminKeypair, tx);
-        expect(result.effects?.status.status).toBe("success");
-        console.log("SEAL access approved for owner");
-      }, 30000);
+        describe("Access Control (using vercel-app helpers)", () => {
+            let testDeviceAddress: string;
+            const testUserAddress = generateRandomAddress();
 
-      it("should approve seal access for whitelisted user", async () => {
-        // Grant access to a user first
-        const whitelistedUser = Ed25519Keypair.generate();
-        const whitelistedAddress = whitelistedUser.getPublicKey().toSuiAddress();
+            beforeAll(async () => {
+                // Register a device for access control tests
+                testDeviceAddress = generateRandomAddress();
+                const tx = createAddDeviceTransaction(testDeviceAddress, "Access Control Test Device", ["temp", "oxyg"]);
+                await signAndExecuteTransaction(client, adminKeypair, tx);
+                console.log("Test device for access control:", testDeviceAddress);
+            }, 30000);
 
-        // Fund the whitelisted user (in real tests, you'd need to transfer SUI)
-        // For now, we'll just test the policy check logic
+            it("should grant device access using createGrantAccessTransaction", async () => {
+                const tx = createGrantAccessTransaction(testDeviceAddress, testUserAddress);
+                const result = await signAndExecuteTransaction(client, adminKeypair, tx);
+                expect(result.effects?.status.status).toBe("success");
+                console.log("Access granted to:", testUserAddress);
+            }, 30000);
 
-        const grantTx = new Transaction();
-        grantTx.moveCall({
-          target: `${PACKAGE_ID}::registry::grant_device_access`,
-          arguments: [
-            grantTx.object(REGISTRY_ID!),
-            grantTx.pure.address(sealTestDeviceAddress),
-            grantTx.pure.address(whitelistedAddress),
-          ],
+            it("should revoke device access using createRevokeAccessTransaction", async () => {
+                // First grant access to a new user
+                const userToRevoke = generateRandomAddress();
+                const grantTx = createGrantAccessTransaction(testDeviceAddress, userToRevoke);
+                await signAndExecuteTransaction(client, adminKeypair, grantTx);
+
+                // Then revoke access
+                const revokeTx = createRevokeAccessTransaction(testDeviceAddress, userToRevoke);
+                const result = await signAndExecuteTransaction(client, adminKeypair, revokeTx);
+                expect(result.effects?.status.status).toBe("success");
+                console.log("Access revoked from:", userToRevoke);
+            }, 60000);
+
+            it("should fail when non-owner tries to grant access", async () => {
+                const otherKeypair = Ed25519Keypair.generate();
+                const tx = createGrantAccessTransaction(testDeviceAddress, generateRandomAddress());
+                await expect(
+                    signAndExecuteTransaction(client, otherKeypair, tx)
+                ).rejects.toThrow();
+            }, 30000);
         });
 
-        const grantResult = await signAndExecuteTransaction(
-          client,
-          adminKeypair,
-          grantTx
-        );
-        expect(grantResult.effects?.status.status).toBe("success");
+        describe("Device Data Query (using vercel-app helpers)", () => {
+            it("should fetch device metadata using getDeviceMetadata", async () => {
+                // First add a device
+                const deviceAddress = generateRandomAddress();
+                const deviceName = "Query Test Device";
+                const sensors = ["temp", "co2"];
 
-        console.log("Access granted to whitelisted user:", whitelistedAddress);
-        // Note: To fully test seal_approve with whitelisted user,
-        // the whitelisted user's wallet needs to be funded with SUI
-      }, 30000);
+                const tx = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
+                await signAndExecuteTransaction(client, adminKeypair, tx);
 
-      it("should fail seal access for non-whitelisted user", async () => {
-        // Create a non-whitelisted user
-        const nonWhitelistedUser = Ed25519Keypair.generate();
+                // Use the helper function to get metadata
+                const metadata = await getDeviceMetadata(client, deviceAddress);
 
-        // Create a mock encrypted key ID
-        const registryBytes = Buffer.from(REGISTRY_ID!.slice(2), "hex");
-        const randomNonce = new Uint8Array(32);
-        crypto.getRandomValues(randomNonce);
-        const keyId = Buffer.concat([registryBytes, Buffer.from(randomNonce)]);
+                expect(metadata).not.toBeNull();
+                expect(metadata!.name).toBe(deviceName);
+                expect(metadata!.sensors).toEqual(sensors);
+                expect(metadata!.owner).toBe(adminAddress);
 
-        const tx = new Transaction();
-        tx.moveCall({
-          target: `${PACKAGE_ID}::registry::seal_approve`,
-          arguments: [
-            tx.pure.vector("u8", Array.from(keyId)),
-            tx.pure.address(sealTestDeviceAddress),
-            tx.object(REGISTRY_ID!),
-          ],
+                console.log("Device metadata fetched:", metadata);
+            }, 60000);
+
+            it("should fetch user devices using getUserDeviceAddresses", async () => {
+                const devices = await getUserDeviceAddresses(client, adminAddress);
+
+                expect(Array.isArray(devices)).toBe(true);
+                console.log("User devices count:", devices.length);
+                if (devices.length > 0) {
+                    console.log("First device:", devices[0]);
+                }
+            }, 30000);
+
+            it("should return null for non-existent device", async () => {
+                const fakeDeviceAddress = generateRandomAddress();
+                const metadata = await getDeviceMetadata(client, fakeDeviceAddress);
+                expect(metadata).toBeNull();
+            }, 30000);
         });
 
-        // This should fail because the user is not whitelisted
-        // Note: This will fail due to insufficient gas, but in a fully funded test
-        // it would fail with ENoAccess error
-        await expect(
-          signAndExecuteTransaction(client, nonWhitelistedUser, tx)
-        ).rejects.toThrow();
-      }, 30000);
+        describe("SEAL Policy", () => {
+            let sealTestDeviceAddress: string;
+
+            beforeAll(async () => {
+                // Register a device for SEAL tests
+                sealTestDeviceAddress = generateRandomAddress();
+                const tx = new Transaction();
+                tx.moveCall({
+                    target: `${PACKAGE_ID}::registry::add_device`,
+                    arguments: [
+                        tx.object(REGISTRY_ID!),
+                        tx.pure.address(sealTestDeviceAddress),
+                        tx.pure.string("SEAL Test Device"),
+                        tx.pure.vector("string", ["temp"]),
+                    ],
+                });
+
+                await signAndExecuteTransaction(client, adminKeypair, tx);
+            }, 30000);
+
+            it("should approve seal access for device owner", async () => {
+                // Create a mock encrypted key ID with registry prefix
+                const registryBytes = Buffer.from(REGISTRY_ID!.slice(2), "hex");
+                const randomNonce = new Uint8Array(32);
+                crypto.getRandomValues(randomNonce);
+                const keyId = Buffer.concat([registryBytes, Buffer.from(randomNonce)]);
+
+                const tx = new Transaction();
+                tx.moveCall({
+                    target: `${PACKAGE_ID}::registry::seal_approve`,
+                    arguments: [
+                        tx.pure.vector("u8", Array.from(keyId)),
+                        tx.pure.address(sealTestDeviceAddress),
+                        tx.object(REGISTRY_ID!),
+                    ],
+                });
+
+                const result = await signAndExecuteTransaction(client, adminKeypair, tx);
+                expect(result.effects?.status.status).toBe("success");
+                console.log("SEAL access approved for owner");
+            }, 30000);
+
+            it("should approve seal access for whitelisted user", async () => {
+                // Grant access to a user first
+                const whitelistedUser = Ed25519Keypair.generate();
+                const whitelistedAddress = whitelistedUser.getPublicKey().toSuiAddress();
+
+                // Fund the whitelisted user (in real tests, you'd need to transfer SUI)
+                // For now, we'll just test the policy check logic
+
+                const grantTx = new Transaction();
+                grantTx.moveCall({
+                    target: `${PACKAGE_ID}::registry::grant_device_access`,
+                    arguments: [
+                        grantTx.object(REGISTRY_ID!),
+                        grantTx.pure.address(sealTestDeviceAddress),
+                        grantTx.pure.address(whitelistedAddress),
+                    ],
+                });
+
+                const grantResult = await signAndExecuteTransaction(
+                    client,
+                    adminKeypair,
+                    grantTx
+                );
+                expect(grantResult.effects?.status.status).toBe("success");
+
+                console.log("Access granted to whitelisted user:", whitelistedAddress);
+                // Note: To fully test seal_approve with whitelisted user,
+                // the whitelisted user's wallet needs to be funded with SUI
+            }, 30000);
+
+            it("should fail seal access for non-whitelisted user", async () => {
+                // Create a non-whitelisted user
+                const nonWhitelistedUser = Ed25519Keypair.generate();
+
+                // Create a mock encrypted key ID
+                const registryBytes = Buffer.from(REGISTRY_ID!.slice(2), "hex");
+                const randomNonce = new Uint8Array(32);
+                crypto.getRandomValues(randomNonce);
+                const keyId = Buffer.concat([registryBytes, Buffer.from(randomNonce)]);
+
+                const tx = new Transaction();
+                tx.moveCall({
+                    target: `${PACKAGE_ID}::registry::seal_approve`,
+                    arguments: [
+                        tx.pure.vector("u8", Array.from(keyId)),
+                        tx.pure.address(sealTestDeviceAddress),
+                        tx.object(REGISTRY_ID!),
+                    ],
+                });
+
+                // This should fail because the user is not whitelisted
+                // Note: This will fail due to insufficient gas, but in a fully funded test
+                // it would fail with ENoAccess error
+                await expect(
+                    signAndExecuteTransaction(client, nonWhitelistedUser, tx)
+                ).rejects.toThrow();
+            }, 30000);
+        });
+
+        describe("SEAL Encryption", () => {
+            // Shared state between encryption and decryption tests
+            let sealDeviceAddress: string;
+            let encryptedBytes: Uint8Array;
+            let keyId: string;
+            const sensorData = {
+                temperature: 36.5,
+                co2: 400,
+                humidity: 65,
+                timestamp: Date.now(),
+            };
+
+            beforeAll(async () => {
+                // Register a device for SEAL encryption tests
+                sealDeviceAddress = generateRandomAddress();
+                const tx = createAddDeviceTransaction(sealDeviceAddress, "SEAL Encryption Device", ["temp", "co2"]);
+                await signAndExecuteTransaction(client, adminKeypair, tx);
+                console.log("SEAL test device registered:", sealDeviceAddress);
+            }, 30000);
+
+            it("should encrypt sensor data using SEAL", async () => {
+                // Initialize SEAL client with testnet key servers
+                const sealClient = new SealClient({
+                    suiClient: client,
+                    serverConfigs: [
+                        { objectId: "0x73d05d62c18d9374e3ea529e8e0ed6161da1a141a94d3f76ae3fe4e99356db75", weight: 1 },
+                        { objectId: "0xf5d14a81a982144ae441cd7d64b09027f116a468bd36e7eca494f750591623c8", weight: 1 },
+                    ],
+                    verifyKeyServers: false,
+                });
+
+                // Convert to bytes
+                const data = new TextEncoder().encode(JSON.stringify(sensorData));
+
+                // Create key ID: registry + device address (without 0x prefix)
+                keyId = REGISTRY_ID!.slice(2) + sealDeviceAddress.slice(2);
+
+                // Encrypt using SEAL
+                const { encryptedObject, key: backupKey } = await sealClient.encrypt({
+                    threshold: 2,
+                    packageId: PACKAGE_ID!,
+                    id: keyId,
+                    data,
+                });
+
+                // Store for decryption test
+                encryptedBytes = encryptedObject;
+
+                expect(encryptedObject).toBeInstanceOf(Uint8Array);
+                expect(encryptedObject.length).toBeGreaterThan(0);
+                expect(backupKey).toBeInstanceOf(Uint8Array);
+                expect(backupKey.length).toBeGreaterThan(0);
+
+                console.log("=== SEAL Encryption Result ===");
+                console.log("Original data:", JSON.stringify(sensorData));
+                console.log("Device address:", sealDeviceAddress);
+                console.log("Key ID:", keyId.slice(0, 16) + "...");
+                console.log("Encrypted bytes length:", encryptedObject.length);
+                console.log("Backup key length:", backupKey.length);
+                console.log("==============================");
+            }, 30000);
+
+            it("should create and sign a SessionKey for decryption", async () => {
+
+                const sealClient = new SealClient({
+                    suiClient: client,
+                    serverConfigs: [
+                        { objectId: "0x73d05d62c18d9374e3ea529e8e0ed6161da1a141a94d3f76ae3fe4e99356db75", weight: 1 },
+                        { objectId: "0xf5d14a81a982144ae441cd7d64b09027f116a468bd36e7eca494f750591623c8", weight: 1 },
+                    ],
+                    verifyKeyServers: false,
+                });
+                // Create a session key for the admin user
+                const sessionKey = await SessionKey.create({
+                    address: adminAddress,
+                    packageId: PACKAGE_ID!,
+                    ttlMin: 10,
+                    suiClient: client,
+                });
+
+                // Get the personal message to sign
+                const message = sessionKey.getPersonalMessage();
+                expect(message).toBeInstanceOf(Uint8Array);
+                expect(message.length).toBeGreaterThan(0);
+
+                // Sign the message with the admin keypair
+                const { signature } = await adminKeypair.signPersonalMessage(message);
+                expect(signature).toBeDefined();
+
+                // Set the signature on the session key
+                sessionKey.setPersonalMessageSignature(signature);
+
+                console.log("=== SessionKey Created ===");
+                console.log("Address:", adminAddress);
+                console.log("Message length:", message.length);
+                console.log("Signature:", signature.slice(0, 32) + "...");
+                console.log("==========================");
+
+                // Create the Transaction for evaluating the seal_approve function.
+                const tx = new Transaction();
+                tx.moveCall({
+                    target: `${PACKAGE_ID!}::registry::seal_approve`,
+                    arguments: [
+                        tx.pure.vector("u8", Array.from(fromHex(keyId))),
+                        tx.pure.address(sealDeviceAddress),
+                        tx.object(REGISTRY_ID!),
+                    ]
+                });
+                const txBytes = await tx.build({ client: client, onlyTransactionKind: true })
+
+                // Decrypt using SEAL
+                const decryptedBytes = await sealClient.decrypt({
+                    data: encryptedBytes,
+                    sessionKey,
+                    txBytes,
+                });
+
+                // Verify decrypted data matches original
+                const decryptedString = new TextDecoder().decode(decryptedBytes);
+                const decryptedData = JSON.parse(decryptedString);
+
+                expect(decryptedData).toEqual(sensorData);
+
+                console.log("=== SEAL Decryption Result ===");
+                console.log("Decrypted data:", JSON.stringify(decryptedData));
+                console.log("Original data:", JSON.stringify(sensorData));
+                console.log("Match:", JSON.stringify(decryptedData) === JSON.stringify(sensorData));
+                console.log("==============================");
+            }, 30000);
+        });
     });
 
-    describe("SEAL Encryption", () => {
-      it("should encrypt sensor data using SEAL", async () => {
-        // Initialize SEAL client with testnet key servers
-        const sealClient = new SealClient({
-          suiClient: client,
-          serverConfigs: [
-            { objectId: "0x73d05d62c18d9374e3ea529e8e0ed6161da1a141a94d3f76ae3fe4e99356db75", weight: 1 },
-            { objectId: "0xf5d14a81a982144ae441cd7d64b09027f116a468bd36e7eca494f750591623c8", weight: 1 },
-          ],
-          verifyKeyServers: false,
+    describe("Test Setup", () => {
+        it("should have required environment variables", () => {
+            expect(PACKAGE_ID).toBeDefined();
+            expect(REGISTRY_ID).toBeDefined();
+            expect(ADMIN_PRIVATE_KEY).toBeDefined();
+            expect(USER_PRIVATE_KEY).toBeDefined();
         });
 
-        // Sample IoT sensor data
-        const sensorData = {
-          temperature: 36.5,
-          co2: 400,
-          humidity: 65,
-          timestamp: Date.now(),
-        };
-
-        // Convert to bytes
-        const data = new TextEncoder().encode(JSON.stringify(sensorData));
-
-        // Use registry ID without 0x prefix as the key ID
-        const keyId = REGISTRY_ID!.startsWith("0x") ? REGISTRY_ID!.slice(2) : REGISTRY_ID!;
-
-        // Encrypt using SEAL
-        const { encryptedObject, key: backupKey } = await sealClient.encrypt({
-          threshold: 2,
-          packageId: PACKAGE_ID!,
-          id: keyId,
-          data,
+        it("should verify Sui client connectivity", async () => {
+            const client = createSuiClient();
+            const chainId = await client.getChainIdentifier();
+            expect(chainId).toBeDefined();
+            console.log("Connected to Sui testnet, chain ID:", chainId);
         });
-
-        expect(encryptedObject).toBeInstanceOf(Uint8Array);
-        expect(encryptedObject.length).toBeGreaterThan(0);
-        expect(backupKey).toBeInstanceOf(Uint8Array);
-        expect(backupKey.length).toBeGreaterThan(0);
-
-        console.log("=== SEAL Encryption Result ===");
-        console.log("Original data:", JSON.stringify(sensorData));
-        console.log("Key ID:", keyId.slice(0, 16) + "...");
-        console.log("Encrypted bytes length:", encryptedObject.length);
-        console.log("Backup key length:", backupKey.length);
-        console.log("==============================");
-      }, 30000);
     });
-  });
-
-  describe("Test Setup", () => {
-    it("should have required environment variables", () => {
-      expect(PACKAGE_ID).toBeDefined();
-      expect(REGISTRY_ID).toBeDefined();
-      expect(ADMIN_PRIVATE_KEY).toBeDefined();
-      expect(USER_PRIVATE_KEY).toBeDefined();
-    });
-
-    it("should verify Sui client connectivity", async () => {
-      const client = createSuiClient();
-      const chainId = await client.getChainIdentifier();
-      expect(chainId).toBeDefined();
-      console.log("Connected to Sui testnet, chain ID:", chainId);
-    });
-  });
 });
