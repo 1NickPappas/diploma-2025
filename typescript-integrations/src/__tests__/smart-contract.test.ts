@@ -24,6 +24,7 @@ import { decodeSuiPrivateKey } from "@mysten/sui/cryptography";
 import { fromHex, deriveObjectID } from "@mysten/sui/utils";
 import { bcs } from "@mysten/sui/bcs";
 import { SealClient, SessionKey } from "@mysten/seal";
+import { MerkleTree } from "../utils/merkle-tree";
 
 // Environment variables (from .env file)
 const FULLNODE_URL = process.env.FULLNODE_URL || "https://fullnode.testnet.sui.io:443";
@@ -760,7 +761,7 @@ describe("Smart Contract Integration Tests", () => {
                 console.log("==============================");
             }, 30000);
 
-            it("should submit encrypted data to blockchain using device wallet", async () => {
+            xit("should submit encrypted data to blockchain using device wallet", async () => {
                 // Create hardcoded Merkle root (32 bytes)
                 const merkleRoot = new Uint8Array(32).fill(0xff);
 
@@ -782,7 +783,7 @@ describe("Smart Contract Integration Tests", () => {
                 console.log("==============================");
             }, 30000);
 
-            it("should verify encrypted data stored in DeviceHistory", async () => {
+            xit("should verify encrypted data stored in DeviceHistory", async () => {
                 // Fetch DeviceHistory object
                 const deviceHistoryObject = await client.getObject({
                     id: deviceHistoryId,
@@ -836,6 +837,161 @@ describe("Smart Contract Integration Tests", () => {
                     console.log("===================================");
                 }
             }, 30000);
+
+            it("should submit a batch of 6 sensor readings with Merkle tree verification", async () => {
+                // Create 6 sensor readings collected every 10 seconds (1-minute batch)
+                const baseTimestamp = Date.now();
+                const sensorReadings: Array<{ data: any; timestamp: number; encrypted: Uint8Array; merkleReading: any }> = [];
+
+                console.log("=== Creating 6 Sensor Readings ===");
+
+                for (let i = 0; i < 6; i++) {
+                    const timestamp = baseTimestamp + i * 10000; // 10 seconds apart
+                    const reading = {
+                        heart_rate: 70 + Math.floor(Math.random() * 10),
+                        temperature: 36.5 + (Math.random() * 0.5),
+                        oxygen: 96 + Math.floor(Math.random() * 4),
+                        timestamp: timestamp,
+                        reading_index: i,
+                    };
+
+                    console.log(`Reading ${i}: timestamp=${timestamp}, hr=${reading.heart_rate}, temp=${reading.temperature.toFixed(1)}, o2=${reading.oxygen}`);
+
+                    // Create SensorReading object for Merkle tree (using combined snapshot format)
+                    const merkleReading = {
+                        deviceId: iotDeviceAddress,
+                        timestamp: timestamp,
+                        sensorType: "multi_sensor_snapshot",
+                        value: reading.heart_rate, // Use heart_rate as primary value
+                        unit: "snapshot",
+                        sequence: i,
+                    };
+
+                    sensorReadings.push({
+                        data: reading,
+                        timestamp: timestamp,
+                        encrypted: new Uint8Array(), // Will be filled with encrypted data
+                        merkleReading: merkleReading,
+                    });
+                }
+
+                // Build Merkle tree from sensor readings
+                console.log("\n=== Building Merkle Tree ===");
+                const merkleReadings = sensorReadings.map(r => r.merkleReading);
+                const merkleTree = new MerkleTree(merkleReadings);
+                const merkleRootHex = merkleTree.getRootHash();
+
+                // Convert hex string to Uint8Array (32 bytes)
+                const merkleRoot = new Uint8Array(Buffer.from(merkleRootHex, 'hex'));
+
+                console.log(`Merkle root (hex): ${merkleRootHex.slice(0, 32)}...`);
+                console.log(`Merkle root length: ${merkleRoot.length} bytes`);
+
+                // Encrypt each reading with SEAL
+                console.log("\n=== Encrypting Readings with SEAL ===");
+                const sealClient = new SealClient({
+                    suiClient: client,
+                    serverConfigs: [
+                        { objectId: "0x73d05d62c18d9374e3ea529e8e0ed6161da1a141a94d3f76ae3fe4e99356db75", weight: 1 },
+                        { objectId: "0xf5d14a81a982144ae441cd7d64b09027f116a468bd36e7eca494f750591623c8", weight: 1 },
+                    ],
+                    verifyKeyServers: false,
+                });
+
+                for (let i = 0; i < sensorReadings.length; i++) {
+                    const reading = sensorReadings[i];
+                    const data = new TextEncoder().encode(JSON.stringify(reading.data));
+
+                    // Create unique key ID for each reading: registry + device + timestamp
+                    const keyId = REGISTRY_ID!.slice(2) + iotDeviceAddress.slice(2) + reading.timestamp.toString(16).padStart(16, '0');
+
+                    const { encryptedObject } = await sealClient.encrypt({
+                        threshold: 2,
+                        packageId: PACKAGE_ID!,
+                        id: keyId,
+                        data,
+                    });
+
+                    reading.encrypted = encryptedObject;
+                    console.log(`Reading ${i} encrypted: ${encryptedObject.length} bytes`);
+                }
+
+                // Submit all 6 readings to blockchain (each with the same Merkle root)
+                console.log("\n=== Submitting Batch to Blockchain ===");
+
+                for (let i = 0; i < sensorReadings.length; i++) {
+                    const reading = sensorReadings[i];
+
+                    const submitTx = createSubmitDataTransaction(
+                        deviceHistoryId,
+                        reading.timestamp,
+                        reading.encrypted,
+                        merkleRoot
+                    );
+
+                    const result = await signAndExecuteTransaction(client, iotDeviceKeypair, submitTx);
+                    expect(result.effects?.status.status).toBe("success");
+
+                    console.log(`Reading ${i} submitted: ${result.digest.slice(0, 16)}...`);
+
+                    // Small delay between transactions to avoid congestion
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+
+                console.log("\n=== Verifying Batch Submission ===");
+
+                // Verify final Merkle root in DeviceHistory
+                const deviceHistoryObject = await client.getObject({
+                    id: deviceHistoryId,
+                    options: { showContent: true },
+                });
+
+                if (deviceHistoryObject.data?.content?.dataType === "moveObject") {
+                    const fields = deviceHistoryObject.data.content.fields as any;
+                    const storedMerkleRootArray = fields.merkle_root as number[];
+                    const storedMerkleRoot = Buffer.from(storedMerkleRootArray);
+                    const computedMerkleRoot = Buffer.from(merkleRoot);
+
+                    expect(storedMerkleRoot.length).toBe(32);
+                    expect(storedMerkleRoot.equals(computedMerkleRoot)).toBe(true);
+
+                    console.log(`✓ Merkle root verified: matches computed root`);
+                    console.log(`  Stored:   ${storedMerkleRoot.toString('hex').slice(0, 32)}...`);
+                    console.log(`  Computed: ${merkleRootHex.slice(0, 32)}...`);
+                    console.log(`✓ Batch index: ${fields.batch_index}`);
+                }
+
+                // Verify all 6 encrypted readings are stored in dynamic fields
+                console.log("\n=== Verifying Stored Readings ===");
+                for (let i = 0; i < sensorReadings.length; i++) {
+                    const reading = sensorReadings[i];
+
+                    const dynamicFieldObject = await client.getDynamicFieldObject({
+                        parentId: deviceHistoryId,
+                        name: { type: "u64", value: reading.timestamp.toString() },
+                    });
+
+                    expect(dynamicFieldObject.data).toBeDefined();
+
+                    if (dynamicFieldObject.data?.content?.dataType === "moveObject") {
+                        const fields = dynamicFieldObject.data.content.fields as any;
+                        const storedEncryptedData = fields.value;
+
+                        expect(Array.isArray(storedEncryptedData)).toBe(true);
+                        expect(storedEncryptedData.length).toBe(reading.encrypted.length);
+
+                        console.log(`✓ Reading ${i} verified: ${storedEncryptedData.length} bytes stored`);
+                    }
+                }
+
+                console.log("\n=== Batch Submission Complete ===");
+                console.log(`✓ 6 readings collected (10-second intervals)`);
+                console.log(`✓ Merkle tree built from readings`);
+                console.log(`✓ All readings encrypted with SEAL`);
+                console.log(`✓ All readings submitted to blockchain`);
+                console.log(`✓ Merkle root verified on-chain`);
+                console.log("===================================");
+            }, 120000); // 2 minutes timeout for all transactions
         });
     });
 
