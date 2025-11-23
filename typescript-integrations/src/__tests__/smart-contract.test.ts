@@ -31,6 +31,7 @@ const PACKAGE_ID = process.env.PACKAGE_ID;
 const REGISTRY_ID = process.env.REGISTRY;
 const ADMIN_PRIVATE_KEY = process.env.ADMIN_PRIVATE_KEY;
 const USER_PRIVATE_KEY = process.env.USER_SK;
+const IOT_DEVICE_SK = process.env.IOT_DEVICE_SK;
 
 // =============================================================================
 // HELPER FUNCTIONS (Same as vercel-app/src/helpers/sui/)
@@ -93,6 +94,29 @@ function createRevokeAccessTransaction(
             tx.object(REGISTRY_ID!),
             tx.pure.address(deviceAddress),
             tx.pure.address(userAddress),
+        ],
+    });
+    return tx;
+}
+
+/**
+ * Creates a transaction to submit device data with encrypted SEAL data
+ */
+function createSubmitDataTransaction(
+    deviceHistoryId: string,
+    timestamp: number,
+    encryptedData: Uint8Array,
+    merkleRoot: Uint8Array
+): Transaction {
+    const tx = new Transaction();
+    tx.moveCall({
+        target: `${PACKAGE_ID}::registry::submit_device_data`,
+        arguments: [
+            tx.object(REGISTRY_ID!),
+            tx.object(deviceHistoryId),
+            tx.pure.u64(timestamp),
+            tx.pure.vector("u8", Array.from(encryptedData)),
+            tx.pure.vector("u8", Array.from(merkleRoot)),
         ],
     });
     return tx;
@@ -222,6 +246,15 @@ function createUserKeypair(): Ed25519Keypair {
         throw new Error("USER_SK environment variable is required");
     }
     const { secretKey } = decodeSuiPrivateKey(USER_PRIVATE_KEY);
+    return Ed25519Keypair.fromSecretKey(secretKey);
+}
+
+// Helper to create IoT device keypair from suiprivkey format
+function createIotDeviceKeypair(): Ed25519Keypair {
+    if (!IOT_DEVICE_SK) {
+        throw new Error("IOT_DEVICE_SK environment variable is required");
+    }
+    const { secretKey } = decodeSuiPrivateKey(IOT_DEVICE_SK);
     return Ed25519Keypair.fromSecretKey(secretKey);
 }
 
@@ -635,6 +668,173 @@ describe("Smart Contract Integration Tests", () => {
                 console.log("Original data:", JSON.stringify(sensorData));
                 console.log("Match:", JSON.stringify(decryptedData) === JSON.stringify(sensorData));
                 console.log("==============================");
+            }, 30000);
+        });
+
+        describe("Device Data Submission", () => {
+            let iotDeviceKeypair: Ed25519Keypair;
+            let iotDeviceAddress: string;
+            let deviceHistoryId: string;
+            let encryptedSensorData: Uint8Array;
+            const timestamp = Date.now();
+
+            beforeAll(async () => {
+                // Create IoT device keypair from .env
+                iotDeviceKeypair = createIotDeviceKeypair();
+                iotDeviceAddress = iotDeviceKeypair.getPublicKey().toSuiAddress();
+                console.log("IoT Device address from .env:", iotDeviceAddress);
+
+                // Register the device using admin wallet
+                const deviceName = "Real IoT Device from .env";
+                const sensors = ["heart_rate", "temperature", "oxygen"];
+                const registerTx = createAddDeviceTransaction(iotDeviceAddress, deviceName, sensors);
+                const registerResult = await signAndExecuteTransaction(client, adminKeypair, registerTx);
+                expect(registerResult.effects?.status.status).toBe("success");
+                console.log("Device registered successfully");
+
+                // Grant access to admin for SEAL decryption testing
+                const grantTx = createGrantAccessTransaction(iotDeviceAddress, adminAddress);
+                const grantResult = await signAndExecuteTransaction(client, adminKeypair, grantTx);
+                expect(grantResult.effects?.status.status).toBe("success");
+                console.log("Admin granted access to device");
+
+                // Compute derived DeviceHistory ID
+                const deviceAddressBytes = bcs.Address.serialize(iotDeviceAddress).toBytes();
+                deviceHistoryId = deriveObjectID(REGISTRY_ID!, "address", deviceAddressBytes);
+                console.log("Derived DeviceHistory ID:", deviceHistoryId);
+
+                // Verify DeviceHistory exists
+                const deviceHistoryObject = await client.getObject({
+                    id: deviceHistoryId,
+                    options: { showType: true, showContent: true },
+                });
+                expect(deviceHistoryObject.data).toBeDefined();
+                expect(deviceHistoryObject.data?.type).toContain("device_history::DeviceHistory");
+                console.log("DeviceHistory object verified");
+            }, 90000);
+
+            it("should encrypt sensor data with SEAL", async () => {
+                // Initialize SEAL client
+                const sealClient = new SealClient({
+                    suiClient: client,
+                    serverConfigs: [
+                        { objectId: "0x73d05d62c18d9374e3ea529e8e0ed6161da1a141a94d3f76ae3fe4e99356db75", weight: 1 },
+                        { objectId: "0xf5d14a81a982144ae441cd7d64b09027f116a468bd36e7eca494f750591623c8", weight: 1 },
+                    ],
+                    verifyKeyServers: false,
+                });
+
+                // Create mock sensor data
+                const sensorData = {
+                    heart_rate: 72,
+                    temperature: 36.6,
+                    oxygen: 98,
+                    timestamp: timestamp,
+                };
+
+                // Convert to bytes
+                const data = new TextEncoder().encode(JSON.stringify(sensorData));
+
+                // Create key ID: registry + device address (without 0x prefix)
+                const keyId = REGISTRY_ID!.slice(2) + iotDeviceAddress.slice(2);
+
+                // Encrypt using SEAL
+                const { encryptedObject, key: backupKey } = await sealClient.encrypt({
+                    threshold: 2,
+                    packageId: PACKAGE_ID!,
+                    id: keyId,
+                    data,
+                });
+
+                // Store for submission test
+                encryptedSensorData = encryptedObject;
+
+                expect(encryptedObject).toBeInstanceOf(Uint8Array);
+                expect(encryptedObject.length).toBeGreaterThan(0);
+                expect(backupKey).toBeInstanceOf(Uint8Array);
+
+                console.log("=== SEAL Encryption Result ===");
+                console.log("Original sensor data:", JSON.stringify(sensorData));
+                console.log("Encrypted bytes length:", encryptedObject.length);
+                console.log("Backup key length:", backupKey.length);
+                console.log("==============================");
+            }, 30000);
+
+            it("should submit encrypted data to blockchain using device wallet", async () => {
+                // Create hardcoded Merkle root (32 bytes)
+                const merkleRoot = new Uint8Array(32).fill(0xff);
+
+                // Create submit data transaction
+                const submitTx = createSubmitDataTransaction(
+                    deviceHistoryId,
+                    timestamp,
+                    encryptedSensorData,
+                    merkleRoot
+                );
+
+                // Sign and execute with device wallet
+                const result = await signAndExecuteTransaction(client, iotDeviceKeypair, submitTx);
+                expect(result.effects?.status.status).toBe("success");
+
+                console.log("=== Data Submission Result ===");
+                console.log("Transaction digest:", result.digest);
+                console.log("Status:", result.effects?.status.status);
+                console.log("==============================");
+            }, 30000);
+
+            it("should verify encrypted data stored in DeviceHistory", async () => {
+                // Fetch DeviceHistory object
+                const deviceHistoryObject = await client.getObject({
+                    id: deviceHistoryId,
+                    options: { showContent: true },
+                });
+
+                expect(deviceHistoryObject.data).toBeDefined();
+                expect(deviceHistoryObject.data?.content).toBeDefined();
+
+                if (deviceHistoryObject.data?.content?.dataType === "moveObject") {
+                    const fields = deviceHistoryObject.data.content.fields as any;
+
+                    // Verify Merkle root was updated
+                    expect(fields.merkle_root).toBeDefined();
+                    expect(Array.isArray(fields.merkle_root)).toBe(true);
+                    expect(fields.merkle_root.length).toBe(32);
+                    expect(fields.merkle_root.every((b: number) => b === 255)).toBe(true);
+
+                    // Verify batch index was incremented
+                    expect(fields.batch_index).toBeDefined();
+                    expect(parseInt(fields.batch_index)).toBeGreaterThan(0);
+
+                    // Verify last update timestamp
+                    expect(fields.last_update_timestamp).toBeDefined();
+
+                    console.log("=== DeviceHistory Verification ===");
+                    console.log("Merkle root (first 8 bytes):", fields.merkle_root.slice(0, 8));
+                    console.log("Batch index:", fields.batch_index);
+                    console.log("Last update timestamp:", fields.last_update_timestamp);
+                    console.log("==================================");
+                }
+
+                // Verify encrypted data stored in dynamic field
+                const dynamicFieldObject = await client.getDynamicFieldObject({
+                    parentId: deviceHistoryId,
+                    name: { type: "u64", value: timestamp.toString() },
+                });
+
+                expect(dynamicFieldObject.data).toBeDefined();
+                if (dynamicFieldObject.data?.content?.dataType === "moveObject") {
+                    const fields = dynamicFieldObject.data.content.fields as any;
+                    const storedEncryptedData = fields.value;
+
+                    expect(Array.isArray(storedEncryptedData)).toBe(true);
+                    expect(storedEncryptedData.length).toBe(encryptedSensorData.length);
+
+                    console.log("=== Encrypted Data Verification ===");
+                    console.log("Stored encrypted data length:", storedEncryptedData.length);
+                    console.log("Original encrypted data length:", encryptedSensorData.length);
+                    console.log("Match:", storedEncryptedData.length === encryptedSensorData.length);
+                    console.log("===================================");
+                }
             }, 30000);
         });
     });

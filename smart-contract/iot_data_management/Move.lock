@@ -43,6 +43,20 @@ dependencies = [
 ]
 
 [move.toolchain-version]
-compiler-version = "1.56.3"
+compiler-version = "1.61.1"
 edition = "2024.beta"
 flavor = "sui"
+
+[env]
+
+[env.testnet]
+chain-id = "4c78adac"
+original-published-id = "0xf69933131d7a5e9f389104e326d4a6df74cbc8d1ac576245132a8487dbcbeb12"
+latest-published-id = "0xf69933131d7a5e9f389104e326d4a6df74cbc8d1ac576245132a8487dbcbeb12"
+published-version = "1"
+
+[env.local]
+chain-id = "557bfca0"
+original-published-id = "0x8be29400e34acde618730fd23b4b5bc2c18b9b7aba15c394f7ff3f74d10b9bed"
+latest-published-id = "0x8be29400e34acde618730fd23b4b5bc2c18b9b7aba15c394f7ff3f74d10b9bed"
+published-version = "1"

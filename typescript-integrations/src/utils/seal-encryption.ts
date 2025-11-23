@@ -4,8 +4,7 @@
  */
 
 import { SuiClient, getFullnodeUrl } from '@mysten/sui/client'
-import { fromHEX } from '@mysten/sui/utils'
-import { SealClient } from '@mysten/seal'
+import { /*getAllowlistedKeyServers,*/ SealClient } from '@mysten/seal'
 
 /**
  * IoT sensor data to be encrypted
