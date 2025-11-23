@@ -71,16 +71,11 @@ sui client switch --address iot-user
 USER=$(sui client active-address)
 EXPORT_USER_RESP=$(sui keytool export --key-identity $USER --json)
 
-echo "Switching to iot-device address"
-sui client switch --address iot-device-1
-DEVICE=$(sui client active-address)
-EXPORT_DEVICE_RESP=$(sui keytool export --key-identity $DEVICE --json)
-
 echo "Checking if enough GAS is available for iot-user"
 GAS_USER=$(sui client gas --json)
 AVAILABLE_GAS_USER=$(echo "$GAS_USER" | jq --argjson min_gas $PUBLISH_GAS_BUDGET '.[] | select(.mistBalance > $min_gas).gasCoinId')
 if [ -z "$AVAILABLE_GAS_USER" ]; then
-	echo "Not enough GAS to deploy contract, requesting from faucet for all ADDRESSES"
+	echo "Not enough GAS to deploy contract, requesting from faucet for iot-user"
 	sui client faucet
 	# If NETWORK_ALIAS is localnet wait 2 sec
 	if [ "$NETWORK_ALIAS" == "localnet" ] || [ "$NETWORK_ALIAS" == "local" ]; then
@@ -91,17 +86,24 @@ if [ -z "$AVAILABLE_GAS_USER" ]; then
 	fi
 fi
 
-echo "Switching to moviepass-badge-publisher address"
-sui client switch --address moviepass-badge-publisher
+echo "Switching to iot-device-1 address"
+sui client switch --address iot-device-1
 IOT_DEVICE=$(sui client active-address)
-EXPORT_BADGE_PUBLISHER_RESP=$(sui keytool export --key-identity $BADGE_PUBLISHER --json)
+EXPORT_IOT_DEVICE_RESP=$(sui keytool export --key-identity $IOT_DEVICE --json)
 
-echo "Checking if enough GAS is available for moviepass-badge-publisher"
-GAS_BADGE_PUBLISHER=$(sui client gas --json)
-AVAILABLE_GAS_BADGE_PUBLISHER=$(echo "$GAS_BADGE_PUBLISHER" | jq --argjson min_gas $PUBLISH_GAS_BUDGET '.[] | select(.mistBalance > $min_gas).gasCoinId')
-if [ -z "$AVAILABLE_GAS_BADGE_PUBLISHER" ]; then
-	echo "Not enough GAS to deploy contract, requesting from faucet for all ADDRESSES"
+echo "Checking if enough GAS is available for iot-device-1"
+GAS_IOT_DEVICE=$(sui client gas --json)
+AVAILABLE_GAS_IOT_DEVICE=$(echo "$GAS_IOT_DEVICE" | jq --argjson min_gas $PUBLISH_GAS_BUDGET '.[] | select(.mistBalance > $min_gas).gasCoinId')
+if [ -z "$AVAILABLE_GAS_IOT_DEVICE" ]; then
+	echo "Not enough GAS for iot-device-1, requesting from faucet"
 	sui client faucet
+	# If NETWORK_ALIAS is localnet wait 2 sec
+	if [ "$NETWORK_ALIAS" == "localnet" ] || [ "$NETWORK_ALIAS" == "local" ]; then
+		sleep 2
+	else
+		echo "Please try again after some time."
+		exit 1
+	fi
 fi
 
 echo "Switching to iot-admin address"
@@ -139,13 +141,14 @@ ADMIN=$(sui client active-address)
 EXPORT_RESP=$(sui keytool export --key-identity $ADMIN --json)
 ADMIN_PRIVATE_KEY=$(echo "$EXPORT_RESP" | jq -r '.exportedPrivateKey')
 USER_SK=$(echo "$EXPORT_USER_RESP" | jq -r '.exportedPrivateKey')
-BADGE_PUBLISHER_SK=$(echo "$EXPORT_BADGE_PUBLISHER_RESP" | jq -r '.exportedPrivateKey')
+IOT_DEVICE_SK=$(echo "$EXPORT_IOT_DEVICE_RESP" | jq -r '.exportedPrivateKey')
 
 echo "Publish new env var to scripts/.env: "
 echo "FULLNODE_URL=$FULLNODE_URL"
 echo "PACKAGE_ADDRESS=$PACKAGE_ID"
 echo "REGISTRY=$REGISTRY"
 echo "ADMIN_ADDRESS=$ADMIN"
+echo "IOT_DEVICE_ADDRESS=$IOT_DEVICE"
 
 cat >.env <<-API_ENV
 	FULLNODE_URL=$FULLNODE_URL
@@ -155,7 +158,8 @@ cat >.env <<-API_ENV
 	REGISTRY=$REGISTRY
 	ADMIN_PRIVATE_KEY=$ADMIN_PRIVATE_KEY
 	USER_SK=$USER_SK
-	BADGE_PUBLISHER_SK=$BADGE_PUBLISHER_SK
+	IOT_DEVICE_ADDRESS=$IOT_DEVICE
+	IOT_DEVICE_SK=$IOT_DEVICE_SK
 API_ENV
 
 echo "Done - Proceed to run the setup scripts"
