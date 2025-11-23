@@ -9,8 +9,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccessManagementDialog } from "@/components/access-management-dialog";
+import { BatchDataDisplay } from "@/components/batch-data-display";
 import { getDeviceMetadata, type DeviceMetadata } from "@/helpers/sui/get-device-metadata";
-import { ArrowLeft, Activity } from "lucide-react";
+import { ArrowLeft, Activity, Database } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 
 // Generate mock time-series data for a sensor
@@ -188,7 +189,7 @@ export default function DeviceDetailPage() {
         {/* Sensor Data Tabs */}
         {metadata.sensors.length > 0 ? (
           <Tabs defaultValue={metadata.sensors[0]} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
+            <TabsList className="grid w-full" style={{ gridTemplateColumns: `repeat(${metadata.sensors.length + 1}, minmax(0, 1fr))` }}>
               {metadata.sensors.map((sensor) => {
                 const info = getSensorInfo(sensor);
                 return (
@@ -197,6 +198,10 @@ export default function DeviceDetailPage() {
                   </TabsTrigger>
                 );
               })}
+              <TabsTrigger value="batch-history">
+                <Database className="h-4 w-4 mr-1" />
+                Batch History
+              </TabsTrigger>
             </TabsList>
 
             {metadata.sensors.map((sensor) => {
@@ -272,6 +277,26 @@ export default function DeviceDetailPage() {
                 </TabsContent>
               );
             })}
+
+            {/* Batch History Tab */}
+            <TabsContent value="batch-history">
+              {metadata.deviceHistoryId ? (
+                <BatchDataDisplay
+                  deviceHistoryId={metadata.deviceHistoryId}
+                  deviceName={metadata.name}
+                />
+              ) : (
+                <Card>
+                  <CardContent className="flex flex-col items-center justify-center py-12">
+                    <Database className="h-16 w-16 text-muted-foreground mb-4" />
+                    <p className="text-muted-foreground">No batch history available</p>
+                    <p className="text-sm text-muted-foreground mt-2">
+                      This device hasn't submitted any data batches yet.
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
           </Tabs>
         ) : (
           <Card>

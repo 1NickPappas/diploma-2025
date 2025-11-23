@@ -1,4 +1,6 @@
 import { SuiClient } from "@mysten/sui/client";
+import { deriveDeviceHistoryId } from "./derive-device-history";
+import { getDeviceHistoryState } from "./get-device-batches";
 
 const REGISTRY_ID = process.env.NEXT_PUBLIC_REGISTRY_ID;
 
@@ -8,6 +10,10 @@ export interface DeviceMetadata {
   owner: string;
   lastIndex: number;
   allowedUsers: string[];
+  deviceHistoryId?: string;
+  currentMerkleRoot?: string;
+  batchCount?: number;
+  lastBatchTimestamp?: number;
 }
 
 /**
@@ -80,6 +86,21 @@ export async function getDeviceMetadata(
         lastIndex: parseInt(deviceData.last_index || "0"),
         allowedUsers: Array.isArray(allowedUsersVecSet) ? allowedUsersVecSet : [],
       };
+
+      // Fetch DeviceHistory information
+      try {
+        const deviceHistoryId = deriveDeviceHistoryId(REGISTRY_ID, deviceAddress);
+        const historyState = await getDeviceHistoryState(suiClient, deviceHistoryId);
+
+        if (historyState) {
+          metadata.deviceHistoryId = deviceHistoryId;
+          metadata.currentMerkleRoot = historyState.merkleRoot;
+          metadata.batchCount = historyState.batchIndex;
+          metadata.lastBatchTimestamp = historyState.lastUpdateTimestamp;
+        }
+      } catch (error) {
+        console.log("Could not fetch DeviceHistory (device may not have submitted data yet)");
+      }
 
       console.log("Found device metadata:", {
         address: deviceAddress,
