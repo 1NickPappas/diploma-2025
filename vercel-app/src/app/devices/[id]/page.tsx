@@ -13,7 +13,8 @@ import { BatchDataDisplay } from "@/components/batch-data-display";
 import { getDeviceMetadata, type DeviceMetadata } from "@/helpers/sui/get-device-metadata";
 import { getDeviceBatchesMetadata, getBatchData, getDeviceHistoryState } from "@/helpers/sui/get-device-batches";
 import { decryptBatch, type BatchPayload } from "@/helpers/sui/decrypt-batch";
-import { ArrowLeft, Activity, Database, Lock, LockOpen, Loader2 } from "lucide-react";
+import { verifyDeviceHistory, type VerificationResult } from "@/helpers/merkle/verify-device-history";
+import { ArrowLeft, Activity, Database, Lock, LockOpen, Loader2, ShieldCheck, Shield } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 
 // Get the latest sensor value from the latest batch
@@ -84,6 +85,10 @@ export default function DeviceDetailPage() {
   const [decryptedBatches, setDecryptedBatches] = useState<BatchPayload[]>([]);
   const [decryptError, setDecryptError] = useState<string | null>(null);
   const [lastUpdateTimestamp, setLastUpdateTimestamp] = useState<number>(0);
+  const [isVerified, setIsVerified] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [verificationResult, setVerificationResult] = useState<VerificationResult | null>(null);
+  const [currentMerkleRoot, setCurrentMerkleRoot] = useState<string>('');
 
   useEffect(() => {
     async function fetchDeviceData() {
@@ -122,10 +127,11 @@ export default function DeviceDetailPage() {
       setIsDecrypting(true);
       setDecryptError(null);
 
-      // Fetch DeviceHistory state to get the real last_update_timestamp
+      // Fetch DeviceHistory state to get the real last_update_timestamp and merkle root
       const historyState = await getDeviceHistoryState(suiClient, metadata.deviceHistoryId);
       if (historyState) {
         setLastUpdateTimestamp(historyState.lastUpdateTimestamp);
+        setCurrentMerkleRoot(historyState.merkleRoot);
       }
 
       // Fetch all batch metadata
@@ -160,6 +166,41 @@ export default function DeviceDetailPage() {
       setDecryptError(error.message || "Failed to decrypt data");
     } finally {
       setIsDecrypting(false);
+    }
+  };
+
+  const handleVerifyHistory = async () => {
+    if (!isDecrypted || decryptedBatches.length === 0) {
+      return;
+    }
+
+    if (!currentMerkleRoot) {
+      setDecryptError("No Merkle root available for verification");
+      return;
+    }
+
+    try {
+      setIsVerifying(true);
+      setVerificationResult(null);
+
+      const result = await verifyDeviceHistory(
+        decryptedBatches,
+        currentMerkleRoot
+      );
+
+      setVerificationResult(result);
+      setIsVerified(result.isValid);
+    } catch (error: any) {
+      console.error("Verification error:", error);
+      setVerificationResult({
+        isValid: false,
+        computedRoot: '',
+        onChainRoot: currentMerkleRoot,
+        batchCount: decryptedBatches.length,
+        error: error.message || "Verification failed",
+      });
+    } finally {
+      setIsVerifying(false);
     }
   };
 
@@ -209,29 +250,58 @@ export default function DeviceDetailPage() {
           </div>
           <div className="flex items-center gap-3">
             {metadata.deviceHistoryId && (
-              <Button
-                onClick={handleDecryptAllData}
-                disabled={isDecrypting || !currentAccount || isDecrypted}
-                variant={isDecrypted ? "default" : "outline"}
-                size="lg"
-              >
-                {isDecrypting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Decrypting...
-                  </>
-                ) : isDecrypted ? (
-                  <>
-                    <LockOpen className="h-4 w-4 mr-2" />
-                    Data Unlocked
-                  </>
-                ) : (
-                  <>
-                    <Lock className="h-4 w-4 mr-2" />
-                    Decrypt Data
-                  </>
+              <>
+                <Button
+                  onClick={handleDecryptAllData}
+                  disabled={isDecrypting || !currentAccount || isDecrypted}
+                  variant={isDecrypted ? "default" : "outline"}
+                  size="lg"
+                >
+                  {isDecrypting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Decrypting...
+                    </>
+                  ) : isDecrypted ? (
+                    <>
+                      <LockOpen className="h-4 w-4 mr-2" />
+                      Data Unlocked
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-4 w-4 mr-2" />
+                      Decrypt Data
+                    </>
+                  )}
+                </Button>
+
+                {isDecrypted && (
+                  <Button
+                    onClick={handleVerifyHistory}
+                    disabled={isVerifying || isVerified}
+                    variant={isVerified ? "default" : "outline"}
+                    size="lg"
+                    className={isVerified ? "bg-green-600 hover:bg-green-700" : ""}
+                  >
+                    {isVerifying ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Verifying...
+                      </>
+                    ) : isVerified ? (
+                      <>
+                        <ShieldCheck className="h-4 w-4 mr-2" />
+                        Verified
+                      </>
+                    ) : (
+                      <>
+                        <Shield className="h-4 w-4 mr-2" />
+                        Verify History
+                      </>
+                    )}
+                  </Button>
                 )}
-              </Button>
+              </>
             )}
             <Badge variant="default">Active</Badge>
             <AccessManagementDialog
@@ -247,6 +317,53 @@ export default function DeviceDetailPage() {
           <Card className="border-destructive">
             <CardContent className="pt-6">
               <p className="text-destructive">{decryptError}</p>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Verification Results */}
+        {verificationResult && (
+          <Card className={verificationResult.isValid ? "border-green-600" : "border-destructive"}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                {verificationResult.isValid ? (
+                  <>
+                    <ShieldCheck className="h-5 w-5 text-green-600" />
+                    Verification Successful
+                  </>
+                ) : (
+                  <>
+                    <Shield className="h-5 w-5 text-destructive" />
+                    Verification Failed
+                  </>
+                )}
+              </CardTitle>
+              <CardDescription>
+                {verificationResult.isValid
+                  ? "All data matches the blockchain - history is intact and unmodified"
+                  : "Computed Merkle root does not match blockchain - data may be tampered"}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Batches Verified</p>
+                  <p className="text-sm mt-1">{verificationResult.batchCount} batches</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">On-Chain Root (DeviceHistory)</p>
+                  <p className="text-xs font-mono mt-1 break-all">{verificationResult.onChainRoot}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Computed Root (Local)</p>
+                  <p className="text-xs font-mono mt-1 break-all">{verificationResult.computedRoot}</p>
+                </div>
+                {verificationResult.error && (
+                  <div className="mt-3 p-3 bg-destructive/10 rounded-md">
+                    <p className="text-sm text-destructive">{verificationResult.error}</p>
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
         )}
