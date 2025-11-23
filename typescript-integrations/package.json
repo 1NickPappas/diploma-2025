@@ -46,7 +46,7 @@
     "typescript": "^5.9.2"
   },
   "dependencies": {
-    "@mysten/seal": "^0.8.0",
-    "@mysten/sui": "^1.38.0"
+    "@mysten/seal": "^0.9.4",
+    "@mysten/sui": "^1.45.0"
   }
 }
