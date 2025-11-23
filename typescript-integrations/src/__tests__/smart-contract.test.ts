@@ -21,7 +21,8 @@ import { SuiClient } from "@mysten/sui/client";
 import { Transaction } from "@mysten/sui/transactions";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { decodeSuiPrivateKey } from "@mysten/sui/cryptography";
-import { fromHex } from "@mysten/sui/utils";
+import { fromHex, deriveObjectID } from "@mysten/sui/utils";
+import { bcs } from "@mysten/sui/bcs";
 import { SealClient, SessionKey } from "@mysten/seal";
 
 // Environment variables (from .env file)
@@ -291,6 +292,22 @@ describe("Smart Contract Integration Tests", () => {
                 expect(result.effects?.status.status).toBe("success");
                 console.log("Device added:", deviceAddress);
                 console.log("Transaction digest:", result.digest);
+
+                // Verify DeviceHistory object was created with derived address
+                const deviceAddressBytes = bcs.Address.serialize(deviceAddress).toBytes();
+                const derivedDeviceHistoryId = deriveObjectID(REGISTRY_ID!, "address", deviceAddressBytes);
+
+                console.log("Expected DeviceHistory ID:", derivedDeviceHistoryId);
+
+                // Verify the object exists on-chain
+                const deviceHistoryObject = await client.getObject({
+                    id: derivedDeviceHistoryId,
+                    options: { showType: true, showContent: true },
+                });
+
+                expect(deviceHistoryObject.data).toBeDefined();
+                expect(deviceHistoryObject.data?.type).toContain("device_history::DeviceHistory");
+                console.log("DeviceHistory object verified on-chain!");
             }, 30000);
 
             it("should fail to add duplicate device", async () => {
