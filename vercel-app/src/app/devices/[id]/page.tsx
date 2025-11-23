@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { useCurrentAccount, useSuiClient } from "@mysten/dapp-kit";
+import { useCurrentAccount, useSuiClient, useSignPersonalMessage } from "@mysten/dapp-kit";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -11,47 +11,34 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccessManagementDialog } from "@/components/access-management-dialog";
 import { BatchDataDisplay } from "@/components/batch-data-display";
 import { getDeviceMetadata, type DeviceMetadata } from "@/helpers/sui/get-device-metadata";
-import { ArrowLeft, Activity, Database } from "lucide-react";
+import { getDeviceBatchesMetadata, getBatchData } from "@/helpers/sui/get-device-batches";
+import { decryptBatch, type BatchPayload } from "@/helpers/sui/decrypt-batch";
+import { ArrowLeft, Activity, Database, Lock, LockOpen, Loader2 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 
-// Generate mock time-series data for a sensor
-function generateSensorData(sensorName: string, hours: number = 24) {
-  const data = [];
-  const now = Date.now();
-  const interval = (hours * 60 * 60 * 1000) / 50; // 50 data points
+// Process decrypted batches into sensor time-series data
+function processSensorData(batches: BatchPayload[], sensorName: string) {
+  const data: { time: string; value: number; timestamp: number }[] = [];
 
-  for (let i = 0; i < 50; i++) {
-    const timestamp = now - (50 - i) * interval;
-    const time = new Date(timestamp).toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
+  // Extract all readings for this sensor from all batches
+  batches.forEach((batch) => {
+    batch.readings.forEach((reading) => {
+      const sensorValue = reading[sensorName];
+      if (typeof sensorValue === 'number') {
+        data.push({
+          time: new Date(reading.timestamp).toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          value: parseFloat(sensorValue.toFixed(2)),
+          timestamp: reading.timestamp,
+        });
+      }
     });
+  });
 
-    let value = 0;
-    // Generate realistic values based on sensor type
-    switch (sensorName) {
-      case "temp":
-        value = 20 + Math.random() * 10 + Math.sin(i / 5) * 3; // 20-30°C with variation
-        break;
-      case "oxyg":
-        value = 92 + Math.random() * 6 + Math.sin(i / 8) * 2; // 92-98%
-        break;
-      case "co2":
-        value = 400 + Math.random() * 200 + Math.sin(i / 6) * 50; // 400-600 ppm
-        break;
-      case "humidity":
-        value = 40 + Math.random() * 30 + Math.sin(i / 7) * 10; // 40-70%
-        break;
-      default:
-        value = 50 + Math.random() * 50;
-    }
-
-    data.push({
-      time,
-      value: parseFloat(value.toFixed(2)),
-      timestamp,
-    });
-  }
+  // Sort by timestamp
+  data.sort((a, b) => a.timestamp - b.timestamp);
 
   return data;
 }
@@ -73,8 +60,13 @@ export default function DeviceDetailPage() {
   const deviceId = params.id as string;
   const currentAccount = useCurrentAccount();
   const suiClient = useSuiClient();
+  const { mutateAsync: signPersonalMessage } = useSignPersonalMessage();
   const [metadata, setMetadata] = useState<DeviceMetadata | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isDecrypted, setIsDecrypted] = useState(false);
+  const [isDecrypting, setIsDecrypting] = useState(false);
+  const [decryptedBatches, setDecryptedBatches] = useState<BatchPayload[]>([]);
+  const [decryptError, setDecryptError] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchDeviceData() {
@@ -97,6 +89,56 @@ export default function DeviceDetailPage() {
 
     fetchDeviceData();
   }, [suiClient, deviceId]);
+
+  const handleDecryptAllData = async () => {
+    if (!currentAccount) {
+      setDecryptError("Please connect your wallet to decrypt data");
+      return;
+    }
+
+    if (!metadata?.deviceHistoryId) {
+      setDecryptError("No batch history available");
+      return;
+    }
+
+    try {
+      setIsDecrypting(true);
+      setDecryptError(null);
+
+      // Fetch all batch metadata
+      const batchesMetadata = await getDeviceBatchesMetadata(suiClient, metadata.deviceHistoryId);
+
+      if (batchesMetadata.length === 0) {
+        setDecryptError("No batches found");
+        return;
+      }
+
+      // Decrypt all batches
+      const decryptedData: BatchPayload[] = [];
+      for (const batchMeta of batchesMetadata) {
+        const batchData = await getBatchData(suiClient, metadata.deviceHistoryId, batchMeta.timestamp);
+        if (batchData) {
+          const payload = await decryptBatch(
+            suiClient,
+            batchData.encryptedData,
+            batchMeta.timestamp,
+            deviceId,
+            currentAccount.address,
+            signPersonalMessage
+          );
+          decryptedData.push(payload);
+        }
+      }
+
+      setDecryptedBatches(decryptedData);
+      setIsDecrypted(true);
+    } catch (error: any) {
+      console.error("Decryption error:", error);
+      setDecryptError(error.message || "Failed to decrypt data");
+    } finally {
+      setIsDecrypting(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -143,6 +185,31 @@ export default function DeviceDetailPage() {
             <p className="text-muted-foreground mt-1 text-sm">{deviceId}</p>
           </div>
           <div className="flex items-center gap-3">
+            {metadata.deviceHistoryId && (
+              <Button
+                onClick={handleDecryptAllData}
+                disabled={isDecrypting || !currentAccount || isDecrypted}
+                variant={isDecrypted ? "default" : "outline"}
+                size="lg"
+              >
+                {isDecrypting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Decrypting...
+                  </>
+                ) : isDecrypted ? (
+                  <>
+                    <LockOpen className="h-4 w-4 mr-2" />
+                    Data Unlocked
+                  </>
+                ) : (
+                  <>
+                    <Lock className="h-4 w-4 mr-2" />
+                    Decrypt Data
+                  </>
+                )}
+              </Button>
+            )}
             <Badge variant="default">Active</Badge>
             <AccessManagementDialog
               deviceId={deviceId}
@@ -151,6 +218,15 @@ export default function DeviceDetailPage() {
             />
           </div>
         </div>
+
+        {/* Decrypt Error */}
+        {decryptError && (
+          <Card className="border-destructive">
+            <CardContent className="pt-6">
+              <p className="text-destructive">{decryptError}</p>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Device Info Card */}
         <Card>
@@ -188,95 +264,27 @@ export default function DeviceDetailPage() {
 
         {/* Sensor Data Tabs */}
         {metadata.sensors.length > 0 ? (
-          <Tabs defaultValue={metadata.sensors[0]} className="w-full">
+          <Tabs defaultValue="batch-history" className="w-full">
             <TabsList className="grid w-full" style={{ gridTemplateColumns: `repeat(${metadata.sensors.length + 1}, minmax(0, 1fr))` }}>
-              {metadata.sensors.map((sensor) => {
-                const info = getSensorInfo(sensor);
-                return (
-                  <TabsTrigger key={sensor} value={sensor}>
-                    {info.label}
-                  </TabsTrigger>
-                );
-              })}
               <TabsTrigger value="batch-history">
                 <Database className="h-4 w-4 mr-1" />
                 Batch History
               </TabsTrigger>
+              {metadata.sensors.map((sensor) => {
+                const info = getSensorInfo(sensor);
+                return (
+                  <TabsTrigger
+                    key={sensor}
+                    value={sensor}
+                    disabled={!isDecrypted}
+                    className={!isDecrypted ? "opacity-50 cursor-not-allowed" : ""}
+                  >
+                    {!isDecrypted && <Lock className="h-3 w-3 mr-1" />}
+                    {info.label}
+                  </TabsTrigger>
+                );
+              })}
             </TabsList>
-
-            {metadata.sensors.map((sensor) => {
-              const info = getSensorInfo(sensor);
-              const data = generateSensorData(sensor);
-              const latestValue = data[data.length - 1]?.value;
-
-              return (
-                <TabsContent key={sensor} value={sensor} className="space-y-4">
-                  {/* Current Value Card */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Activity className="h-5 w-5" style={{ color: info.color }} />
-                        Current {info.label}
-                      </CardTitle>
-                      <CardDescription>Latest reading from this sensor</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="text-4xl font-bold" style={{ color: info.color }}>
-                        {latestValue} {info.unit}
-                      </div>
-                      <p className="text-sm text-muted-foreground mt-2">
-                        Last updated: {new Date().toLocaleString()}
-                      </p>
-                    </CardContent>
-                  </Card>
-
-                  {/* Time Series Chart */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>{info.label} Over Time</CardTitle>
-                      <CardDescription>24-hour time series data</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <ResponsiveContainer width="100%" height={400}>
-                        <LineChart data={data}>
-                          <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis
-                            dataKey="time"
-                            tick={{ fontSize: 12 }}
-                            interval="preserveStartEnd"
-                          />
-                          <YAxis
-                            tick={{ fontSize: 12 }}
-                            label={{
-                              value: `${info.label} (${info.unit})`,
-                              angle: -90,
-                              position: "insideLeft",
-                            }}
-                          />
-                          <Tooltip
-                            contentStyle={{
-                              backgroundColor: "hsl(var(--background))",
-                              border: "1px solid hsl(var(--border))",
-                              borderRadius: "6px",
-                            }}
-                            labelStyle={{ color: "hsl(var(--foreground))" }}
-                          />
-                          <Legend />
-                          <Line
-                            type="monotone"
-                            dataKey="value"
-                            stroke={info.color}
-                            strokeWidth={2}
-                            dot={false}
-                            name={`${info.label} (${info.unit})`}
-                          />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-              );
-            })}
 
             {/* Batch History Tab */}
             <TabsContent value="batch-history">
@@ -298,6 +306,101 @@ export default function DeviceDetailPage() {
                 </Card>
               )}
             </TabsContent>
+
+            {/* Sensor Tabs */}
+            {metadata.sensors.map((sensor) => {
+              const info = getSensorInfo(sensor);
+              const data = isDecrypted ? processSensorData(decryptedBatches, sensor) : [];
+              const latestValue = data[data.length - 1]?.value;
+
+              return (
+                <TabsContent key={sensor} value={sensor} className="space-y-4">
+                  {isDecrypted ? (
+                    <>
+                      {/* Current Value Card */}
+                      <Card>
+                        <CardHeader>
+                          <CardTitle className="flex items-center gap-2">
+                            <Activity className="h-5 w-5" style={{ color: info.color }} />
+                            Current {info.label}
+                          </CardTitle>
+                          <CardDescription>Latest reading from this sensor</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="text-4xl font-bold" style={{ color: info.color }}>
+                            {latestValue !== undefined ? `${latestValue} ${info.unit}` : 'No data'}
+                          </div>
+                          <p className="text-sm text-muted-foreground mt-2">
+                            Last updated: {data.length > 0 ? new Date(data[data.length - 1].timestamp).toLocaleString() : 'N/A'}
+                          </p>
+                        </CardContent>
+                      </Card>
+
+                      {/* Time Series Chart */}
+                      <Card>
+                        <CardHeader>
+                          <CardTitle>{info.label} Over Time</CardTitle>
+                          <CardDescription>Historical sensor data from decrypted batches</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          {data.length > 0 ? (
+                            <ResponsiveContainer width="100%" height={400}>
+                              <LineChart data={data}>
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis
+                                  dataKey="time"
+                                  tick={{ fontSize: 12 }}
+                                  interval="preserveStartEnd"
+                                />
+                                <YAxis
+                                  tick={{ fontSize: 12 }}
+                                  label={{
+                                    value: `${info.label} (${info.unit})`,
+                                    angle: -90,
+                                    position: "insideLeft",
+                                  }}
+                                />
+                                <Tooltip
+                                  contentStyle={{
+                                    backgroundColor: "hsl(var(--background))",
+                                    border: "1px solid hsl(var(--border))",
+                                    borderRadius: "6px",
+                                  }}
+                                  labelStyle={{ color: "hsl(var(--foreground))" }}
+                                />
+                                <Legend />
+                                <Line
+                                  type="monotone"
+                                  dataKey="value"
+                                  stroke={info.color}
+                                  strokeWidth={2}
+                                  dot={false}
+                                  name={`${info.label} (${info.unit})`}
+                                />
+                              </LineChart>
+                            </ResponsiveContainer>
+                          ) : (
+                            <div className="flex items-center justify-center h-[400px]">
+                              <p className="text-muted-foreground">No data available for this sensor</p>
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    </>
+                  ) : (
+                    <Card>
+                      <CardContent className="flex flex-col items-center justify-center py-12">
+                        <Lock className="h-16 w-16 text-muted-foreground mb-4" />
+                        <p className="text-muted-foreground">Sensor data is encrypted</p>
+                        <p className="text-sm text-muted-foreground mt-2">
+                          Click "Decrypt Data" to unlock sensor charts
+                        </p>
+                      </CardContent>
+                    </Card>
+                  )}
+                </TabsContent>
+              );
+            })}
           </Tabs>
         ) : (
           <Card>
