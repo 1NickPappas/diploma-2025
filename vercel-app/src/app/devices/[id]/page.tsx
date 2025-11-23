@@ -284,6 +284,7 @@ export default function DeviceDetailPage() {
                 <BatchDataDisplay
                   deviceHistoryId={metadata.deviceHistoryId}
                   deviceName={metadata.name}
+                  deviceAddress={deviceId}
                 />
               ) : (
                 <Card>

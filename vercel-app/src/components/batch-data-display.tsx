@@ -1,20 +1,24 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSuiClient } from "@mysten/dapp-kit";
+import { useSuiClient, useCurrentAccount, useSignPersonalMessage } from "@mysten/dapp-kit";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getDeviceBatchesMetadata, BatchMetadata } from "@/helpers/sui/get-device-batches";
-import { Clock, Database, Lock } from "lucide-react";
+import { getDeviceBatchesMetadata, BatchMetadata, getBatchData } from "@/helpers/sui/get-device-batches";
+import { decryptBatch, type BatchPayload } from "@/helpers/sui/decrypt-batch";
+import { Clock, Database, Lock, LockOpen, Loader2 } from "lucide-react";
 
 interface BatchDataDisplayProps {
   deviceHistoryId: string;
   deviceName: string;
+  deviceAddress: string;
 }
 
-export function BatchDataDisplay({ deviceHistoryId, deviceName }: BatchDataDisplayProps) {
+export function BatchDataDisplay({ deviceHistoryId, deviceName, deviceAddress }: BatchDataDisplayProps) {
   const client = useSuiClient();
+  const currentAccount = useCurrentAccount();
+  const { mutateAsync: signPersonalMessage } = useSignPersonalMessage();
   const [batches, setBatches] = useState<BatchMetadata[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -114,6 +118,11 @@ export function BatchDataDisplay({ deviceHistoryId, deviceName }: BatchDataDispl
             key={batch.timestamp}
             batch={batch}
             batchNumber={batches.length - index}
+            deviceHistoryId={deviceHistoryId}
+            deviceAddress={deviceAddress}
+            client={client}
+            currentAccount={currentAccount}
+            signPersonalMessage={signPersonalMessage}
           />
         ))}
       </div>
@@ -124,46 +133,179 @@ export function BatchDataDisplay({ deviceHistoryId, deviceName }: BatchDataDispl
 interface BatchCardProps {
   batch: BatchMetadata;
   batchNumber: number;
+  deviceHistoryId: string;
+  deviceAddress: string;
+  client: any;
+  currentAccount: any;
+  signPersonalMessage: any;
 }
 
-function BatchCard({ batch, batchNumber }: BatchCardProps) {
+function BatchCard({
+  batch,
+  batchNumber,
+  deviceHistoryId,
+  deviceAddress,
+  client,
+  currentAccount,
+  signPersonalMessage
+}: BatchCardProps) {
   const date = new Date(batch.timestamp);
+  const [isDecrypted, setIsDecrypted] = useState(false);
+  const [isDecrypting, setIsDecrypting] = useState(false);
+  const [decryptedData, setDecryptedData] = useState<BatchPayload | null>(null);
+  const [decryptError, setDecryptError] = useState<string | null>(null);
+
+  const handleDecrypt = async () => {
+    if (!currentAccount) {
+      setDecryptError("Please connect your wallet");
+      return;
+    }
+
+    try {
+      setIsDecrypting(true);
+      setDecryptError(null);
+
+      // Fetch encrypted data
+      const batchData = await getBatchData(client, deviceHistoryId, batch.timestamp);
+      if (!batchData) {
+        throw new Error("Failed to fetch batch data");
+      }
+
+      // Decrypt with SEAL
+      const payload = await decryptBatch(
+        client,
+        batchData.encryptedData,
+        batch.timestamp,
+        deviceAddress,
+        currentAccount.address,
+        signPersonalMessage
+      );
+
+      setDecryptedData(payload);
+      setIsDecrypted(true);
+    } catch (error: any) {
+      console.error("Decryption error:", error);
+      setDecryptError(error.message || "Failed to decrypt batch");
+    } finally {
+      setIsDecrypting(false);
+    }
+  };
 
   return (
     <Card className="hover:shadow-md transition-shadow">
       <CardContent className="pt-6">
-        <div className="flex items-start justify-between">
-          <div className="space-y-2 flex-1">
-            <div className="flex items-center gap-2">
-              <Badge variant="outline">Batch #{batchNumber}</Badge>
-              <Badge variant="secondary">
-                <Lock className="h-3 w-3 mr-1" />
-                Encrypted
-              </Badge>
+        <div className="space-y-4">
+          {/* Header */}
+          <div className="flex items-start justify-between">
+            <div className="space-y-2 flex-1">
+              <div className="flex items-center gap-2">
+                <Badge variant="outline">Batch #{batchNumber}</Badge>
+                <Badge variant={isDecrypted ? "default" : "secondary"}>
+                  {isDecrypted ? (
+                    <>
+                      <LockOpen className="h-3 w-3 mr-1" />
+                      Decrypted
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-3 w-3 mr-1" />
+                      Encrypted
+                    </>
+                  )}
+                </Badge>
+              </div>
+
+              <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                <div className="flex items-center gap-1">
+                  <Clock className="h-4 w-4" />
+                  <span>{date.toLocaleString()}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Database className="h-4 w-4" />
+                  <span>{(batch.encryptedSize / 1024).toFixed(2)} KB</span>
+                </div>
+              </div>
+
+              <div className="text-xs text-muted-foreground">
+                Timestamp: {batch.timestamp}
+              </div>
             </div>
 
-            <div className="flex items-center gap-4 text-sm text-muted-foreground">
-              <div className="flex items-center gap-1">
-                <Clock className="h-4 w-4" />
-                <span>{date.toLocaleString()}</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <Database className="h-4 w-4" />
-                <span>{(batch.encryptedSize / 1024).toFixed(2)} KB</span>
-              </div>
-            </div>
-
-            <div className="text-xs text-muted-foreground">
-              Timestamp: {batch.timestamp}
+            <div className="ml-4">
+              {!isDecrypted ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDecrypt}
+                  disabled={isDecrypting || !currentAccount}
+                >
+                  {isDecrypting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                      Decrypting...
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-4 w-4 mr-1" />
+                      Decrypt
+                    </>
+                  )}
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsDecrypted(false)}
+                >
+                  <Lock className="h-4 w-4 mr-1" />
+                  Hide
+                </Button>
+              )}
             </div>
           </div>
 
-          <div className="ml-4">
-            <Button variant="outline" size="sm" disabled>
-              <Lock className="h-4 w-4 mr-1" />
-              Decrypt
-            </Button>
-          </div>
+          {/* Decrypt Error */}
+          {decryptError && (
+            <div className="text-sm text-destructive bg-destructive/10 p-3 rounded-md">
+              {decryptError}
+            </div>
+          )}
+
+          {/* Decrypted Data */}
+          {isDecrypted && decryptedData && (
+            <div className="border-t pt-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="font-semibold">Sensor Readings ({decryptedData.reading_count})</h4>
+                <Badge variant="outline">{decryptedData.readings.length} readings</Badge>
+              </div>
+
+              <div className="space-y-2">
+                {decryptedData.readings.map((reading, idx) => (
+                  <Card key={idx} className="bg-muted/50">
+                    <CardContent className="pt-4 pb-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <Badge variant="secondary">Reading #{reading.reading_index + 1}</Badge>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(reading.timestamp).toLocaleTimeString()}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
+                        {Object.entries(reading).map(([key, value]) => {
+                          if (key === "timestamp" || key === "reading_index") return null;
+                          return (
+                            <div key={key} className="flex flex-col">
+                              <span className="text-muted-foreground text-xs">{key}</span>
+                              <span className="font-medium">{typeof value === 'number' ? value.toFixed(2) : value}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>
