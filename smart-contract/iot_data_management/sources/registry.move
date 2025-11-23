@@ -88,6 +88,10 @@ public fun add_device(
 
     let owner_devices = &mut self.owners[caller];
     owner_devices.insert(device_address);
+
+    // Create and share DeviceHistory for this device (derived from Registry ID + device address)
+    let device_history = device_history::new(&mut self.id, device_address);
+    device_history::share(device_history);
 }
 
 public fun increment_device_index(self: &mut Registry, device_address: address): u64 {

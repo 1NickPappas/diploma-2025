@@ -1,5 +1,7 @@
 module iot_data_management::device_history;
 
+use sui::derived_object;
+
 /// DeviceHistory: Shared object per device that stores Merkle roots for data verification
 ///
 /// Each IoT device gets one DeviceHistory object that tracks:
@@ -9,6 +11,9 @@ module iot_data_management::device_history;
 ///
 /// The Merkle root allows cryptographic verification of historical sensor data
 /// without storing the actual data on-chain.
+///
+/// Uses derived objects: The DeviceHistory UID is derived from Registry ID + device address
+/// This enables deterministic object discovery and parallel access.
 
 // === Error Codes ===
 
@@ -28,14 +33,15 @@ public struct DeviceHistory has key {
 
 // === Constructor ===
 
-/// Creates a new DeviceHistory object
+/// Creates a new DeviceHistory object using derived object pattern
 /// Package-only: should be called from registry module when adding a device
+/// The UID is derived from registry_id + device_address for deterministic discovery
 public(package) fun new(
+    registry_id: &mut UID,
     device_address: address,
-    ctx: &mut TxContext
 ): DeviceHistory {
     DeviceHistory {
-        id: object::new(ctx),
+        id: derived_object::claim(registry_id, device_address),
         device_address,
         merkle_root: vector::empty(),
         last_update_timestamp: 0,
@@ -94,6 +100,20 @@ public(package) fun update_merkle_root(
 /// This is a convenience function for off-chain verification
 public fun verify_merkle_root(self: &DeviceHistory, root_to_verify: vector<u8>): bool {
     self.merkle_root == root_to_verify
+}
+
+/// Compute the derived DeviceHistory address for a given registry and device
+/// This allows off-chain clients to know the DeviceHistory address deterministically
+public fun derive_device_history_address(registry_id: ID, device_address: address): address {
+    derived_object::derive_address<address>(registry_id, device_address)
+}
+
+// === Sharing Functions ===
+
+/// Share the DeviceHistory object
+/// Package-only: should be called from registry module after creation
+public(package) fun share(device_history: DeviceHistory) {
+    transfer::share_object(device_history);
 }
 
 #[test_only]
