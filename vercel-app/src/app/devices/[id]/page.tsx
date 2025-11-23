@@ -11,10 +11,26 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccessManagementDialog } from "@/components/access-management-dialog";
 import { BatchDataDisplay } from "@/components/batch-data-display";
 import { getDeviceMetadata, type DeviceMetadata } from "@/helpers/sui/get-device-metadata";
-import { getDeviceBatchesMetadata, getBatchData } from "@/helpers/sui/get-device-batches";
+import { getDeviceBatchesMetadata, getBatchData, getDeviceHistoryState } from "@/helpers/sui/get-device-batches";
 import { decryptBatch, type BatchPayload } from "@/helpers/sui/decrypt-batch";
 import { ArrowLeft, Activity, Database, Lock, LockOpen, Loader2 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+
+// Get the latest sensor value from the latest batch
+function getLatestSensorValue(batches: BatchPayload[], sensorName: string): number | undefined {
+  if (batches.length === 0) return undefined;
+
+  // Get the last batch (batches are sorted chronologically)
+  const latestBatch = batches[batches.length - 1];
+
+  if (!latestBatch.readings || latestBatch.readings.length === 0) return undefined;
+
+  // Get the last reading from the latest batch
+  const latestReading = latestBatch.readings[latestBatch.readings.length - 1];
+
+  const sensorValue = latestReading[sensorName];
+  return typeof sensorValue === 'number' ? parseFloat(sensorValue.toFixed(2)) : undefined;
+}
 
 // Process decrypted batches into sensor time-series data
 function processSensorData(batches: BatchPayload[], sensorName: string) {
@@ -67,6 +83,7 @@ export default function DeviceDetailPage() {
   const [isDecrypting, setIsDecrypting] = useState(false);
   const [decryptedBatches, setDecryptedBatches] = useState<BatchPayload[]>([]);
   const [decryptError, setDecryptError] = useState<string | null>(null);
+  const [lastUpdateTimestamp, setLastUpdateTimestamp] = useState<number>(0);
 
   useEffect(() => {
     async function fetchDeviceData() {
@@ -104,6 +121,12 @@ export default function DeviceDetailPage() {
     try {
       setIsDecrypting(true);
       setDecryptError(null);
+
+      // Fetch DeviceHistory state to get the real last_update_timestamp
+      const historyState = await getDeviceHistoryState(suiClient, metadata.deviceHistoryId);
+      if (historyState) {
+        setLastUpdateTimestamp(historyState.lastUpdateTimestamp);
+      }
 
       // Fetch all batch metadata
       const batchesMetadata = await getDeviceBatchesMetadata(suiClient, metadata.deviceHistoryId);
@@ -242,7 +265,10 @@ export default function DeviceDetailPage() {
               </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Total Readings</p>
-                <p className="text-sm mt-1">{metadata.lastIndex} snapshots</p>
+                <p className="text-sm mt-1">
+                  {metadata.batchCount ? metadata.batchCount * 6 : 0} readings
+                  {metadata.batchCount ? ` (6 × ${metadata.batchCount} batches)` : ''}
+                </p>
               </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Allowed Users</p>
@@ -300,7 +326,7 @@ export default function DeviceDetailPage() {
                     <Database className="h-16 w-16 text-muted-foreground mb-4" />
                     <p className="text-muted-foreground">No batch history available</p>
                     <p className="text-sm text-muted-foreground mt-2">
-                      This device hasn't submitted any data batches yet.
+                      This device hasn&apos;t submitted any data batches yet.
                     </p>
                   </CardContent>
                 </Card>
@@ -311,7 +337,7 @@ export default function DeviceDetailPage() {
             {metadata.sensors.map((sensor) => {
               const info = getSensorInfo(sensor);
               const data = isDecrypted ? processSensorData(decryptedBatches, sensor) : [];
-              const latestValue = data[data.length - 1]?.value;
+              const latestValue = isDecrypted ? getLatestSensorValue(decryptedBatches, sensor) : undefined;
 
               return (
                 <TabsContent key={sensor} value={sensor} className="space-y-4">
@@ -331,7 +357,7 @@ export default function DeviceDetailPage() {
                             {latestValue !== undefined ? `${latestValue} ${info.unit}` : 'No data'}
                           </div>
                           <p className="text-sm text-muted-foreground mt-2">
-                            Last updated: {data.length > 0 ? new Date(data[data.length - 1].timestamp).toLocaleString() : 'N/A'}
+                            Last updated: {lastUpdateTimestamp && lastUpdateTimestamp > 0 ? new Date(lastUpdateTimestamp).toLocaleString() : 'Never'}
                           </p>
                         </CardContent>
                       </Card>
@@ -393,7 +419,7 @@ export default function DeviceDetailPage() {
                         <Lock className="h-16 w-16 text-muted-foreground mb-4" />
                         <p className="text-muted-foreground">Sensor data is encrypted</p>
                         <p className="text-sm text-muted-foreground mt-2">
-                          Click "Decrypt Data" to unlock sensor charts
+                          Click &quot;Decrypt Data&quot; to unlock sensor charts
                         </p>
                       </CardContent>
                     </Card>

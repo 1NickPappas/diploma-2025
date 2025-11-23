@@ -68,7 +68,7 @@ export function BatchDataDisplay({ deviceHistoryId, deviceName, deviceAddress }:
         <div className="text-center">
           <h3 className="text-lg font-semibold">No Data Batches Yet</h3>
           <p className="text-sm text-muted-foreground mt-2">
-            This device hasn't submitted any data batches yet.
+            This device hasn&apos;t submitted any data batches yet.
           </p>
           <p className="text-sm text-muted-foreground">
             Once the device starts collecting data, batches will appear here.

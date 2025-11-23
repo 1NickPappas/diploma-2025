@@ -2,7 +2,7 @@
  * Merkle Tree implementation for IoT sensor data privacy and verification
  */
 
-import type { SensorReading, MerkleNode, MerkleProof, VerificationResult } from '../types'
+import type { SensorReading, MerkleNode, MerkleProof, VerificationResult } from '../types/sensor-reading'
 import { hashLeaf, hashInternal, serializeReading } from './crypto'
 
 export class MerkleTree {

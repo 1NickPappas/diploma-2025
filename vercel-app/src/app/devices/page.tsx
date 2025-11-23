@@ -66,7 +66,7 @@ export default function DevicesPage() {
                 sensors: metadata?.sensors || [],
                 status: "active" as const,
                 owner: metadata?.owner || currentAccount.address,
-                lastReading: Date.now() - Math.random() * 3600000,
+                lastReading: metadata?.lastBatchTimestamp || 0,
                 accessCount: 0,
                 merkleRoot: `0x${Math.random().toString(16).slice(2, 18)}...`,
                 createdAt: Date.now() - Math.random() * 86400000 * 7,
@@ -82,7 +82,7 @@ export default function DevicesPage() {
                 sensors: [],
                 status: "active" as const,
                 owner: currentAccount.address,
-                lastReading: Date.now() - Math.random() * 3600000,
+                lastReading: 0,
                 accessCount: 0,
                 merkleRoot: `0x${Math.random().toString(16).slice(2, 18)}...`,
                 createdAt: Date.now() - Math.random() * 86400000 * 7,
@@ -239,7 +239,7 @@ export default function DevicesPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-muted-foreground">
-                        {device.lastReading ? timeAgo(device.lastReading) : "N/A"}
+                        {device.lastReading && device.lastReading > 0 ? timeAgo(device.lastReading) : "Never"}
                       </TableCell>
                       <TableCell>
                         <span className="text-sm">{device.accessCount} users</span>

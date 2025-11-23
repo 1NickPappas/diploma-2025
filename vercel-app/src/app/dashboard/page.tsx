@@ -50,7 +50,7 @@ export default function DashboardPage() {
                 sensors: metadata?.sensors || [],
                 status: "active" as const,
                 owner: metadata?.owner || currentAccount.address,
-                lastReading: Date.now() - Math.random() * 3600000,
+                lastReading: metadata?.lastBatchTimestamp || 0,
                 accessCount: 0,
                 merkleRoot: `0x${Math.random().toString(16).slice(2, 18)}...`,
                 createdAt: Date.now() - Math.random() * 86400000 * 7,
@@ -66,7 +66,7 @@ export default function DashboardPage() {
                 sensors: [],
                 status: "active" as const,
                 owner: currentAccount.address,
-                lastReading: Date.now() - Math.random() * 3600000,
+                lastReading: 0,
                 accessCount: 0,
                 merkleRoot: `0x${Math.random().toString(16).slice(2, 18)}...`,
                 createdAt: Date.now() - Math.random() * 86400000 * 7,
@@ -171,7 +171,7 @@ export default function DashboardPage() {
                             <div className="flex items-center justify-between text-sm text-muted-foreground">
                               <div className="flex items-center gap-1">
                                 <Activity className="h-4 w-4" />
-                                <span>{device.lastReading ? timeAgo(device.lastReading) : "No data"}</span>
+                                <span>{device.lastReading && device.lastReading > 0 ? timeAgo(device.lastReading) : "Never"}</span>
                               </div>
                               <span>{device.accessCount} users</span>
                             </div>
@@ -238,7 +238,7 @@ export default function DashboardPage() {
                         <div>
                           <p className="font-medium">{device.name}</p>
                           <p className="text-sm text-muted-foreground">
-                            Last reading: {device.lastReading ? timeAgo(device.lastReading) : "N/A"}
+                            Last reading: {device.lastReading && device.lastReading > 0 ? timeAgo(device.lastReading) : "Never"}
                           </p>
                         </div>
                         <Badge variant="outline">{device.sensors.length} sensors</Badge>

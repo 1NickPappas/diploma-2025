@@ -3,7 +3,7 @@
  */
 
 import { createHash } from 'crypto'
-import type { SensorReading } from '../types'
+import type { SensorReading } from '../types/sensor-reading'
 
 // Constants for security
 const LEAF_PREFIX = '0x00'    // Prefix for leaf nodes to prevent second preimage attacks
