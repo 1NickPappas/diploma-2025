@@ -248,11 +248,19 @@ async function verifyHistory() {
 
             console.log(`      🌲 Batch Merkle root: ${batchRootHex.slice(0, 16)}...`);
 
-            // Chain with cumulative root
+            // Chain with cumulative root (unless it's the first batch)
             const previousRoot = cumulativeRoot;
-            cumulativeRoot = chainMerkleRoots(cumulativeRoot, batchRootHex);
+            const isFirstBatch = i === 0;
 
-            console.log(`      ⛓️  Chained: Hash(${previousRoot.slice(0, 8)}... + ${batchRootHex.slice(0, 8)}...) = ${cumulativeRoot.slice(0, 16)}...`);
+            if (isFirstBatch) {
+                // First batch: use batch root directly (no chaining)
+                cumulativeRoot = batchRootHex;
+                console.log(`      🌟 First batch - using batch root directly (no chaining)`);
+            } else {
+                // Subsequent batches: chain with previous root
+                cumulativeRoot = chainMerkleRoots(previousRoot, batchRootHex);
+                console.log(`      ⛓️  Chained: Hash(${previousRoot.slice(0, 8)}... + ${batchRootHex.slice(0, 8)}...) = ${cumulativeRoot.slice(0, 16)}...`);
+            }
             console.log("");
         }
 

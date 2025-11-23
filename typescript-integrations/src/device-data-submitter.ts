@@ -230,13 +230,22 @@ async function submitBatch(sensors: string[]) {
 
         console.log(`   New batch root: ${newBatchRootHex.slice(0, 16)}...`);
 
-        // 4. Chain with previous root to create cumulative root
-        console.log("⛓️  Chaining Merkle roots...");
-        const cumulativeRootHex = chainMerkleRoots(previousRootHex, newBatchRootHex);
-        const cumulativeRoot = new Uint8Array(Buffer.from(cumulativeRootHex, 'hex'));
+        // 4. Chain with previous root to create cumulative root (unless it's the first batch)
+        let cumulativeRootHex: string;
 
+        if (isFirstBatch) {
+            // First batch: use the batch root directly (no chaining)
+            console.log("🌟 First batch - using batch root directly (no chaining)");
+            cumulativeRootHex = newBatchRootHex;
+        } else {
+            // Subsequent batches: chain with previous root
+            console.log("⛓️  Chaining Merkle roots...");
+            cumulativeRootHex = chainMerkleRoots(previousRootHex, newBatchRootHex);
+            console.log(`   Formula: Hash(previous + newBatch)`);
+        }
+
+        const cumulativeRoot = new Uint8Array(Buffer.from(cumulativeRootHex, 'hex'));
         console.log(`   Cumulative root: ${cumulativeRootHex.slice(0, 16)}...`);
-        console.log(`   Formula: Hash(previous + newBatch)`);
 
         // 5. Create batch payload
         const batchTimestamp = Date.now();
