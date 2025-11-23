@@ -28,28 +28,33 @@ export interface VerificationResult {
 
 /**
  * Convert BatchPayload readings to SensorReading format for Merkle tree
+ *
+ * IMPORTANT: Must match the exact format used by device-data-submitter.ts
+ * - Creates ONE SensorReading per snapshot (not per sensor type)
+ * - Uses sensorType: "multi_sensor_snapshot"
+ * - Uses first sensor's value as the primary value
  */
 function convertToSensorReadings(batch: BatchPayload): SensorReading[] {
   const readings: SensorReading[] = [];
 
   batch.readings.forEach((reading, index) => {
-    // Extract sensor values (exclude timestamp and reading_index)
+    // Get first sensor value (excluding timestamp and reading_index)
     const sensorEntries = Object.entries(reading).filter(
       ([key]) => key !== 'timestamp' && key !== 'reading_index'
     );
 
-    // Create a reading for each sensor
-    sensorEntries.forEach(([sensorType, value]) => {
-      if (typeof value === 'number') {
-        readings.push({
-          deviceId: batch.device_address,
-          timestamp: reading.timestamp,
-          sensorType,
-          value,
-          unit: getSensorUnit(sensorType),
-          sequence: reading.reading_index,
-        });
-      }
+    const firstSensorValue = sensorEntries.length > 0 && typeof sensorEntries[0][1] === 'number'
+      ? sensorEntries[0][1]
+      : 0;
+
+    // Create ONE reading per snapshot (matching device submitter format)
+    readings.push({
+      deviceId: batch.device_address,
+      timestamp: reading.timestamp,
+      sensorType: "multi_sensor_snapshot",  // Fixed type used by device submitter
+      value: firstSensorValue,               // First sensor's value
+      unit: "snapshot",
+      sequence: reading.reading_index,
     });
   });
 
