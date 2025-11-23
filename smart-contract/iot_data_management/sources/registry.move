@@ -1,6 +1,7 @@
 module iot_data_management::registry;
 
 use iot_data_management::device_data::{Self, DeviceData};
+use iot_data_management::device_history::{Self, DeviceHistory};
 use std::string::{Self, String};
 use sui::derived_object;
 use sui::table::{Self, Table};

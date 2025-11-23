@@ -1,0 +1,102 @@
+module iot_data_management::device_history;
+
+/// DeviceHistory: Shared object per device that stores Merkle roots for data verification
+///
+/// Each IoT device gets one DeviceHistory object that tracks:
+/// - Current Merkle root (cryptographic hash of a batch of sensor readings)
+/// - Last update timestamp
+/// - Batch index (incremental counter)
+///
+/// The Merkle root allows cryptographic verification of historical sensor data
+/// without storing the actual data on-chain.
+
+// === Error Codes ===
+
+const EInvalidMerkleRoot: u64 = 1;
+
+// === Structs ===
+
+/// DeviceHistory: Stores Merkle verification data for a device
+/// This is a shared object that anyone can read, but only the owner can update
+public struct DeviceHistory has key {
+    id: UID,
+    device_address: address,
+    merkle_root: vector<u8>,        // 32-byte Merkle root hash
+    last_update_timestamp: u64,     // Unix timestamp of last update
+    batch_index: u64,               // Sequential batch number
+}
+
+// === Constructor ===
+
+/// Creates a new DeviceHistory object
+/// Package-only: should be called from registry module when adding a device
+public(package) fun new(
+    device_address: address,
+    ctx: &mut TxContext
+): DeviceHistory {
+    DeviceHistory {
+        id: object::new(ctx),
+        device_address,
+        merkle_root: vector::empty(),
+        last_update_timestamp: 0,
+        batch_index: 0,
+    }
+}
+
+// === Getters ===
+
+/// Get the device address this history belongs to
+public fun device_address(self: &DeviceHistory): address {
+    self.device_address
+}
+
+/// Get the current Merkle root
+public fun merkle_root(self: &DeviceHistory): vector<u8> {
+    self.merkle_root
+}
+
+/// Get the last update timestamp
+public fun last_update_timestamp(self: &DeviceHistory): u64 {
+    self.last_update_timestamp
+}
+
+/// Get the batch index
+public fun batch_index(self: &DeviceHistory): u64 {
+    self.batch_index
+}
+
+/// Check if a Merkle root has been set
+public fun has_merkle_root(self: &DeviceHistory): bool {
+    !self.merkle_root.is_empty()
+}
+
+// === Setters ===
+
+/// Update the Merkle root with a new batch of data
+/// Package-only: should be called from registry module after verifying ownership
+public(package) fun update_merkle_root(
+    self: &mut DeviceHistory,
+    new_merkle_root: vector<u8>,
+    ctx: &TxContext,
+) {
+    // Verify Merkle root is exactly 32 bytes (SHA-256 hash)
+    assert!(new_merkle_root.length() == 32, EInvalidMerkleRoot);
+
+    // Update the Merkle root
+    self.merkle_root = new_merkle_root;
+    self.last_update_timestamp = ctx.epoch_timestamp_ms();
+    self.batch_index = self.batch_index + 1;
+}
+
+// === Helper Functions ===
+
+/// Verify if a given Merkle root matches the stored one
+/// This is a convenience function for off-chain verification
+public fun verify_merkle_root(self: &DeviceHistory, root_to_verify: vector<u8>): bool {
+    self.merkle_root == root_to_verify
+}
+
+#[test_only]
+public fun init_for_testing(ctx: &mut TxContext) {
+    // Test helper function
+}
