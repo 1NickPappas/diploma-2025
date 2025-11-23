@@ -841,7 +841,7 @@ describe("Smart Contract Integration Tests", () => {
             it("should submit a batch of 6 sensor readings with Merkle tree verification", async () => {
                 // Create 6 sensor readings collected every 10 seconds (1-minute batch)
                 const baseTimestamp = Date.now();
-                const sensorReadings: Array<{ data: any; timestamp: number; encrypted: Uint8Array; merkleReading: any }> = [];
+                const sensorReadings: Array<{ data: any; timestamp: number; merkleReading: any }> = [];
 
                 console.log("=== Creating 6 Sensor Readings ===");
 
@@ -870,7 +870,6 @@ describe("Smart Contract Integration Tests", () => {
                     sensorReadings.push({
                         data: reading,
                         timestamp: timestamp,
-                        encrypted: new Uint8Array(), // Will be filled with encrypted data
                         merkleReading: merkleReading,
                     });
                 }
@@ -887,8 +886,19 @@ describe("Smart Contract Integration Tests", () => {
                 console.log(`Merkle root (hex): ${merkleRootHex.slice(0, 32)}...`);
                 console.log(`Merkle root length: ${merkleRoot.length} bytes`);
 
-                // Encrypt each reading with SEAL
-                console.log("\n=== Encrypting Readings with SEAL ===");
+                // Combine all 6 readings into one batch payload
+                console.log("\n=== Creating Batch Payload ===");
+                const batchPayload = {
+                    batch_timestamp: Date.now(),
+                    reading_count: sensorReadings.length,
+                    readings: sensorReadings.map(r => r.data),
+                };
+
+                console.log(`Batch contains ${batchPayload.reading_count} readings`);
+                console.log(`Time span: ${sensorReadings[0].timestamp} to ${sensorReadings[sensorReadings.length - 1].timestamp}`);
+
+                // Encrypt the entire batch with SEAL (one encryption for all 6 readings)
+                console.log("\n=== Encrypting Batch with SEAL ===");
                 const sealClient = new SealClient({
                     suiClient: client,
                     serverConfigs: [
@@ -898,45 +908,36 @@ describe("Smart Contract Integration Tests", () => {
                     verifyKeyServers: false,
                 });
 
-                for (let i = 0; i < sensorReadings.length; i++) {
-                    const reading = sensorReadings[i];
-                    const data = new TextEncoder().encode(JSON.stringify(reading.data));
+                const batchData = new TextEncoder().encode(JSON.stringify(batchPayload));
 
-                    // Create unique key ID for each reading: registry + device + timestamp
-                    const keyId = REGISTRY_ID!.slice(2) + iotDeviceAddress.slice(2) + reading.timestamp.toString(16).padStart(16, '0');
+                // Create key ID for the batch: registry + device + batch_timestamp
+                const keyId = REGISTRY_ID!.slice(2) + iotDeviceAddress.slice(2) + batchPayload.batch_timestamp.toString(16).padStart(16, '0');
 
-                    const { encryptedObject } = await sealClient.encrypt({
-                        threshold: 2,
-                        packageId: PACKAGE_ID!,
-                        id: keyId,
-                        data,
-                    });
+                const { encryptedObject } = await sealClient.encrypt({
+                    threshold: 2,
+                    packageId: PACKAGE_ID!,
+                    id: keyId,
+                    data: batchData,
+                });
 
-                    reading.encrypted = encryptedObject;
-                    console.log(`Reading ${i} encrypted: ${encryptedObject.length} bytes`);
-                }
+                console.log(`Batch encrypted: ${encryptedObject.length} bytes (contains ${batchPayload.reading_count} readings)`);
+                console.log(`Original batch data: ${batchData.length} bytes`);
 
-                // Submit all 6 readings to blockchain (each with the same Merkle root)
-                console.log("\n=== Submitting Batch to Blockchain ===");
+                // Submit entire batch to blockchain in ONE transaction
+                console.log("\n=== Submitting Batch to Blockchain (Single Transaction) ===");
 
-                for (let i = 0; i < sensorReadings.length; i++) {
-                    const reading = sensorReadings[i];
+                const submitTx = createSubmitDataTransaction(
+                    deviceHistoryId,
+                    batchPayload.batch_timestamp,
+                    encryptedObject,
+                    merkleRoot
+                );
 
-                    const submitTx = createSubmitDataTransaction(
-                        deviceHistoryId,
-                        reading.timestamp,
-                        reading.encrypted,
-                        merkleRoot
-                    );
+                const result = await signAndExecuteTransaction(client, iotDeviceKeypair, submitTx);
+                expect(result.effects?.status.status).toBe("success");
 
-                    const result = await signAndExecuteTransaction(client, iotDeviceKeypair, submitTx);
-                    expect(result.effects?.status.status).toBe("success");
-
-                    console.log(`Reading ${i} submitted: ${result.digest.slice(0, 16)}...`);
-
-                    // Small delay between transactions to avoid congestion
-                    await new Promise(resolve => setTimeout(resolve, 1000));
-                }
+                console.log(`✓ Batch submitted in single transaction: ${result.digest.slice(0, 16)}...`);
+                console.log(`✓ Contains all 6 readings encrypted together`)
 
                 console.log("\n=== Verifying Batch Submission ===");
 
@@ -961,37 +962,36 @@ describe("Smart Contract Integration Tests", () => {
                     console.log(`✓ Batch index: ${fields.batch_index}`);
                 }
 
-                // Verify all 6 encrypted readings are stored in dynamic fields
-                console.log("\n=== Verifying Stored Readings ===");
-                for (let i = 0; i < sensorReadings.length; i++) {
-                    const reading = sensorReadings[i];
+                // Verify the single batch entry is stored in dynamic field
+                console.log("\n=== Verifying Stored Batch ===");
+                const dynamicFieldObject = await client.getDynamicFieldObject({
+                    parentId: deviceHistoryId,
+                    name: { type: "u64", value: batchPayload.batch_timestamp.toString() },
+                });
 
-                    const dynamicFieldObject = await client.getDynamicFieldObject({
-                        parentId: deviceHistoryId,
-                        name: { type: "u64", value: reading.timestamp.toString() },
-                    });
+                expect(dynamicFieldObject.data).toBeDefined();
 
-                    expect(dynamicFieldObject.data).toBeDefined();
+                if (dynamicFieldObject.data?.content?.dataType === "moveObject") {
+                    const fields = dynamicFieldObject.data.content.fields as any;
+                    const storedEncryptedData = fields.value;
 
-                    if (dynamicFieldObject.data?.content?.dataType === "moveObject") {
-                        const fields = dynamicFieldObject.data.content.fields as any;
-                        const storedEncryptedData = fields.value;
+                    expect(Array.isArray(storedEncryptedData)).toBe(true);
+                    expect(storedEncryptedData.length).toBe(encryptedObject.length);
 
-                        expect(Array.isArray(storedEncryptedData)).toBe(true);
-                        expect(storedEncryptedData.length).toBe(reading.encrypted.length);
-
-                        console.log(`✓ Reading ${i} verified: ${storedEncryptedData.length} bytes stored`);
-                    }
+                    console.log(`✓ Batch verified: ${storedEncryptedData.length} bytes stored`);
+                    console.log(`✓ Contains all ${batchPayload.reading_count} readings encrypted together`);
+                    console.log(`✓ Timestamp key: ${batchPayload.batch_timestamp}`);
                 }
 
                 console.log("\n=== Batch Submission Complete ===");
                 console.log(`✓ 6 readings collected (10-second intervals)`);
-                console.log(`✓ Merkle tree built from readings`);
-                console.log(`✓ All readings encrypted with SEAL`);
-                console.log(`✓ All readings submitted to blockchain`);
+                console.log(`✓ Merkle tree built from all 6 readings`);
+                console.log(`✓ All readings combined and encrypted once with SEAL`);
+                console.log(`✓ Single transaction submitted to blockchain`);
                 console.log(`✓ Merkle root verified on-chain`);
+                console.log(`✓ Batch stored as one encrypted blob`);
                 console.log("===================================");
-            }, 120000); // 2 minutes timeout for all transactions
+            }, 60000); // 1 minute timeout
         });
     });
 
