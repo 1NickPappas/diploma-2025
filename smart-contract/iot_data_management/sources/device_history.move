@@ -1,6 +1,7 @@
 module iot_data_management::device_history;
 
 use sui::derived_object;
+use sui::dynamic_field as df;
 
 /// DeviceHistory: Shared object per device that stores Merkle roots for data verification
 ///
@@ -56,6 +57,11 @@ public fun device_address(self: &DeviceHistory): address {
     self.device_address
 }
 
+/// Get the inner ID from the UID (package-only for verification)
+public(package) fun get_id(self: &DeviceHistory): &ID {
+    self.id.as_inner()
+}
+
 /// Get the current Merkle root
 public fun merkle_root(self: &DeviceHistory): vector<u8> {
     self.merkle_root
@@ -92,6 +98,28 @@ public(package) fun update_merkle_root(
     self.merkle_root = new_merkle_root;
     self.last_update_timestamp = ctx.epoch_timestamp_ms();
     self.batch_index = self.batch_index + 1;
+}
+
+/// Store encrypted data as a dynamic field
+/// Package-only: should be called from registry module after verifying ownership
+/// Key: timestamp (u64), Value: encrypted sensor data (vector<u8>)
+public(package) fun add_encrypted_data(
+    self: &mut DeviceHistory,
+    timestamp: u64,
+    encrypted_data: vector<u8>,
+) {
+    // Store encrypted data as dynamic field with timestamp as key
+    df::add(&mut self.id, timestamp, encrypted_data);
+}
+
+/// Check if encrypted data exists for a given timestamp
+public fun has_encrypted_data(self: &DeviceHistory, timestamp: u64): bool {
+    df::exists_<u64>(&self.id, timestamp)
+}
+
+/// Borrow encrypted data for a given timestamp (read-only)
+public fun borrow_encrypted_data(self: &DeviceHistory, timestamp: u64): &vector<u8> {
+    df::borrow<u64, vector<u8>>(&self.id, timestamp)
 }
 
 // === Helper Functions ===

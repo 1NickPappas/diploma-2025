@@ -147,6 +147,42 @@ public fun check_device_access(self: &Registry, device_address: address, user: a
     device_data::is_user_allowed(device_data, user)
 }
 
+// === Data Management ===
+
+/// Submit encrypted data and update Merkle root for a device
+/// Only the device itself (with its wallet) can call this function
+/// Verifies that the DeviceHistory object was derived from this registry
+public fun submit_device_data(
+    self: &Registry,
+    device_history: &mut DeviceHistory,
+    timestamp: u64,
+    encrypted_data: vector<u8>,
+    merkle_root: vector<u8>,
+    ctx: &mut TxContext,
+) {
+    let caller = ctx.sender();
+
+    // Get the device address from the DeviceHistory
+    let device_address = device_history::device_address(device_history);
+
+    // Verify the device is registered
+    assert!(self.devices.contains(device_address), EDeviceNotRegistered);
+
+    // Verify caller is the device itself (device has a wallet)
+    assert!(caller == device_address, ENotDeviceOwner);
+
+    // Verify the DeviceHistory was derived from this Registry for this device
+    let expected_id = derived_object::derive_address<address>(self.id.to_inner(), device_address);
+    let actual_id = device_history::get_id(device_history).to_address();
+    assert!(expected_id == actual_id, EDeviceNotRegistered);
+
+    // Store encrypted data as dynamic field
+    device_history::add_encrypted_data(device_history, timestamp, encrypted_data);
+
+    // Update Merkle root
+    device_history::update_merkle_root(device_history, merkle_root, ctx);
+}
+
 //////////////////////////////////////////////////////////
 /// Access control
 /// key format: [pkg id][whitelist id][random nonce]
