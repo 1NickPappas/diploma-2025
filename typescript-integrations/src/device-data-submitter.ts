@@ -19,6 +19,7 @@ import { deriveObjectID } from "@mysten/sui/utils";
 import { bcs } from "@mysten/sui/bcs";
 import { SealClient } from "@mysten/seal";
 import { MerkleTree } from "./utils/merkle-tree";
+import { chainMerkleRoots } from "./utils/crypto";
 import * as dotenv from "dotenv";
 
 // Load environment variables
@@ -66,6 +67,37 @@ const sealClient = new SealClient({
     ],
     verifyKeyServers: false,
 });
+
+/**
+ * Fetches the current Merkle root from DeviceHistory
+ * Returns empty string (all zeros) if no root exists yet (first batch)
+ */
+async function fetchCurrentMerkleRoot(): Promise<string> {
+    try {
+        const deviceHistoryObject = await client.getObject({
+            id: deviceHistoryId,
+            options: { showContent: true },
+        });
+
+        if (!deviceHistoryObject.data?.content || deviceHistoryObject.data.content.dataType !== "moveObject") {
+            throw new Error("DeviceHistory object not found");
+        }
+
+        const fields = deviceHistoryObject.data.content.fields as any;
+        const merkleRootArray = fields.merkle_root as number[];
+
+        if (!merkleRootArray || merkleRootArray.length === 0) {
+            // No root yet (first batch) - return empty/zero hash
+            return "0".repeat(64); // 64 hex chars = 32 bytes of zeros
+        }
+
+        // Convert array of bytes to hex string
+        return Buffer.from(merkleRootArray).toString('hex');
+    } catch (error) {
+        console.error("❌ Error fetching current Merkle root:", error);
+        throw error;
+    }
+}
 
 /**
  * Fetches device metadata from the registry
@@ -163,7 +195,18 @@ async function submitBatch(sensors: string[]) {
     console.log(`\n⏰ [${new Date().toISOString()}] Starting batch submission...`);
 
     try {
-        // 1. Collect 6 readings
+        // 1. Fetch current Merkle root from blockchain
+        console.log("🔗 Fetching current Merkle root...");
+        const previousRootHex = await fetchCurrentMerkleRoot();
+        const isFirstBatch = previousRootHex === "0".repeat(64);
+
+        if (isFirstBatch) {
+            console.log(`   First batch - starting with zero root`);
+        } else {
+            console.log(`   Previous root: ${previousRootHex.slice(0, 16)}...`);
+        }
+
+        // 2. Collect 6 readings
         console.log("📊 Collecting 6 sensor readings...");
         const readings = collectBatchReadings(sensors);
 
@@ -171,8 +214,8 @@ async function submitBatch(sensors: string[]) {
         console.log(`   Reading 0: ${JSON.stringify(readings[0])}`);
         console.log(`   Reading 5: ${JSON.stringify(readings[5])}`);
 
-        // 2. Build Merkle tree
-        console.log("🌲 Building Merkle tree...");
+        // 3. Build Merkle tree from NEW batch only
+        console.log("🌲 Building Merkle tree for new batch...");
         const merkleReadings = readings.map((r, i) => ({
             deviceId: deviceAddress,
             timestamp: r.timestamp,
@@ -183,12 +226,19 @@ async function submitBatch(sensors: string[]) {
         }));
 
         const merkleTree = new MerkleTree(merkleReadings);
-        const merkleRootHex = merkleTree.getRootHash();
-        const merkleRoot = new Uint8Array(Buffer.from(merkleRootHex, 'hex'));
+        const newBatchRootHex = merkleTree.getRootHash();
 
-        console.log(`   Root: ${merkleRootHex.slice(0, 16)}...`);
+        console.log(`   New batch root: ${newBatchRootHex.slice(0, 16)}...`);
 
-        // 3. Create batch payload
+        // 4. Chain with previous root to create cumulative root
+        console.log("⛓️  Chaining Merkle roots...");
+        const cumulativeRootHex = chainMerkleRoots(previousRootHex, newBatchRootHex);
+        const cumulativeRoot = new Uint8Array(Buffer.from(cumulativeRootHex, 'hex'));
+
+        console.log(`   Cumulative root: ${cumulativeRootHex.slice(0, 16)}...`);
+        console.log(`   Formula: Hash(previous + newBatch)`);
+
+        // 5. Create batch payload
         const batchTimestamp = Date.now();
         const batchPayload = {
             batch_timestamp: batchTimestamp,
@@ -197,7 +247,7 @@ async function submitBatch(sensors: string[]) {
             device_address: deviceAddress,
         };
 
-        // 4. Encrypt with SEAL
+        // 6. Encrypt with SEAL
         console.log("🔐 Encrypting batch with SEAL...");
         const batchData = new TextEncoder().encode(JSON.stringify(batchPayload));
         const keyId = REGISTRY_ID!.slice(2) + deviceAddress.slice(2) + batchTimestamp.toString(16).padStart(16, '0');
@@ -212,8 +262,8 @@ async function submitBatch(sensors: string[]) {
         console.log(`   Original: ${batchData.length} bytes`);
         console.log(`   Encrypted: ${encryptedObject.length} bytes`);
 
-        // 5. Submit to blockchain
-        console.log("⛓️  Submitting to blockchain...");
+        // 7. Submit to blockchain with cumulative root
+        console.log("📤 Submitting to blockchain...");
         const tx = new Transaction();
         tx.moveCall({
             target: `${PACKAGE_ID}::registry::submit_device_data`,
@@ -222,7 +272,7 @@ async function submitBatch(sensors: string[]) {
                 tx.object(deviceHistoryId),
                 tx.pure.u64(batchTimestamp),
                 tx.pure.vector("u8", Array.from(encryptedObject)),
-                tx.pure.vector("u8", Array.from(merkleRoot)),
+                tx.pure.vector("u8", Array.from(cumulativeRoot)), // Cumulative root!
             ],
         });
 
@@ -245,6 +295,7 @@ async function submitBatch(sensors: string[]) {
         if (result.effects?.status.status === "success") {
             console.log(`✅ Batch submitted successfully!`);
             console.log(`   TX: ${result.digest}`);
+            console.log(`   Cumulative root commits to ALL historical batches`);
             console.log(`   Time: ${elapsed}s`);
         } else {
             console.error(`❌ Transaction failed:`, result.effects?.status);

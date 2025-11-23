@@ -60,3 +60,13 @@ export function generateDeviceBatchId(deviceId: string, timestamp: number, readi
   const data = `device_batch_${deviceId}_${timestamp}_${readingCount}_${Math.random()}`
   return sha256(data).substring(0, 16) // Use first 16 chars for shorter ID
 }
+
+/**
+ * Chains two Merkle roots together to create cumulative root
+ * Used for historical verification: newRoot = Hash(previousRoot + currentBatchRoot)
+ * This allows a single on-chain root to commit to entire data history
+ */
+export function chainMerkleRoots(previousRoot: string, newBatchRoot: string): string {
+  // Concatenate the two roots and hash them
+  return sha256(previousRoot + newBatchRoot)
+}
