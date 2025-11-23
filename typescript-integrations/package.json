@@ -22,6 +22,7 @@
     "clean": "rm -rf dist",
     "demo": "tsx src/demo.ts",
     "demo-2": "tsx src/verification-demo.ts",
+    "device-submit": "tsx src/device-data-submitter.ts",
     "check-all": "pnpm typecheck && pnpm build && pnpm test && pnpm test:coverage"
   },
   "keywords": [
