@@ -4,16 +4,16 @@
 C4Container
     title Container diagram for Sui Blockchain Network
 
-    System(iot_device, "IoT Device", "Submits Merkle proofs", $tags="v1.0")
-    System(iot_sui_platform, "IoT Sui Platform", "Queries blockchain data", $tags="v1.0")
+    System(iot_device, "IoT Device", "Submits encrypted batches", $tags="v1.0")
+    System(iot_sui_platform, "IoT Sui Platform", "Web3 dApp with direct blockchain integration", $tags="v1.0")
 
     Container_Boundary(c1, "Sui Blockchain Network") {
-        Container_Ext(sui_fullnode, "Sui Fullnode", "Blockchain Node", "Processes transactions, maintains state, communicates with external systems")
-        Container_Ext(sui_validator, "Sui Validator", "Consensus Node", "Validates transactions and participates in consensus")
+        Container_Ext(sui_fullnode, "Sui Fullnode", "Blockchain Node", "Processes transactions, maintains state, executes Move smart contracts")
+        Container_Ext(sui_validator, "Sui Validator", "Consensus Node", "Validates transactions and participates in Mysticeti consensus")
     }
 
-    Rel(iot_device, sui_fullnode, "Submit Merkle proofs", "JSON-RPC/HTTPS")
-    Rel(iot_sui_platform, sui_fullnode, "Submit TX, receive results, read blockchain", "JSON-RPC/HTTPS")
+    Rel(iot_device, sui_fullnode, "Submit encrypted batches with cumulative Merkle roots", "JSON-RPC/HTTPS")
+    Rel(iot_sui_platform, sui_fullnode, "Read device data, submit transactions via SDK", "JSON-RPC/HTTPS")
 
     Rel(sui_fullnode, sui_validator, "Broadcast transactions", "Consensus Protocol")
 

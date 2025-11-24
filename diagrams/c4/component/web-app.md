@@ -3,49 +3,56 @@
 ```mermaid
 C4Component
     title Component diagram for IoT Sui Platform - Web Application
-    Person(iot_provider, "IoT Provider", "Device owner and data permissions manager")
-    Person(data_consumer, "Data Consumer", "Pays for IoT device data access")
-    Container(api_app, "API Application", "Server Technology TBD", "Provides IoT data functionality via API")
-    Container_Ext(sui_fullnode, "Sui Fullnode", "Blockchain Node", "Processes transactions, maintains state, communicates with external systems")
-    System_Ext(seal_key_servers, "SEAL Key Servers", "Distributed key management servers")
+
+    Person(iot_provider, "IoT Provider", "Device owner managing access")
+    Person(data_consumer, "Data Consumer", "Data access requester")
+    Container_Ext(sui_fullnode, "Sui Fullnode", "Blockchain Node", "Executes Move smart contracts and stores encrypted batches")
+    System_Ext(seal_key_servers, "SEAL Key Servers", "2-of-3 threshold key management")
+
     Container_Boundary(web, "Web Application") {
-        Boundary(react_components, "React Components") {
-            Component(auth_component, "Authentication Component", "React Component", "Handles wallet connection UI and user authentication")
-            Component(data_viz, "Data Visualization Controller", "React Component", "Displays real-time and historical IoT data")
-            Component(blockchain_verify, "Blockchain Verification Controller", "React Component", "Verifies data integrity using Merkle proofs")
+        Boundary(react_components, "React Components (Next.js Pages)") {
+            Component(device_mgmt, "Device Management", "React Component", "Register devices, view device list with metadata")
+            Component(access_mgmt, "Access Management", "React Component", "Grant/revoke whitelist access for data consumers")
+            Component(batch_display, "Batch Data Display", "React Component", "Decrypt batches, display time-series charts per sensor")
+            Component(merkle_verify, "Merkle Verification", "React Component", "Verify cumulative root with green checkmark UI")
         }
-        Boundary(sdk_boundary, "SDK Services") {
-            Component(web3_wallet, "Web3 Wallet Service", "Sui dApp Kit SDK", "Manages wallet connection and authentication via Sui wallets")
-            Component(blockchain_service, "Blockchain Service", "@mysten/sui SDK", "Reads onchain data and submits transactions to fullnode")
-            Component(seal_service, "SEAL Service", "@mysten/seal SDK", "Manages encryption/decryption and access control for IoT data")
-        }
-        Component(api_service, "API Service", "Axios", "Handles all communication with backend API")
 
-        Rel(auth_component, web3_wallet, "Connect/disconnect wallet", "React hooks")
-        Rel(web3_wallet, sui_fullnode, "Connect wallet, read onchain data", "Sui dApp Kit")
-        Rel(api_service, api_app, "API calls", "JSON/HTTPS")
-        Rel(blockchain_service, sui_fullnode, "Read data, submit TX", "@mysten/sui SDK")
-        Rel(data_viz, api_service, "Fetch IoT data", "React hooks")
-        Rel(blockchain_verify, blockchain_service, "Verify Merkle proofs", "React hooks")
-        Rel(seal_service, seal_key_servers, "Request decryption keys", "HTTPS")
-        Rel(data_viz, seal_service, "Decrypt IoT data", "React hooks")
-        Rel(blockchain_verify, seal_service, "Access control validation", "React hooks")
+        Boundary(sdk_integration, "SDK Integration Layer") {
+            Component(sui_sdk, "Sui Client", "@mysten/sui", "Read on-chain objects, build and submit transactions")
+            Component(dapp_kit, "dApp Kit", "@mysten/dapp-kit", "Wallet connection, sign transactions, sign personal messages")
+            Component(seal_sdk, "SEAL Client", "@mysten/seal", "SessionKey management, threshold decryption requests")
+        }
+
+        Boundary(utilities, "Local Utilities") {
+            Component(merkle_util, "Merkle Tree Utility", "TypeScript", "Build Merkle trees, compute roots, chain cumulative roots")
+            Component(crypto_util, "Crypto Utility", "TypeScript", "SHA-256 hashing with 0x00/0x01 prefixes")
+        }
+
+        Rel(device_mgmt, dapp_kit, "Sign add_device transaction", "React hooks")
+        Rel(device_mgmt, sui_sdk, "Fetch device list", "React hooks")
+
+        Rel(access_mgmt, dapp_kit, "Sign grant/revoke transaction", "React hooks")
+        Rel(access_mgmt, sui_sdk, "Fetch whitelist", "React hooks")
+
+        Rel(batch_display, seal_sdk, "Decrypt batches with SessionKey", "React hooks")
+        Rel(batch_display, sui_sdk, "Fetch encrypted batches", "React hooks")
+
+        Rel(merkle_verify, merkle_util, "Compute cumulative root", "Direct call")
+        Rel(merkle_verify, sui_sdk, "Fetch on-chain root", "React hooks")
+        Rel(merkle_util, crypto_util, "SHA-256 with prefixes", "Direct call")
+
+        Rel(dapp_kit, sui_fullnode, "Sign and execute transactions", "Sui Wallet + JSON-RPC")
+        Rel(sui_sdk, sui_fullnode, "Read objects, submit transactions", "JSON-RPC/HTTPS")
+        Rel(seal_sdk, seal_key_servers, "Request decryption with seal_approve", "HTTPS")
     }
-    Rel_Back(iot_provider, auth_component, "Connect wallet", "Web UI")
-    Rel_Back(data_consumer, auth_component, "Connect wallet", "Web UI")
-    Rel_Back(iot_provider, data_viz, "View device data", "Web UI")
-    Rel_Back(data_consumer, data_viz, "View IoT data", "Web UI")
-    Rel_Back(iot_provider, blockchain_verify, "Verify data integrity", "Web UI")
-    Rel_Back(data_consumer, blockchain_verify, "Verify data integrity", "Web UI")
 
-    UpdateRelStyle(web3_wallet, sui_fullnode, $offsetY="-40")
-    UpdateRelStyle(api_service, api_app, $offsetX="140", $offsetY="10")
-    UpdateRelStyle(blockchain_service, sui_fullnode, $offsetX="-140", $offsetY="-40")
-    UpdateRelStyle(iot_provider, auth_component, $offsetY="60", $offsetX="90")
-    UpdateRelStyle(data_consumer, auth_component, $offsetY="-40")
-    UpdateRelStyle(iot_provider, data_viz, $offsetY="40", $offsetX="140")
-    UpdateRelStyle(data_consumer, data_viz, $offsetY="-20", $offsetX="60")
-    UpdateRelStyle(iot_provider, blockchain_verify, $offsetY="20", $offsetX="180")
-    UpdateRelStyle(data_consumer, blockchain_verify, $offsetY="-60", $offsetX="120")
+    Rel_Back(iot_provider, device_mgmt, "Register device", "Web UI")
+    Rel_Back(iot_provider, access_mgmt, "Manage whitelist", "Web UI")
+    Rel_Back(data_consumer, batch_display, "View sensor charts", "Web UI")
+    Rel_Back(data_consumer, merkle_verify, "Verify integrity", "Web UI")
+
+    UpdateRelStyle(sui_sdk, sui_fullnode, $offsetX="-100", $offsetY="-30")
+    UpdateRelStyle(dapp_kit, sui_fullnode, $offsetX="80", $offsetY="-40")
+    UpdateRelStyle(seal_sdk, seal_key_servers, $offsetX="60", $offsetY="-20")
 ```
 
