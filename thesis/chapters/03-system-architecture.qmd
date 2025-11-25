@@ -28,28 +28,28 @@ The following sections detail the architecture using C4 diagrams at increasing l
 ```{mermaid}
 %%| label: fig-arch-context
 %%| fig-cap: "System Context Diagram showing actors and external systems in the IoT data marketplace"
-%%| fig-width: 7
+%%| fig-width: 6.5
 
 C4Context
     title System Context diagram for IoT Data Marketplace
 
-    Person(iot_provider, "IoT Provider", "Owns and manages IoT devices, grants data access permissions")
-    Person(data_consumer, "Data Consumer", "Pays for access to IoT device data (real-time and historical)")
+    Person(iot_provider, "IoT Provider", "Owns devices, grants access")
+    Person(data_consumer, "Data Consumer", "Accesses IoT data")
 
-    System(iot_sui_platform, "IoT Sui Platform", "Frontend Web3 dApp with direct blockchain integration via @mysten/sui SDK for privacy-preserving IoT data marketplace")
-    System(iot_devices, "IoT Device", "Multi-sensor device collecting data every 10s and submitting encrypted batches every 60s")
+    System(iot_sui_platform, "IoT Sui Platform", "Web3 dApp with blockchain integration")
+    System(iot_devices, "IoT Device", "Multi-sensor data collection")
 
-    System_Ext(sui_blockchain, "Sui Blockchain Network", "Stores encrypted batches, Merkle roots, and access control policies via Move smart contracts")
-    System_Ext(seal_key_servers, "SEAL Key Servers", "Distributed 2-of-3 threshold key management for decryption")
+    System_Ext(sui_blockchain, "Sui Blockchain", "On-chain storage, Move contracts")
+    System_Ext(seal_key_servers, "SEAL Servers", "2-of-3 threshold decryption")
 
-    Rel(iot_provider, iot_sui_platform, "Registers devices, grants/revokes access", "Web UI with Sui Wallet")
-    Rel(data_consumer, iot_sui_platform, "Views devices, decrypts data, verifies integrity", "Web UI with Sui Wallet")
-    Rel(iot_devices, sui_blockchain, "Submits SEAL-encrypted batches with cumulative Merkle roots", "JSON-RPC/HTTPS")
-    Rel(iot_sui_platform, sui_blockchain, "Reads device data, submits transactions via @mysten/sui SDK", "JSON-RPC/HTTPS")
-    Rel(iot_sui_platform, seal_key_servers, "Requests decryption with SessionKey", "@mysten/seal SDK")
-    Rel(seal_key_servers, sui_blockchain, "Validates access via seal_approve policy", "JSON-RPC")
+    Rel(iot_provider, iot_sui_platform, "Registers, grants access", "Web UI")
+    Rel(data_consumer, iot_sui_platform, "Views, decrypts data", "Web UI")
+    Rel(iot_devices, sui_blockchain, "Submits encrypted batches", "JSON-RPC")
+    Rel(iot_sui_platform, sui_blockchain, "Queries, transactions", "SDK")
+    Rel(iot_sui_platform, seal_key_servers, "Decryption requests", "SDK")
+    Rel(seal_key_servers, sui_blockchain, "Validates access", "JSON-RPC")
 
-    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
 ### Actors and External Systems
@@ -112,7 +112,7 @@ The container level reveals the internal structure of the three main systems: th
 ```{mermaid}
 %%| label: fig-arch-platform
 %%| fig-cap: "Container diagram for IoT Sui Platform showing serverless Web3 architecture"
-%%| fig-width: 7
+%%| fig-width: 6.5
 
 C4Container
     title Container diagram for IoT Sui Platform
@@ -121,16 +121,18 @@ C4Container
     Person(consumer, "Data Consumer", "Data buyer")
 
     Container_Boundary(c1, "IoT Sui Platform") {
-        Container(web_app, "Web Application", "Next.js, React, Vercel", "Serverless Web3 dApp with direct blockchain integration via @mysten/sui SDK, @mysten/seal SDK, and Sui dApp Kit")
+        Container(web_app, "Web Application", "Next.js, React, Vercel", "Serverless Web3 dApp with SDK integration")
     }
 
-    System_Ext(sui_blockchain, "Sui Blockchain Network", "On-chain storage and smart contracts")
+    System_Ext(sui_blockchain, "Sui Blockchain Network", "On-chain storage")
     System_Ext(seal_servers, "SEAL Key Servers", "Threshold decryption")
 
     Rel(provider, web_app, "Uses", "HTTPS")
     Rel(consumer, web_app, "Uses", "HTTPS")
-    Rel(web_app, sui_blockchain, "Reads/writes via SDK", "JSON-RPC/HTTPS")
-    Rel(web_app, seal_servers, "Requests decryption", "HTTPS")
+    Rel(web_app, sui_blockchain, "SDK calls", "JSON-RPC")
+    Rel(web_app, seal_servers, "Decrypts", "HTTPS")
+
+    UpdateLayoutConfig($c4ShapeInRow="3")
 ```
 
 **Key Architectural Decision**: The platform contains only a **Web Application** container. There is no API Application or Database container, distinguishing this from traditional three-tier architectures. This serverless Web3 approach offers several advantages:
@@ -157,22 +159,24 @@ All business logic executes either client-side (JavaScript in browser) or on-cha
 ```{mermaid}
 %%| label: fig-arch-device
 %%| fig-cap: "Container diagram for IoT Device showing multi-sensor architecture"
-%%| fig-width: 7
+%%| fig-width: 6
 
 C4Container
     title Container diagram for IoT Device
 
     Container_Boundary(device, "IoT Device") {
-        Container(sensors, "Multi-Sensor Hardware", "Embedded sensors", "Collects temperature, heart rate, SpO2, CO2 readings every 10 seconds")
-        Container(buffer, "Reading Buffer", "In-memory storage", "Accumulates 6 readings over 60 seconds")
-        Container(processor, "Device Processor", "Python/Firmware", "Builds Merkle trees, encrypts with SEAL, computes cumulative roots, submits to blockchain")
+        Container(sensors, "Multi-Sensor Hardware", "Embedded sensors", "Temp, HR, SpO2, CO2 every 10s")
+        Container(buffer, "Reading Buffer", "In-memory", "6 readings over 60s")
+        Container(processor, "Device Processor", "Python/Firmware", "Merkle trees, SEAL encryption, blockchain submission")
     }
 
-    System_Ext(sui_blockchain, "Sui Blockchain", "Receives encrypted batches")
+    System_Ext(sui_blockchain, "Sui Blockchain", "Receives batches")
 
-    Rel(sensors, buffer, "Writes readings", "Internal")
-    Rel(buffer, processor, "Provides batch data", "Internal")
-    Rel(processor, sui_blockchain, "Submits transactions", "JSON-RPC/HTTPS")
+    Rel(sensors, buffer, "Writes", "Internal")
+    Rel(buffer, processor, "Provides batch", "Internal")
+    Rel(processor, sui_blockchain, "Submits", "JSON-RPC")
+
+    UpdateLayoutConfig($c4ShapeInRow="3")
 ```
 
 **Multi-Sensor Hardware**: The device includes multiple sensors operating continuously:
@@ -202,26 +206,28 @@ The processor manages a Sui wallet (private key stored securely on the device) f
 ```{mermaid}
 %%| label: fig-arch-blockchain
 %%| fig-cap: "Container diagram for Sui Blockchain Network"
-%%| fig-width: 7
+%%| fig-width: 6
 
 C4Container
     title Container diagram for Sui Blockchain Network
 
     Container_Boundary(sui_net, "Sui Blockchain Network") {
-        ContainerDb(fullnode, "Full Nodes", "Sui Node Software", "JSON-RPC API endpoints for queries and transaction submission")
-        ContainerDb(validators, "Validator Network", "Sui Validator Software", "Mysticeti consensus, executes Move smart contracts, maintains on-chain state")
-        ContainerDb(storage, "On-Chain State", "RocksDB", "DeviceHistory objects, encrypted batches, Merkle roots, whitelists")
+        ContainerDb(fullnode, "Full Nodes", "Sui Node", "JSON-RPC API")
+        ContainerDb(validators, "Validator Network", "Sui Validator", "Mysticeti consensus, Move execution")
+        ContainerDb(storage, "On-Chain State", "RocksDB", "DeviceHistory, batches, roots")
     }
 
     System_Ext(web_app, "Web Application", "Frontend")
     System_Ext(device, "IoT Device", "Data source")
     System_Ext(seal, "SEAL Servers", "Key servers")
 
-    Rel(web_app, fullnode, "Queries & transactions", "JSON-RPC")
+    Rel(web_app, fullnode, "Queries & txs", "JSON-RPC")
     Rel(device, fullnode, "Submits batches", "JSON-RPC")
-    Rel(seal, fullnode, "Validates access", "JSON-RPC")
-    Rel(fullnode, validators, "Forwards transactions", "Internal")
-    Rel(validators, storage, "Reads/writes state", "Internal")
+    Rel(seal, fullnode, "Validates", "JSON-RPC")
+    Rel(fullnode, validators, "Forwards", "Internal")
+    Rel(validators, storage, "Read/write", "Internal")
+
+    UpdateLayoutConfig($c4ShapeInRow="3")
 ```
 
 **Full Nodes**: Provide JSON-RPC API endpoints for external clients. Full nodes:
@@ -264,43 +270,63 @@ The component level provides the finest-grained view of the system architecture,
 
 ### Web Application Components
 
-@fig-arch-webapp shows the component structure of the Next.js web application, organized into React components and SDK integration layers.
+@fig-arch-webapp-ui and @fig-arch-webapp-sdk show the component structure of the Next.js web application, organized into React UI components and SDK integration layers.
 
 ```{mermaid}
-%%| label: fig-arch-webapp
-%%| fig-cap: "Component diagram for Web Application showing React components and SDK services"
-%%| fig-width: 7.5
+%%| label: fig-arch-webapp-ui
+%%| fig-cap: "Web Application UI components showing React presentation layer"
+%%| fig-width: 6
 
 C4Component
-    title Component diagram for Web Application
+    title React UI Components Layer
 
-    Container_Boundary(web, "Web Application (Next.js)") {
-        Component(device_mgmt, "Device Management", "React Component", "Register devices, view device list with metadata")
-        Component(access_mgmt, "Access Management", "React Component", "Grant/revoke whitelist access for data consumers")
-        Component(batch_display, "Batch Data Display", "React Component", "Decrypt batches, display time-series charts per sensor")
-        Component(merkle_verify, "Merkle Verification", "React Component", "Verify cumulative root with green checkmark UI")
+    Container_Boundary(ui, "React UI Components") {
+        Component(device_mgmt, "Device Management", "React", "Register devices, view list")
+        Component(access_mgmt, "Access Management", "React", "Grant/revoke whitelist")
+        Component(batch_display, "Batch Display", "React", "Decrypt batches, charts")
+        Component(merkle_verify, "Merkle Verification", "React", "Verify roots")
+    }
 
-        Component(sui_client, "Blockchain Service", "@mysten/sui SDK", "Query device state, submit transactions, listen for events")
-        Component(dapp_kit, "Wallet Service", "@mysten/dapp-kit", "Connect Sui wallets, sign transactions")
-        Component(seal_client, "SEAL Service", "@mysten/seal SDK", "Request SessionKey, coordinate threshold decryption")
+    Container_Boundary(services, "SDK Service Layer") {
+        Component(sui_client, "Blockchain Service", "@mysten/sui", "Query state, transactions")
+        Component(seal_client, "SEAL Service", "@mysten/seal", "Threshold decryption")
+        Component(merkle_util, "Merkle Utility", "TypeScript", "Build trees, proofs")
+    }
 
-        Component(merkle_util, "Merkle Tree Utility", "TypeScript", "Build trees, generate proofs, verify roots")
-        Component(crypto_util, "Crypto Utility", "TypeScript", "SHA-256 hashing with second preimage resistance")
+    Rel(device_mgmt, sui_client, "Uses")
+    Rel(access_mgmt, sui_client, "Uses")
+    Rel(batch_display, sui_client, "Uses")
+    Rel(batch_display, seal_client, "Uses")
+    Rel(merkle_verify, merkle_util, "Uses")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
+```
+
+```{mermaid}
+%%| label: fig-arch-webapp-sdk
+%%| fig-cap: "Web Application SDK services showing external system integration"
+%%| fig-width: 5.5
+
+C4Component
+    title SDK Integration & External Systems
+
+    Container_Boundary(services, "SDK Services") {
+        Component(sui_client, "Blockchain Service", "@mysten/sui", "State queries, transactions")
+        Component(dapp_kit, "Wallet Service", "@mysten/dapp-kit", "Connect wallets, sign")
+        Component(seal_client, "SEAL Service", "@mysten/seal", "SessionKey, decryption")
+        Component(merkle_util, "Merkle Utility", "TypeScript", "Trees, proofs")
+        Component(crypto_util, "Crypto Utility", "TypeScript", "SHA-256")
     }
 
     System_Ext(sui_blockchain, "Sui Blockchain", "On-chain data")
-    System_Ext(seal_servers, "SEAL Key Servers", "Decryption")
+    System_Ext(seal_servers, "SEAL Servers", "Decryption")
 
-    Rel(device_mgmt, sui_client, "Uses", "")
-    Rel(access_mgmt, sui_client, "Uses", "")
-    Rel(batch_display, sui_client, "Uses", "")
-    Rel(batch_display, seal_client, "Uses", "")
-    Rel(merkle_verify, merkle_util, "Uses", "")
-    Rel(merkle_util, crypto_util, "Uses", "")
+    Rel(sui_client, dapp_kit, "Uses")
+    Rel(sui_client, sui_blockchain, "Queries", "JSON-RPC")
+    Rel(seal_client, seal_servers, "Requests", "HTTPS")
+    Rel(merkle_util, crypto_util, "Uses")
 
-    Rel(sui_client, dapp_kit, "Uses", "")
-    Rel(sui_client, sui_blockchain, "Queries/transactions", "JSON-RPC")
-    Rel(seal_client, seal_servers, "Requests decryption", "HTTPS")
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
 **React Components**: The user interface consists of four primary React components corresponding to core user workflows:
@@ -351,30 +377,32 @@ These utilities execute entirely client-side in the browser, enabling verificati
 ```{mermaid}
 %%| label: fig-arch-contracts
 %%| fig-cap: "Component diagram for Move Smart Contracts showing modules and on-chain objects"
-%%| fig-width: 7.5
+%%| fig-width: 6
 
 C4Component
     title Component diagram for Move Smart Contracts (Sui Blockchain)
 
     Container_Boundary(contracts, "Move Smart Contracts") {
-        Component(registry, "Registry Module", "Move", "register_device(), get_device_history()")
-        Component(device_data, "Device Data Module", "Move", "submit_device_data(), get_batch()")
-        Component(access, "Access Control Module", "Move", "grant_device_access(), revoke_device_access()")
-        Component(seal_policy, "SEAL Policy Module", "Move", "seal_approve() - validates whitelist")
-        Component(private_data, "Private Data Module", "Move", "Manages encrypted batch storage")
+        Component(registry, "Registry Module", "Move", "register, get history")
+        Component(device_data, "Device Data Module", "Move", "submit data, get batch")
+        Component(access, "Access Control Module", "Move", "grant/revoke access")
+        Component(seal_policy, "SEAL Policy Module", "Move", "whitelist validation")
+        Component(private_data, "Private Data Module", "Move", "encrypted batch storage")
     }
 
     Container_Boundary(objects, "On-Chain Objects") {
-        ComponentDb(device_hist, "DeviceHistory", "Per-device object", "merkle_root, batch_index, last_update, owner")
-        ComponentDb(whitelist, "Whitelist", "Dynamic Field", "VecSet<address> of allowed users")
-        ComponentDb(batches, "EncryptedBatch", "Dynamic Fields", "Keyed by timestamp, contains encrypted data")
+        ComponentDb(device_hist, "DeviceHistory", "Per-device", "root, index, timestamp")
+        ComponentDb(whitelist, "Whitelist", "Dynamic Field", "VecSet<address>")
+        ComponentDb(batches, "EncryptedBatch", "Dynamic Fields", "timestamp → data")
     }
 
     Rel(registry, device_hist, "Creates/reads", "")
     Rel(device_data, device_hist, "Updates", "")
-    Rel(device_data, batches, "Stores encrypted data", "")
-    Rel(access, whitelist, "Modifies VecSet", "")
-    Rel(seal_policy, whitelist, "Reads for validation", "")
+    Rel(device_data, batches, "Stores", "")
+    Rel(access, whitelist, "Modifies", "")
+    Rel(seal_policy, whitelist, "Validates", "")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
 ```
 
 **Move Modules**: The smart contract layer consists of five Move modules implementing the system's business logic:
