@@ -12,6 +12,7 @@ book:
     - index.qmd
     - chapters/01-introduction.qmd
     - chapters/02-related-work.qmd
+    - chapters/03-system-architecture.qmd
     - chapters/06-conclusion.qmd
     - references.qmd
 

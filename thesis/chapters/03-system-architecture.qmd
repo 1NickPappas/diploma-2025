@@ -1,0 +1,558 @@
+# System Architecture {#sec-architecture}
+
+This chapter presents the system architecture of the privacy-preserving IoT data marketplace using the C4 model (Context, Containers, Components, Code). The architecture emphasizes decentralization, eliminating traditional backend infrastructure in favor of direct blockchain integration. We describe the system from multiple levels of abstraction, starting with the high-level system context and progressively detailing the internal structure of key components.
+
+## Overview
+
+The proposed IoT data marketplace architecture comprises four primary actors and systems:
+
+1. **IoT Providers**: Device owners who register IoT devices, grant access permissions to data consumers, and manage device lifecycle
+2. **Data Consumers**: Users who request access to IoT data, decrypt authorized batches, and verify data integrity
+3. **IoT Devices**: Multi-sensor devices that collect health monitoring data, encrypt batches locally using SEAL, compute cumulative Merkle roots, and submit data directly to the blockchain
+4. **Supporting Infrastructure**: Sui blockchain network for immutable storage and consensus, SEAL key servers for threshold decryption
+
+The architecture eliminates centralized intermediaries through three design principles:
+
+**Serverless Web3**: No backend API servers or databases. The Next.js frontend interacts directly with Sui blockchain via TypeScript SDK for all data queries and transaction submissions.
+
+**On-Chain State**: All persistent state—device metadata, access control whitelists, encrypted data batches, and Merkle roots—resides on-chain as Move objects with dynamic fields.
+
+**Threshold Key Management**: SEAL's 2-of-3 threshold encryption distributes trust across independent key servers, eliminating single points of failure in key management.
+
+The following sections detail the architecture using C4 diagrams at increasing levels of granularity.
+
+## System Context
+
+@fig-arch-context shows the system context diagram, illustrating the high-level interactions between actors and external systems.
+
+```{mermaid}
+%%| label: fig-arch-context
+%%| fig-cap: "System Context Diagram showing actors and external systems in the IoT data marketplace"
+%%| fig-width: 7
+
+C4Context
+    title System Context diagram for IoT Data Marketplace
+
+    Person(iot_provider, "IoT Provider", "Owns and manages IoT devices, grants data access permissions")
+    Person(data_consumer, "Data Consumer", "Pays for access to IoT device data (real-time and historical)")
+
+    System(iot_sui_platform, "IoT Sui Platform", "Frontend Web3 dApp with direct blockchain integration via @mysten/sui SDK for privacy-preserving IoT data marketplace")
+    System(iot_devices, "IoT Device", "Multi-sensor device collecting data every 10s and submitting encrypted batches every 60s")
+
+    System_Ext(sui_blockchain, "Sui Blockchain Network", "Stores encrypted batches, Merkle roots, and access control policies via Move smart contracts")
+    System_Ext(seal_key_servers, "SEAL Key Servers", "Distributed 2-of-3 threshold key management for decryption")
+
+    Rel(iot_provider, iot_sui_platform, "Registers devices, grants/revokes access", "Web UI with Sui Wallet")
+    Rel(data_consumer, iot_sui_platform, "Views devices, decrypts data, verifies integrity", "Web UI with Sui Wallet")
+    Rel(iot_devices, sui_blockchain, "Submits SEAL-encrypted batches with cumulative Merkle roots", "JSON-RPC/HTTPS")
+    Rel(iot_sui_platform, sui_blockchain, "Reads device data, submits transactions via @mysten/sui SDK", "JSON-RPC/HTTPS")
+    Rel(iot_sui_platform, seal_key_servers, "Requests decryption with SessionKey", "@mysten/seal SDK")
+    Rel(seal_key_servers, sui_blockchain, "Validates access via seal_approve policy", "JSON-RPC")
+
+    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
+```
+
+### Actors and External Systems
+
+**IoT Provider**: Device owners interact with the platform through a web interface connected to their Sui wallet. Primary operations include:
+
+- **Device registration**: Creating on-chain DeviceHistory objects with metadata (name, location, sensor types)
+- **Access management**: Granting or revoking whitelist permissions for data consumers
+- **Device monitoring**: Viewing batch submission history and Merkle root chains
+
+**Data Consumer**: Users seeking access to IoT data interact through the same web interface. Operations include:
+
+- **Device discovery**: Browsing available devices in the on-chain registry
+- **Access requests**: Initiating access requests (in future work, purchasing access NFTs)
+- **Data decryption**: Requesting SEAL threshold decryption for authorized batches
+- **Integrity verification**: Computing and verifying cumulative Merkle root chains
+
+**IoT Device**: Multi-sensor devices operate autonomously, collecting data at 10-second intervals and submitting encrypted batches every 60 seconds. Each device:
+
+- Runs firmware that collects sensor readings (temperature, heart rate, oxygen saturation, CO$_2$ levels)
+- Encrypts batches locally using SEAL IBE with public parameters
+- Computes cumulative Merkle roots by chaining with previous roots
+- Submits transactions directly to Sui blockchain containing encrypted data and roots
+
+**Sui Blockchain Network**: Serves as the immutable storage and consensus layer. The blockchain:
+
+- Stores Move smart contracts enforcing access control policies (`seal_approve` function)
+- Maintains DeviceHistory objects as on-chain state with dynamic fields for whitelists and batches
+- Provides transparent, verifiable access control through smart contract execution
+- Enables parallel transaction processing for multiple device submissions
+
+**SEAL Key Servers**: Three independent servers implement 2-of-3 threshold IBE. Before releasing decryption shares, servers:
+
+- Execute on-chain `seal_approve` function to verify requester is whitelisted
+- Provide partial decryptions that must be combined (any 2 of 3 servers suffice)
+- Operate independently, providing fault tolerance (system works with 1 server offline)
+
+### Key Interactions
+
+The system context reveals several critical interaction patterns:
+
+1. **Device-to-Blockchain Direct Submission**: IoT devices submit transactions directly to Sui without intermediary APIs, eliminating a centralization point. This requires devices to manage Sui wallets and sign transactions.
+
+2. **Frontend-to-Blockchain Queries**: The web application queries blockchain state directly using Sui TypeScript SDK, retrieving device metadata, batch data, and Merkle roots without backend database queries.
+
+3. **Blockchain-Gated Decryption**: SEAL key servers query the blockchain before releasing decryption shares, creating a cryptographic access control model where smart contracts and key servers cooperate for authorization.
+
+4. **Wallet-Based Identity**: Both providers and consumers use Sui wallet addresses as identities for device ownership and whitelist management, leveraging blockchain-native identity.
+
+The next section details the internal structure of these systems at the container level.
+
+## Container Architecture
+
+The container level reveals the internal structure of the three main systems: the IoT Sui Platform, IoT devices, and the Sui Blockchain Network. This level identifies the major technology choices and how containers communicate.
+
+### IoT Sui Platform Containers
+
+@fig-arch-platform shows the container architecture of the IoT Sui Platform—notably simplified compared to traditional blockchain applications.
+
+```{mermaid}
+%%| label: fig-arch-platform
+%%| fig-cap: "Container diagram for IoT Sui Platform showing serverless Web3 architecture"
+%%| fig-width: 7
+
+C4Container
+    title Container diagram for IoT Sui Platform
+
+    Person(provider, "IoT Provider", "Device owner")
+    Person(consumer, "Data Consumer", "Data buyer")
+
+    Container_Boundary(c1, "IoT Sui Platform") {
+        Container(web_app, "Web Application", "Next.js, React, Vercel", "Serverless Web3 dApp with direct blockchain integration via @mysten/sui SDK, @mysten/seal SDK, and Sui dApp Kit")
+    }
+
+    System_Ext(sui_blockchain, "Sui Blockchain Network", "On-chain storage and smart contracts")
+    System_Ext(seal_servers, "SEAL Key Servers", "Threshold decryption")
+
+    Rel(provider, web_app, "Uses", "HTTPS")
+    Rel(consumer, web_app, "Uses", "HTTPS")
+    Rel(web_app, sui_blockchain, "Reads/writes via SDK", "JSON-RPC/HTTPS")
+    Rel(web_app, seal_servers, "Requests decryption", "HTTPS")
+```
+
+**Key Architectural Decision**: The platform contains only a **Web Application** container. There is no API Application or Database container, distinguishing this from traditional three-tier architectures. This serverless Web3 approach offers several advantages:
+
+- **Reduced operational complexity**: No backend servers to deploy, scale, or maintain
+- **Minimized attack surface**: Fewer components that could be compromised
+- **Lower infrastructure costs**: Only static hosting (Vercel) and blockchain transaction fees
+- **Enhanced decentralization**: No central backend creating a single point of failure
+
+**Web Application Technology Stack**:
+
+- **Next.js/React**: Frontend framework providing routing, state management, and UI components
+- **Sui TypeScript SDK** (`@mysten/sui`): Direct blockchain interaction for queries and transactions
+- **Sui dApp Kit** (`@mysten/dapp-kit`): Wallet connection, transaction signing
+- **SEAL SDK** (`@mysten/seal`): Threshold encryption and decryption client library
+- **Vercel**: Serverless deployment platform (future work: migrate to Walrus Sites for full decentralization)
+
+All business logic executes either client-side (JavaScript in browser) or on-chain (Move smart contracts). Data persistence uses blockchain storage exclusively.
+
+### IoT Device Containers
+
+@fig-arch-device shows the internal structure of an IoT device, revealing the sensor hardware and data processor components.
+
+```{mermaid}
+%%| label: fig-arch-device
+%%| fig-cap: "Container diagram for IoT Device showing multi-sensor architecture"
+%%| fig-width: 7
+
+C4Container
+    title Container diagram for IoT Device
+
+    Container_Boundary(device, "IoT Device") {
+        Container(sensors, "Multi-Sensor Hardware", "Embedded sensors", "Collects temperature, heart rate, SpO2, CO2 readings every 10 seconds")
+        Container(buffer, "Reading Buffer", "In-memory storage", "Accumulates 6 readings over 60 seconds")
+        Container(processor, "Device Processor", "Python/Firmware", "Builds Merkle trees, encrypts with SEAL, computes cumulative roots, submits to blockchain")
+    }
+
+    System_Ext(sui_blockchain, "Sui Blockchain", "Receives encrypted batches")
+
+    Rel(sensors, buffer, "Writes readings", "Internal")
+    Rel(buffer, processor, "Provides batch data", "Internal")
+    Rel(processor, sui_blockchain, "Submits transactions", "JSON-RPC/HTTPS")
+```
+
+**Multi-Sensor Hardware**: The device includes multiple sensors operating continuously:
+
+- **Temperature sensor**: Measures body or ambient temperature
+- **Heart rate monitor**: Tracks pulse (for healthcare applications)
+- **SpO$_2$ sensor**: Measures blood oxygen saturation
+- **CO$_2$ sensor**: Monitors carbon dioxide levels
+
+Sensors collect readings every 10 seconds, creating a continuous data stream. Each reading includes a timestamp and sensor-specific measurements.
+
+**Reading Buffer**: An in-memory buffer accumulates 6 readings (60 seconds of data) before processing. The buffer operates as a circular queue, maintaining the most recent 6 snapshots. When full, the buffer triggers the batch processing pipeline.
+
+**Device Processor**: The core firmware component responsible for:
+
+1. **Merkle tree construction**: Hashing the 6 readings and building a binary Merkle tree
+2. **Cumulative root computation**: Chaining the current batch root with the previous cumulative root: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$
+3. **SEAL encryption**: Encrypting the batch using identity-based encryption with public parameters
+4. **Blockchain submission**: Creating and signing Sui transactions, submitting to the blockchain network
+
+The processor manages a Sui wallet (private key stored securely on the device) for transaction signing.
+
+### Sui Blockchain Network Containers
+
+@fig-arch-blockchain shows the Sui blockchain's internal structure, highlighting the separation between full nodes (query interfaces) and validators (consensus participants).
+
+```{mermaid}
+%%| label: fig-arch-blockchain
+%%| fig-cap: "Container diagram for Sui Blockchain Network"
+%%| fig-width: 7
+
+C4Container
+    title Container diagram for Sui Blockchain Network
+
+    Container_Boundary(sui_net, "Sui Blockchain Network") {
+        ContainerDb(fullnode, "Full Nodes", "Sui Node Software", "JSON-RPC API endpoints for queries and transaction submission")
+        ContainerDb(validators, "Validator Network", "Sui Validator Software", "Mysticeti consensus, executes Move smart contracts, maintains on-chain state")
+        ContainerDb(storage, "On-Chain State", "RocksDB", "DeviceHistory objects, encrypted batches, Merkle roots, whitelists")
+    }
+
+    System_Ext(web_app, "Web Application", "Frontend")
+    System_Ext(device, "IoT Device", "Data source")
+    System_Ext(seal, "SEAL Servers", "Key servers")
+
+    Rel(web_app, fullnode, "Queries & transactions", "JSON-RPC")
+    Rel(device, fullnode, "Submits batches", "JSON-RPC")
+    Rel(seal, fullnode, "Validates access", "JSON-RPC")
+    Rel(fullnode, validators, "Forwards transactions", "Internal")
+    Rel(validators, storage, "Reads/writes state", "Internal")
+```
+
+**Full Nodes**: Provide JSON-RPC API endpoints for external clients. Full nodes:
+
+- Accept transaction submissions from devices and web applications
+- Serve queries for on-chain state (device metadata, batch data, Merkle roots)
+- Forward transactions to the validator network
+- Do not participate in consensus (read-only view of blockchain state)
+
+**Validator Network**: The consensus layer executing the Mysticeti protocol. Validators:
+
+- Reach Byzantine consensus on transaction ordering
+- Execute Move smart contracts (including `seal_approve` access control)
+- Maintain authoritative on-chain state
+- Process transactions in parallel when operating on independent objects
+
+**On-Chain State**: Persistent storage implemented in RocksDB. Stores:
+
+- **DeviceHistory objects**: Per-device Move objects containing metadata, current Merkle root, batch index
+- **Dynamic fields**: Whitelist (VecSet of authorized addresses), encrypted batches (keyed by timestamp)
+- **Smart contract bytecode**: Deployed Move modules defining access control logic
+
+The object-centric model enables parallel processing: transactions modifying different DeviceHistory objects execute concurrently without conflicts.
+
+### Container Communication Patterns
+
+Three communication patterns emerge from the container architecture:
+
+1. **Direct Device-to-Blockchain**: Devices communicate directly with Sui full nodes, eliminating intermediary application servers. This requires devices to implement blockchain client libraries and manage wallets.
+
+2. **Client-Side Web Logic**: The web application executes all business logic in JavaScript (browser) rather than server-side APIs. Merkle tree verification, SEAL decryption coordination, and state management occur client-side.
+
+3. **On-Chain Policy Enforcement**: Access control logic executes on-chain through Move smart contracts. SEAL key servers query the blockchain to validate policies rather than trusting application-provided access tokens.
+
+The next section details the internal component structure of the web application and smart contract layer.
+
+## Component Architecture
+
+The component level provides the finest-grained view of the system architecture, detailing the internal structure of the web application and the Move smart contract modules on the blockchain.
+
+### Web Application Components
+
+@fig-arch-webapp shows the component structure of the Next.js web application, organized into React components and SDK integration layers.
+
+```{mermaid}
+%%| label: fig-arch-webapp
+%%| fig-cap: "Component diagram for Web Application showing React components and SDK services"
+%%| fig-width: 7.5
+
+C4Component
+    title Component diagram for Web Application
+
+    Container_Boundary(web, "Web Application (Next.js)") {
+        Component(device_mgmt, "Device Management", "React Component", "Register devices, view device list with metadata")
+        Component(access_mgmt, "Access Management", "React Component", "Grant/revoke whitelist access for data consumers")
+        Component(batch_display, "Batch Data Display", "React Component", "Decrypt batches, display time-series charts per sensor")
+        Component(merkle_verify, "Merkle Verification", "React Component", "Verify cumulative root with green checkmark UI")
+
+        Component(sui_client, "Blockchain Service", "@mysten/sui SDK", "Query device state, submit transactions, listen for events")
+        Component(dapp_kit, "Wallet Service", "@mysten/dapp-kit", "Connect Sui wallets, sign transactions")
+        Component(seal_client, "SEAL Service", "@mysten/seal SDK", "Request SessionKey, coordinate threshold decryption")
+
+        Component(merkle_util, "Merkle Tree Utility", "TypeScript", "Build trees, generate proofs, verify roots")
+        Component(crypto_util, "Crypto Utility", "TypeScript", "SHA-256 hashing with second preimage resistance")
+    }
+
+    System_Ext(sui_blockchain, "Sui Blockchain", "On-chain data")
+    System_Ext(seal_servers, "SEAL Key Servers", "Decryption")
+
+    Rel(device_mgmt, sui_client, "Uses", "")
+    Rel(access_mgmt, sui_client, "Uses", "")
+    Rel(batch_display, sui_client, "Uses", "")
+    Rel(batch_display, seal_client, "Uses", "")
+    Rel(merkle_verify, merkle_util, "Uses", "")
+    Rel(merkle_util, crypto_util, "Uses", "")
+
+    Rel(sui_client, dapp_kit, "Uses", "")
+    Rel(sui_client, sui_blockchain, "Queries/transactions", "JSON-RPC")
+    Rel(seal_client, seal_servers, "Requests decryption", "HTTPS")
+```
+
+**React Components**: The user interface consists of four primary React components corresponding to core user workflows:
+
+1. **Device Management**: Enables IoT providers to register new devices by submitting transactions that create DeviceHistory objects on-chain. Displays a list of devices with metadata (name, location, sensor types, last update timestamp).
+
+2. **Access Management**: Provides interface for device owners to grant or revoke whitelist permissions. Submits `grant_device_access` and `revoke_device_access` transactions, modifying the VecSet stored in dynamic fields.
+
+3. **Batch Data Display**: The main consumer interface for viewing decrypted IoT data. Retrieves encrypted batches from blockchain, requests SEAL decryption, and renders time-series charts showing sensor readings over time.
+
+4. **Merkle Verification**: Computes cumulative Merkle roots locally and compares against on-chain roots, displaying verification status with visual indicators (green checkmark for valid chains).
+
+**SDK Integration Layer**: Three service components abstract blockchain and encryption interactions:
+
+1. **Blockchain Service** (`@mysten/sui`): Wraps Sui TypeScript SDK functionality including:
+   - Querying device objects and dynamic fields
+   - Constructing programmable transaction blocks (PTBs)
+   - Subscribing to on-chain events (batch submissions, access grants)
+   - Managing object references and transaction effects
+
+2. **Wallet Service** (`@mysten/dapp-kit`): Manages Sui wallet connections:
+   - Detects installed wallets (Sui Wallet, Ethos, Suiet)
+   - Requests user signature for transactions
+   - Provides wallet address for identity
+
+3. **SEAL Service** (`@mysten/seal`): Coordinates threshold decryption:
+   - Requests SessionKey from user wallet (10-minute TTL)
+   - Contacts multiple SEAL key servers in parallel
+   - Combines partial decryptions (2-of-3 threshold)
+   - Returns plaintext batches
+
+**Local Utilities**: Two TypeScript utility modules provide cryptographic operations:
+
+1. **Merkle Tree Utility**: Implements Merkle tree construction and verification:
+   - Hashes leaf nodes (sensor readings)
+   - Builds binary tree structure
+   - Generates authentication paths (Merkle proofs)
+   - Computes cumulative roots by chaining
+
+2. **Crypto Utility**: Provides SHA-256 hashing with prefix bytes to prevent second preimage attacks (leaf prefix: `0x00`, internal node prefix: `0x01`).
+
+These utilities execute entirely client-side in the browser, enabling verification without trusting backend services.
+
+### Move Smart Contract Components
+
+@fig-arch-contracts shows the Move module architecture on the Sui blockchain, detailing the smart contract components responsible for access control and state management.
+
+```{mermaid}
+%%| label: fig-arch-contracts
+%%| fig-cap: "Component diagram for Move Smart Contracts showing modules and on-chain objects"
+%%| fig-width: 7.5
+
+C4Component
+    title Component diagram for Move Smart Contracts (Sui Blockchain)
+
+    Container_Boundary(contracts, "Move Smart Contracts") {
+        Component(registry, "Registry Module", "Move", "register_device(), get_device_history()")
+        Component(device_data, "Device Data Module", "Move", "submit_device_data(), get_batch()")
+        Component(access, "Access Control Module", "Move", "grant_device_access(), revoke_device_access()")
+        Component(seal_policy, "SEAL Policy Module", "Move", "seal_approve() - validates whitelist")
+        Component(private_data, "Private Data Module", "Move", "Manages encrypted batch storage")
+    }
+
+    Container_Boundary(objects, "On-Chain Objects") {
+        ComponentDb(device_hist, "DeviceHistory", "Per-device object", "merkle_root, batch_index, last_update, owner")
+        ComponentDb(whitelist, "Whitelist", "Dynamic Field", "VecSet<address> of allowed users")
+        ComponentDb(batches, "EncryptedBatch", "Dynamic Fields", "Keyed by timestamp, contains encrypted data")
+    }
+
+    Rel(registry, device_hist, "Creates/reads", "")
+    Rel(device_data, device_hist, "Updates", "")
+    Rel(device_data, batches, "Stores encrypted data", "")
+    Rel(access, whitelist, "Modifies VecSet", "")
+    Rel(seal_policy, whitelist, "Reads for validation", "")
+```
+
+**Move Modules**: The smart contract layer consists of five Move modules implementing the system's business logic:
+
+1. **Registry Module**: Manages device registration and lookup:
+   - `register_device()`: Creates new DeviceHistory objects with initial metadata
+   - `get_device_history()`: Returns device object references for queries
+   - Maintains mapping from device IDs to on-chain objects
+
+2. **Device Data Module**: Handles batch submissions from IoT devices:
+   - `submit_device_data()`: Accepts encrypted batches and cumulative Merkle roots
+   - Updates DeviceHistory objects (increments batch_index, stores new root)
+   - Stores encrypted batches as dynamic fields keyed by timestamp
+   - `get_batch()`: Retrieves encrypted batches for decryption
+
+3. **Access Control Module**: Manages whitelist permissions:
+   - `grant_device_access()`: Adds address to whitelist VecSet (owner-only)
+   - `revoke_device_access()`: Removes address from whitelist (owner-only)
+   - Enforces device ownership checks before modifications
+
+4. **SEAL Policy Module**: Implements blockchain-gated decryption:
+   - `seal_approve()`: Entry function called by SEAL key servers
+   - Verifies requester address exists in device whitelist
+   - Returns boolean authorization result
+   - Executes on-chain before key servers release decryption shares
+
+5. **Private Data Module**: Abstracts encrypted data management:
+   - Defines structures for encrypted batches
+   - Handles serialization for dynamic field storage
+   - Provides type-safe interfaces for batch operations
+
+**On-Chain Objects**: Three primary object types comprise the persistent state:
+
+1. **DeviceHistory**: One object per registered device, containing:
+   - `merkle_root`: Current cumulative Merkle root (32 bytes)
+   - `batch_index`: Number of batches submitted (monotonically increasing)
+   - `last_update`: Timestamp of most recent batch
+   - `owner`: Address of device owner (immutable after creation)
+
+2. **Whitelist**: Dynamic field attached to DeviceHistory:
+   - Stores `VecSet<address>` of authorized consumers
+   - Supports efficient membership checks O(log n)
+   - Modified only by device owner
+
+3. **EncryptedBatch**: Dynamic fields keyed by timestamp:
+   - Contains encrypted sensor readings (SEAL ciphertext)
+   - Includes batch metadata (timestamp, sensor types)
+   - Stored as dynamic fields to avoid object count limits
+
+The Move module architecture enforces access control at the smart contract level, ensuring that only authorized operations modify on-chain state. SEAL key servers execute `seal_approve` on-chain before cooperating in decryption, creating a cryptographically enforced access control model.
+
+## Data Flow and Interactions
+
+This section describes the end-to-end data flows for three key operations: device registration, batch submission, and data decryption.
+
+### Device Registration Flow
+
+When an IoT provider registers a new device:
+
+1. **Provider** connects Sui wallet to web application via dApp Kit
+2. **Web Application** constructs programmable transaction block (PTB):
+   - Calls `registry::register_device(name, location, sensor_types)`
+   - Specifies gas budget and sender address
+3. **Wallet Service** prompts user to sign transaction
+4. **Blockchain Service** submits signed transaction to Sui full node
+5. **Sui Validators** execute transaction through Mysticeti consensus:
+   - Create new DeviceHistory object owned by provider address
+   - Initialize empty whitelist as dynamic field
+   - Emit `DeviceRegistered` event
+6. **Web Application** listens for event, updates UI to display new device
+
+The DeviceHistory object persists on-chain, enabling subsequent batch submissions and access control operations.
+
+### Batch Submission Flow
+
+When an IoT device submits an encrypted batch:
+
+1. **Sensors** collect 6 readings over 60 seconds, accumulate in buffer
+2. **Device Processor** builds Merkle tree:
+   - Hashes each of 6 readings (leaf nodes)
+   - Constructs binary tree with 3 internal nodes and 1 root
+3. **Device Processor** computes cumulative root:
+   - Retrieves previous root from on-chain DeviceHistory
+   - Computes: $\text{Root}_n = H(\text{Root}_{n-1} \parallel \text{BatchRoot}_n)$
+4. **Device Processor** encrypts batch using SEAL IBE
+5. **Device** submits transaction:
+   - Calls `device_data::submit_device_data(device_id, encrypted_batch, merkle_root)`
+   - Signs with device wallet private key
+6. **Sui Validators** execute transaction:
+   - Verify device owns DeviceHistory object
+   - Store encrypted batch as dynamic field (key: current timestamp)
+   - Update DeviceHistory: `merkle_root`, increment `batch_index`
+   - Emit `BatchSubmitted` event
+
+The encrypted batch and cumulative root are now permanently stored on-chain, queryable by authorized consumers.
+
+### Data Decryption Flow
+
+When a data consumer decrypts an authorized batch:
+
+1. **Consumer** selects device and batch timestamp in web application
+2. **Blockchain Service** queries on-chain DeviceHistory:
+   - Retrieves encrypted batch from dynamic field
+   - Retrieves current Merkle root for verification
+3. **SEAL Service** initiates threshold decryption:
+   - Requests SessionKey from user wallet (signed message with 10-min TTL)
+   - Contacts 3 SEAL key servers in parallel with SessionKey and batch ID
+4. **SEAL Key Servers** validate access:
+   - Execute `seal_policy::seal_approve(device_id, consumer_address)` on-chain
+   - Check if consumer address exists in device whitelist
+   - If authorized, compute partial decryption using key share
+5. **SEAL Service** receives partial decryptions:
+   - Combines any 2 of 3 partial decryptions (threshold)
+   - Recovers plaintext sensor readings
+6. **Batch Display Component** renders decrypted data:
+   - Displays time-series charts for each sensor
+   - Shows individual reading values with timestamps
+7. **Merkle Verification Component** validates integrity:
+   - Computes Merkle root from decrypted readings
+   - Compares against on-chain root
+   - Displays verification status (green checkmark if valid)
+
+This flow demonstrates blockchain-gated threshold decryption: neither smart contracts nor key servers alone can authorize access. Both must cooperate, verified cryptographically and on-chain.
+
+## Design Rationale
+
+Several architectural decisions distinguish this system from alternative approaches. This section justifies key design choices.
+
+**Why Serverless Web3 Architecture?** Traditional blockchain applications use three-tier architectures: frontend, API backend, database. This introduces centralization and complexity. By eliminating the backend:
+
+- **Decentralization**: No central API server creating a single point of failure
+- **Simplicity**: Fewer components to develop, deploy, and maintain
+- **Cost efficiency**: Only static hosting and blockchain fees (no server costs)
+- **Transparency**: All logic visible (client-side JS or on-chain Move)
+
+The trade-off is increased client-side complexity and blockchain dependency, acceptable for Web3 applications prioritizing decentralization.
+
+**Why Object-Centric Blockchain (Sui)?** Ethereum's account-based model with global state forces sequential execution. Sui's object model enables:
+
+- **Parallel processing**: Multiple devices submit batches concurrently without conflicts
+- **Natural representation**: Each device is an independent object with dynamic fields
+- **Cost predictability**: Sui's gas mechanism avoids Ethereum's volatile fee spikes
+- **Fast finality**: 400ms deterministic finality vs. Ethereum's 15-minute probabilistic finality
+
+The object-centric paradigm aligns naturally with IoT devices as independent entities.
+
+**Why Dynamic Fields for Storage?** Sui's dynamic fields enable attaching arbitrary key-value pairs to objects without redeploying contracts. Benefits:
+
+- **Flexibility**: Store whitelist (VecSet) and batches (timestamped data) in same object
+- **Efficiency**: Avoid hitting object count limits (2048 objects per transaction)
+- **Queryability**: Retrieve specific batches by timestamp without iterating arrays
+
+Alternative approaches (nested mappings in Solidity, separate objects per batch) are less flexible or hit scaling limits.
+
+**Why Threshold Encryption (SEAL)?** Standard public-key encryption requires managing many keys (one per consumer). SEAL's identity-based encryption enables:
+
+- **Key management simplification**: Encrypt to blockchain addresses (identities)
+- **Threshold security**: 2-of-3 key servers provide fault tolerance and security
+- **Programmable access**: On-chain smart contracts gate decryption
+
+Traditional IBE has a single PKG (Private Key Generator) vulnerability. SEAL's threshold approach eliminates this single point of failure.
+
+**Why Cumulative Merkle Root Chaining?** Standard Merkle trees verify individual batch integrity but cannot prove historical completeness. Cumulative chaining ensures:
+
+- **Append-only verification**: Cannot insert historical batches without detection
+- **Sequential ordering**: Cannot reorder batches (root $n$ depends on root $n-1$)
+- **Efficient verification**: O(n) computation for n batches, entirely client-side
+
+This technique is novel, inspired by Git's commit chaining but adapted for IoT data streams with on-chain verification.
+
+**Why Move Language?** Compared to Solidity (Ethereum's language):
+
+- **Resource safety**: Linear types prevent accidental asset loss
+- **No reentrancy**: Module system eliminates entire vulnerability class
+- **Better ergonomics**: Dynamic fields, generics, native vector operations
+
+Move's resource-oriented semantics provide stronger safety guarantees for financial logic (future work: payments, subscriptions).
+
+These design decisions collectively create a system optimized for decentralized IoT data marketplaces, prioritizing security, scalability, and operational simplicity over ecosystem maturity (Ethereum) or implementation familiarity (traditional architectures).
+
+The next chapter details the technical implementation of these architectural components, including algorithms, code structure, and integration patterns.
