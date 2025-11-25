@@ -1,0 +1,127 @@
+# Conclusion {#sec-conclusion}
+
+This thesis presented a privacy-preserving IoT data marketplace that combines Sui blockchain technology with SEAL threshold encryption to enable secure, decentralized data sharing with programmable access control. This chapter summarizes the contributions, discusses limitations, and outlines directions for future work.
+
+## Summary of Contributions
+
+This research addressed the challenge of building decentralized IoT data marketplaces that provide strong privacy guarantees, verifiable data integrity, and flexible access control without relying on trusted intermediaries. Through analysis of existing solutions (Chapter 2), we identified critical gaps in current approaches: lack of integrated threshold encryption with blockchain access control, absence of cumulative verification mechanisms for IoT data streams, and underutilization of object-centric blockchain architectures for IoT applications.
+
+The thesis made four novel contributions:
+
+**1. Blockchain-Gated Threshold Decryption.** We demonstrated the first practical integration of SEAL's 2-of-3 threshold identity-based encryption with Sui smart contracts for IoT data marketplaces. Key servers execute on-chain `seal_approve` functions to verify access permissions before releasing decryption shares, creating a programmable access control model where neither smart contracts nor key servers can unilaterally grant access. This approach eliminates the single-point-of-failure vulnerability of centralized Private Key Generators while maintaining the flexibility of identity-based encryption for dynamic marketplace scenarios.
+
+**2. Cumulative Merkle Root Chaining Algorithm.** We introduced a novel technique for verifiable append-only IoT data streams where Merkle roots are sequentially chained: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$. This combines intra-batch integrity verification (standard Merkle proofs) with inter-batch completeness verification (cumulative chaining), enabling detection of insertion, deletion, and reordering attacks that traditional Merkle trees alone cannot prevent. The technique draws inspiration from Git's commit chaining architecture but applies it specifically to IoT data with on-chain storage for decentralized verification.
+
+**3. Serverless Web3 IoT Architecture on Sui.** We demonstrated a complete system eliminating traditional backend infrastructure through direct blockchain integration. The Next.js frontend interacts with Sui via TypeScript SDK for queries and transactions, with SEAL SDK for threshold decryption. All persistent data—encrypted batches, Merkle roots, and access control whitelists—resides on-chain as Move objects with dynamic fields. This architecture reduces operational complexity, minimizes attack surface, and eliminates infrastructure costs compared to hybrid blockchain-database solutions common in existing IoT-blockchain projects.
+
+**4. Future-Proof Design for Decentralized Storage Integration.** Although the current implementation stores encrypted data on-chain, the architecture's use of Merkle roots as cryptographic commitments enables seamless migration to decentralized blob storage systems like Walrus. This design anticipates scaling requirements while maintaining verifiability through on-chain Merkle roots—a pattern applicable beyond this specific implementation.
+
+The system architecture (Chapter 3) leveraged Sui's object-centric model to represent each IoT device as an independent Move object, enabling parallel transaction processing as devices submit data concurrently. The implementation (Chapter 4) provided a complete working system with Move smart contracts (1,200+ lines), TypeScript utilities, and a serverless frontend, validated through comprehensive testing (57 tests, 92% coverage). Evaluation (Chapter 5) demonstrated practical performance with batch decryption in ~2-3 seconds, Merkle verification in ~300ms, and fault tolerance through 2-of-3 threshold key management.
+
+## Limitations
+
+While this thesis demonstrates a functional privacy-preserving IoT data marketplace, the current implementation has constraints regarding data volume that affect its applicability to certain deployment scenarios:
+
+**Data Size and On-Chain Storage Costs.** The current implementation stores encrypted data batches directly on the Sui blockchain as dynamic fields. Sui imposes a transaction size limit of 128 KB, with pure arguments limited to 16 KB. Storage costs are calculated as 76 MIST (0.000000076 SUI) per storage unit, where 1 byte equals 100 storage units. For the implemented system with 6 sensor readings per batch, each encrypted batch requires approximately 500-1000 bytes, resulting in storage costs of ~0.004-0.008 SUI per batch.
+
+For the current use case—a single healthcare monitoring device submitting batches every 60 seconds—this cost structure is economically viable. The Sui blockchain's storage model works excellently for the implemented example, with no viable competitor offering comparable performance, security, and decentralization for this specific moderate-scale IoT data marketplace use case. The object-centric architecture, dynamic fields, and low-latency consensus provide an ideal foundation.
+
+However, for systems with **extremely large sensor data** (high-resolution images, audio streams, video surveillance, or industrial IoT with dense sensor arrays), storing data directly on-chain becomes cost-prohibitive. Consider sensors generating 10 KB batches every 10 seconds: this would require ~8,640 batches daily, making on-chain storage economically infeasible. The architecture deliberately employs Merkle roots as cryptographic commitments to enable future integration with decentralized storage systems for such high-volume scenarios, as discussed in the next section.
+
+## Future Work
+
+Four specific extensions would significantly enhance the system's capabilities and applicability to commercial IoT data marketplaces while achieving full decentralization:
+
+### Walrus Integration for Large Sensor Data
+
+For applications with extremely large sensor data that exceed reasonable on-chain storage costs, the system should integrate Walrus decentralized blob storage [@walrus2024]. Walrus uses a novel "Red Stuff" erasure coding scheme achieving data availability with only 4-5x replication factor while maintaining security even if two-thirds of storage nodes fail.
+
+The integration pattern would involve:
+
+1. **Size-based routing logic**: IoT devices evaluate encrypted batch size. If the batch exceeds a configurable threshold (e.g., 5 KB), the device stores the encrypted batch in Walrus and receives a blob ID. Otherwise, the batch is stored on-chain as currently implemented.
+
+2. **Smart contract adaptation**: Move smart contracts store either the encrypted batch (small data) or a Walrus blob ID (large data) in dynamic fields, with a flag indicating storage location.
+
+3. **Frontend retrieval logic**: The application checks the storage location flag. For on-chain batches, data is retrieved directly from dynamic fields. For Walrus-stored batches, the application fetches data from Walrus using the blob ID, then verifies integrity against the on-chain Merkle root.
+
+4. **Hybrid cost optimization**: This approach combines blockchain's immutability and consensus (for Merkle roots and access control) with Walrus's cost efficiency (for bulk data), maintaining all security properties while dramatically reducing costs for high-volume sensors.
+
+The cumulative Merkle root chaining technique transfers seamlessly to this hybrid architecture, as verification logic operates identically whether data resides on-chain or in decentralized storage. This extension addresses the primary scalability limitation while preserving the system's verifiability and decentralization properties.
+
+### NFT-Gated Access Control with Kiosk Standard
+
+The current implementation uses a simple whitelist (address-based authorization). Extending to NFT-gated access control would enable a fully composable, tradeable access rights model leveraging Sui's Kiosk standard [@sui_kiosk].
+
+**NFT as Access Credential**: Instead of maintaining an address whitelist, the smart contract would verify NFT ownership. Each IoT device would be associated with an NFT collection representing access rights. Users holding an NFT from the device's collection can decrypt data, with the `seal_approve` function checking NFT ownership before authorizing key server decryption.
+
+**Kiosk Standard for Trading**: Sui's Kiosk framework provides a decentralized marketplace infrastructure for trading NFTs with programmable policies [@sui_kiosk]. Integrating Kiosk would enable:
+
+- **Royalty enforcement**: Device owners earn royalties on secondary NFT sales, creating sustainable revenue models
+- **Time-limited access**: NFTs with expiration timestamps, automatically revoking access after a period
+- **Tiered access levels**: Different NFT tiers granting access to different data granularities or historical ranges
+- **Transferability controls**: Device owners can restrict or permit NFT transfers based on use case requirements
+
+**Implementation**: The Move smart contracts would interact with Sui's Kiosk and display standards. Access verification functions would query NFT ownership through the Kiosk API rather than checking a VecSet whitelist. The frontend would integrate with Sui wallet NFT displays, enabling users to purchase, sell, or transfer access NFTs through standard marketplace UIs.
+
+This extension transforms static access permissions into dynamic, tradeable assets, aligning the architecture with Web3 marketplace economics while maintaining cryptographic access enforcement through SEAL threshold encryption.
+
+### Payment Integration: Subscriptions and Regulated Coins
+
+The current system provides access control but lacks integrated payment mechanisms. Adding subscription models and payment flows using Sui's well-tested token standards would enable commercial data marketplace deployments.
+
+**Subscription Models**: Implement time-based access subscriptions where data consumers pay monthly or annual fees for continuous decryption access. The smart contract would:
+
+- Accept payments in SUI or regulated stablecoins (USDC on Sui)
+- Grant time-limited access permissions that automatically expire
+- Support recurring payments through Sui's programmable transaction blocks
+- Emit events for frontend subscription management UIs
+
+**Regulated Coins Integration**: Leverage Sui's regulated coin framework [@sui_regulated_coin] and closed-loop token implementations [@sui_closed_loop_token] that have been thoroughly tested in the ecosystem:
+
+- **USDC/USDT support**: Enable payments in fiat-backed stablecoins for enterprise customers requiring predictable pricing
+- **Closed-loop tokens**: Implement marketplace-specific tokens for loyalty programs, bulk purchase discounts, or ecosystem incentives
+- **Regulated coin compliance**: Use Sui's deny list capabilities for regulated coins, ensuring compliance with financial regulations while maintaining decentralized operation
+
+**Pay-per-query models**: Beyond subscriptions, implement pay-per-batch decryption where consumers pay a small fee (e.g., 0.01 SUI or equivalent stablecoin) per decrypted batch. The smart contract would escrow payments, releasing funds to device owners after successful decryption verification.
+
+**Implementation considerations**: The Move smart contracts would integrate with Sui's Coin and Balance types, handling payment escrow, automated subscription renewals through PTBs, and revenue distribution to device owners. The frontend would display pricing information, subscription status, and payment history using Sui's TypeScript SDK for transaction construction.
+
+This extension addresses the economic sustainability of IoT data marketplaces, providing device owners with monetization mechanisms and data consumers with flexible payment options using battle-tested Sui token standards.
+
+### Fully Decentralized Frontend with Walrus Sites
+
+The current implementation uses Next.js deployed on Vercel, a centralized hosting platform. While the application architecture is serverless (no backend APIs), relying on centralized hosting contradicts the decentralization principles of blockchain-based systems. A single point of failure remains: if Vercel experiences outages or censors the application, users cannot access the marketplace frontend despite the blockchain and SEAL infrastructure remaining operational.
+
+**Walrus Sites for Decentralized Hosting**: Walrus Sites [@walrus_sites] is a decentralized web hosting service built on Walrus storage, enabling fully censorship-resistant web applications. By migrating from Next.js on Vercel to React on Walrus Sites, the system achieves complete decentralization across all layers:
+
+- **React migration**: Convert the Next.js application to a pure React single-page application (SPA). Next.js server-side rendering features are unnecessary for Web3 applications that query data directly from blockchain nodes rather than backend APIs.
+
+- **Walrus Sites deployment**: Build the React application as static files (HTML, JavaScript, CSS) and upload to Walrus storage [@walrus_sites]. The application receives a Walrus site ID that serves as a decentralized, content-addressed URL.
+
+- **Censorship resistance**: No single entity can take down the site. As long as Walrus storage nodes operate (2-of-3 availability threshold), the application remains accessible. Domain name system (DNS) censorship cannot prevent access, as users can navigate directly via Walrus site IDs or use decentralized naming services.
+
+- **Immutable deployments**: Each site version receives a unique content-addressed identifier. Users can verify they are accessing the authentic application by checking the site ID against on-chain announcements or community-verified lists.
+
+**Implementation steps**: The migration involves removing Next.js-specific features (server components, API routes), building a production React bundle, and deploying to Walrus Sites using the Walrus CLI. The application would continue using Sui TypeScript SDK and SEAL SDK for blockchain interaction—all client-side JavaScript executing in users' browsers.
+
+**Complete decentralization stack**: This extension eliminates the last centralized dependency:
+
+| Layer | Current | Fully Decentralized |
+|-------|---------|---------------------|
+| Frontend Hosting | Vercel (centralized) | Walrus Sites (decentralized) |
+| Application Logic | Client-side JS | Client-side JS |
+| Data Storage | Sui blockchain | Sui blockchain + Walrus blobs |
+| Access Control | Sui smart contracts | Sui smart contracts |
+| Key Management | SEAL (2-of-3 threshold) | SEAL (2-of-3 threshold) |
+
+Achieving full decentralization from hosting to storage to key management creates a truly resilient IoT data marketplace that cannot be shut down by any single party, aligning the implementation with Web3's vision of permissionless, censorship-resistant applications.
+
+## Closing Remarks
+
+The convergence of blockchain technology, threshold cryptography, and IoT devices creates new possibilities for decentralized data economies. This thesis demonstrated that object-centric blockchain architectures like Sui, when combined with threshold encryption frameworks like SEAL and novel integrity verification techniques like cumulative Merkle root chaining, enable privacy-preserving IoT data marketplaces that operate without trusted intermediaries.
+
+The serverless Web3 architecture simplifies deployment, reduces operational complexity, and aligns with the decentralization philosophy of blockchain systems. The four proposed extensions—Walrus integration for large data, NFT-gated access control with Kiosk, payment integration with regulated coins, and fully decentralized frontend hosting with Walrus Sites—provide a clear roadmap for transforming this research prototype into a production-ready, fully decentralized commercial platform.
+
+The Sui blockchain's storage model excels for the implemented moderate-scale use case, with no competitor offering comparable performance, security, and cost-effectiveness. For scenarios requiring extremely large sensor data storage or complete decentralization including frontend hosting, the architecture's design enables seamless transitions to hybrid storage and hosting models using Walrus without compromising security properties.
+
+As IoT devices proliferate and data privacy concerns intensify, the need for secure, verifiable, and decentralized data sharing mechanisms becomes increasingly critical. This thesis provides a foundation for building such systems, demonstrating that practical privacy-preserving IoT data marketplaces are technically feasible and economically viable. The techniques and architectures presented here contribute to the broader research agenda of creating trustworthy, decentralized digital infrastructure for the IoT era.

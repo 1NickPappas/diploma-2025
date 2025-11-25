@@ -313,12 +313,12 @@ Streamr excels at low-latency data distribution and has demonstrated real-world 
 
 | Solution | Blockchain | Threshold Encryption | Merkle Chaining | IoT-Optimized | Serverless |
 |----------|------------|---------------------|----------------|---------------|------------|
-| IOTA | ✓ (Tangle DAG) | ✗ | ✗ | ✓ | ✗ |
-| Ocean | ✓ (Ethereum) | ✗ | ✗ | ✗ | ✗ |
-| IoTeX | ✓ (EVM) | ✗ | ✗ | ✓ | ✗ |
-| Oasis | ✓ | ✗ (TEE instead) | ✗ | ✗ | ✗ |
-| Streamr | Partial | ✗ | ✗ | ✓ | ✗ |
-| **This Work** | ✓ (Sui) | ✓ (SEAL 2-of-3) | ✓ (Novel) | ✓ | ✓ |
+| IOTA | Yes (Tangle DAG) | No | No | Yes | No |
+| Ocean | Yes (Ethereum) | No | No | No | No |
+| IoTeX | Yes (EVM) | No | No | Yes | No |
+| Oasis | Yes | No (TEE instead) | No | No | No |
+| Streamr | Partial | No | No | Yes | No |
+| **This Work** | **Yes (Sui)** | **Yes (SEAL)** | **Yes (Novel)** | **Yes** | **Yes** |
 
 : Comparison of Related IoT-Blockchain Solutions {#tbl-related-solutions}
 
