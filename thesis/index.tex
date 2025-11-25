@@ -1,0 +1,1899 @@
+% Options for packages loaded elsewhere
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  12pt,
+  letterpaper,
+]{report}
+\usepackage{xcolor}
+\usepackage[top=3cm,bottom=3cm,left=3.5cm,right=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{5}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\usepackage{setspace}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+% Make \paragraph and \subparagraph free-standing
+\makeatletter
+\ifx\paragraph\undefined\else
+  \let\oldparagraph\paragraph
+  \renewcommand{\paragraph}{
+    \@ifstar
+      \xxxParagraphStar
+      \xxxParagraphNoStar
+  }
+  \newcommand{\xxxParagraphStar}[1]{\oldparagraph*{#1}\mbox{}}
+  \newcommand{\xxxParagraphNoStar}[1]{\oldparagraph{#1}\mbox{}}
+\fi
+\ifx\subparagraph\undefined\else
+  \let\oldsubparagraph\subparagraph
+  \renewcommand{\subparagraph}{
+    \@ifstar
+      \xxxSubParagraphStar
+      \xxxSubParagraphNoStar
+  }
+  \newcommand{\xxxSubParagraphStar}[1]{\oldsubparagraph*{#1}\mbox{}}
+  \newcommand{\xxxSubParagraphNoStar}[1]{\oldsubparagraph{#1}\mbox{}}
+\fi
+\makeatother
+
+
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+
+
+
+
+
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+
+
+ 
+\usepackage[style=ieee,]{biblatex}
+\addbibresource{references.bib}
+
+
+\makeatletter
+\@ifpackageloaded{bookmark}{}{\usepackage{bookmark}}
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\AtBeginDocument{%
+\ifdefined\contentsname
+  \renewcommand*\contentsname{Table of contents}
+\else
+  \newcommand\contentsname{Table of contents}
+\fi
+\ifdefined\listfigurename
+  \renewcommand*\listfigurename{List of Figures}
+\else
+  \newcommand\listfigurename{List of Figures}
+\fi
+\ifdefined\listtablename
+  \renewcommand*\listtablename{List of Tables}
+\else
+  \newcommand\listtablename{List of Tables}
+\fi
+\ifdefined\figurename
+  \renewcommand*\figurename{Figure}
+\else
+  \newcommand\figurename{Figure}
+\fi
+\ifdefined\tablename
+  \renewcommand*\tablename{Table}
+\else
+  \newcommand\tablename{Table}
+\fi
+}
+\@ifpackageloaded{float}{}{\usepackage{float}}
+\floatstyle{ruled}
+\@ifundefined{c@chapter}{\newfloat{codelisting}{h}{lop}}{\newfloat{codelisting}{h}{lop}[chapter]}
+\floatname{codelisting}{Listing}
+\newcommand*\listoflistings{\listof{codelisting}{List of Listings}}
+\makeatother
+\makeatletter
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\@ifpackageloaded{subcaption}{}{\usepackage{subcaption}}
+\makeatother
+\makeatletter
+\@ifpackageloaded{tcolorbox}{}{\usepackage[skins,breakable]{tcolorbox}}
+\makeatother
+\makeatletter
+\@ifundefined{shadecolor}{\definecolor{shadecolor}{HTML}{31BAE9}}{}
+\makeatother
+\makeatletter
+\makeatother
+\makeatletter
+\ifdefined\Shaded\renewenvironment{Shaded}{\begin{tcolorbox}[breakable, enhanced, boxrule=0pt, frame hidden, borderline west={3pt}{0pt}{shadecolor}, interior hidden, sharp corners]}{\end{tcolorbox}}\fi
+\makeatother
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Privacy-Preserving IoT Data Marketplace with Sui Blockchain and SEAL Encryption},
+  pdfauthor={Nikolaos Pappas},
+  colorlinks=true,
+  linkcolor={blue},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+
+\title{Privacy-Preserving IoT Data Marketplace with Sui Blockchain and
+SEAL Encryption}
+\usepackage{etoolbox}
+\makeatletter
+\providecommand{\subtitle}[1]{% add subtitle to \maketitle
+  \apptocmd{\@title}{\par {\large #1 \par}}{}{}
+}
+\makeatother
+\subtitle{Master's Thesis}
+\author{Nikolaos Pappas}
+\date{2025-11-25}
+\begin{document}
+\maketitle
+
+\renewcommand*\contentsname{Table of contents}
+{
+\hypersetup{linkcolor=}
+\setcounter{tocdepth}{2}
+\tableofcontents
+}
+\listoffigures
+\listoftables
+
+\setstretch{1.5}
+\bookmarksetup{startatroot}
+
+\chapter*{Preface}\label{preface}
+\addcontentsline{toc}{chapter}{Preface}
+
+\markboth{Preface}{Preface}
+
+This thesis presents a novel privacy-preserving IoT data marketplace
+architecture that combines Sui blockchain technology with SEAL (Sui
+Encryption And Listing) threshold encryption to enable secure,
+decentralized data sharing with programmable access control.
+
+\section*{Abstract}\label{abstract}
+\addcontentsline{toc}{section}{Abstract}
+
+\markright{Abstract}
+
+The proliferation of Internet of Things (IoT) devices has created
+unprecedented opportunities for data-driven applications in healthcare,
+smart cities, and industrial monitoring. However, existing IoT data
+marketplaces face critical challenges in balancing data privacy,
+integrity verification, and decentralized access control. Traditional
+centralized architectures introduce single points of failure and trust,
+while existing blockchain solutions often lack practical
+privacy-preserving mechanisms for sensitive IoT data.
+
+This thesis introduces \textbf{an IoT Data dApp}, a serverless Web3
+decentralized application that leverages the \textbf{Sui blockchain} as
+both a storage layer for encrypted data and a verification mechanism for
+access control. The approach addresses these challenges through three
+key innovations:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Sui Blockchain as Storage and Verification Layer}: The Sui
+  blockchain serves as the immutable storage layer for encrypted IoT
+  batches and cumulative Merkle roots, while Move smart contracts
+  enforce programmable access control policies. All encrypted data
+  resides on-chain as Move objects with dynamic fields, and the
+  \texttt{seal\_approve} smart contract function validates user
+  permissions before SEAL key servers release decryption shares,
+  ensuring that only whitelisted users can access sensitive data.
+\item
+  \textbf{SEAL Threshold Encryption with Blockchain-Gated Decryption}:
+  Identity-based encryption (IBE) with 2-of-3 threshold key servers
+  enables decentralized key management without single points of failure.
+  Devices encrypt data locally using Boneh-Franklin IBE, while
+  authorized users decrypt only after blockchain verification confirms
+  their presence in the on-chain whitelist through the
+  \texttt{seal\_approve} policy check.
+\item
+  \textbf{Cumulative Merkle Root Chaining}: A novel approach to data
+  integrity verification where Merkle roots are sequentially chained
+  (\texttt{Hash(prev\_root\ +\ batch\_root)}) and stored on the Sui
+  blockchain to create a tamper-evident append-only audit trail. This
+  enables efficient verification of historical data completeness and
+  chronological ordering through comparison with on-chain roots.
+\end{enumerate}
+
+The system implements a 6-reading batch architecture where IoT devices
+collect multi-sensor snapshots every 10 seconds and submit encrypted
+batches directly to the Sui blockchain every 60 seconds. Smart contracts
+written in Move 2024 Edition manage device registration, whitelist-based
+access control, and encrypted batch storage on-chain. Data consumers
+interact through a serverless Next.js frontend that leverages the Sui
+TypeScript SDK for direct blockchain queries, the Sui dApp Kit for
+wallet integration, and the SEAL SDK for threshold
+decryption---eliminating the need for traditional backend APIs and
+databases by relying entirely on the Sui blockchain for persistent
+storage and verification.
+
+Experimental evaluation demonstrates that the system achieves: -
+\textbf{Privacy}: All on-chain data remains encrypted; only whitelisted
+users can decrypt - \textbf{Integrity}: Merkle verification completes in
+\textasciitilde300ms for 10 batches with cryptographic guarantees -
+\textbf{Decentralization}: 2-of-3 threshold servers provide fault
+tolerance (system operates with 1 server offline) -
+\textbf{Performance}: Batch decryption achieves \textasciitilde2-3
+seconds per batch with parallel processing
+
+The architecture has been fully implemented and documented through
+comprehensive C4 diagrams, sequence diagrams, and user flows,
+demonstrating the feasibility of leveraging the Sui blockchain as a
+unified storage and verification layer combined with SEAL threshold
+encryption for practical privacy-preserving IoT data marketplaces.
+
+\textbf{Keywords}: IoT, Blockchain, Privacy-Preserving, Threshold
+Encryption, Merkle Trees, Sui, Move, SEAL, Web3, Decentralized Data
+Marketplace
+
+\section*{Acknowledgments}\label{acknowledgments}
+\addcontentsline{toc}{section}{Acknowledgments}
+
+\markright{Acknowledgments}
+
+I would like to express my sincere gratitude to my thesis supervisor for
+their guidance and support throughout this research. Special thanks to
+the Sui Foundation and Mysten Labs for providing the blockchain
+infrastructure and SEAL encryption framework that made this work
+possible.
+
+This research was conducted as part of the Diploma Thesis in Electrical
+and Computer Engineering at University of Patras, during the academic
+year 2025-2026.
+
+\bookmarksetup{startatroot}
+
+\chapter{Introduction}\label{sec-introduction}
+
+\section{Motivation}\label{motivation}
+
+The Internet of Things (IoT) has transformed how we collect, process,
+and utilize sensor data across various domains. In healthcare
+monitoring, smart cities, and industrial applications, IoT devices
+continuously generate valuable data streams that enable real-time
+decision-making and predictive analytics. However, the proliferation of
+IoT devices has introduced critical challenges in data privacy,
+integrity verification, and access control.
+
+Traditional IoT data marketplaces rely on centralized architectures
+where data providers upload sensor readings to cloud platforms, and data
+consumers purchase access through these intermediaries
+\autocite{weber2010iot}. This centralized approach introduces several
+fundamental problems:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Privacy Risks}: Centralized platforms store plaintext data,
+  creating honeypots for attackers and requiring users to trust platform
+  operators with sensitive information.
+\item
+  \textbf{Single Points of Failure}: Centralized servers represent
+  critical failure points where system outages or security breaches can
+  compromise all stored data.
+\item
+  \textbf{Opaque Access Control}: Users must trust platform operators to
+  correctly enforce access policies, with limited transparency or
+  auditability.
+\item
+  \textbf{Data Integrity Concerns}: Without cryptographic verification
+  mechanisms, data tampering by malicious platforms or compromised
+  systems may go undetected.
+\end{enumerate}
+
+\section{Problem Statement}\label{problem-statement}
+
+Existing blockchain-based IoT solutions have attempted to address
+centralization concerns but face their own limitations
+\autocite{christidis2016blockchains}. Public blockchains store data
+transparently, making privacy-preserving mechanisms essential. Current
+approaches either:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Store data off-chain}: Defeating the purpose of blockchain
+  immutability and auditability
+\item
+  \textbf{Use simple encryption}: Lacking flexible access control for
+  multiple authorized parties
+\item
+  \textbf{Implement basic Merkle trees}: Without mechanisms to verify
+  historical data completeness and chronological ordering
+\end{itemize}
+
+Furthermore, many blockchain IoT solutions require complex backend
+infrastructure (APIs, databases, key servers) that reintroduce
+centralization and operational complexity
+\autocite{dorri2017blockchain}.
+
+This thesis addresses the following research question:
+
+\begin{quote}
+\textbf{How can we design a decentralized IoT data marketplace that
+provides strong privacy guarantees, verifiable data integrity, and
+programmable access control while maintaining practical performance and
+minimizing architectural complexity?}
+\end{quote}
+
+\section{Proposed Solution}\label{proposed-solution}
+
+This thesis introduces a privacy-preserving IoT data marketplace that
+leverages two key technologies:
+
+\subsection{Sui Blockchain}\label{sui-blockchain}
+
+Sui is a next-generation blockchain designed for high-throughput,
+low-latency applications \autocite{sui2023whitepaper}. Unlike
+account-based blockchains, Sui uses an object-centric model where assets
+and data are represented as Move objects. This enables:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Parallel Transaction Processing}: Independent transactions
+  execute concurrently through the Mysticeti consensus protocol
+\item
+  \textbf{Dynamic Fields}: On-chain objects can store nested data
+  structures (whitelist, encrypted batches) without deploying new smart
+  contracts
+\item
+  \textbf{Rich Move Language}: Smart contracts written in Move 2024
+  Edition provide memory safety and resource-oriented programming
+\end{itemize}
+
+\subsection{SEAL Threshold Encryption}\label{seal-threshold-encryption}
+
+SEAL (Sui Encryption And Listing) implements identity-based threshold
+encryption using Boneh-Franklin IBE on the BLS12-381 elliptic curve
+\autocite{boneh2001ibe}. Key characteristics include:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{2-of-3 Threshold Architecture}: Decryption requires
+  cooperation of 2 out of 3 independent key servers, providing fault
+  tolerance
+\item
+  \textbf{Client-Side Encryption}: Devices encrypt locally using public
+  parameters, eliminating need to transmit plaintext
+\item
+  \textbf{Programmable Policies}: On-chain smart contracts
+  (\texttt{seal\_approve}) enforce access control before key servers
+  release decryption shares
+\end{itemize}
+
+\section{System Architecture
+Overview}\label{system-architecture-overview}
+
+The proposed system consists of four main components, as illustrated in
+Figure~\ref{fig-system-context}:
+
+\begin{figure}[H]
+
+\centering{
+
+\includegraphics[width=6.5in,height=8.82in]{chapters/01-introduction_files/figure-latex/mermaid-figure-1.png}
+
+}
+
+\caption{\label{fig-system-context}System Context Diagram showing the
+high-level architecture of the proposed IoT data marketplace with actors
+and external systems}
+
+\end{figure}%
+
+As shown in Figure~\ref{fig-system-context}, the architecture consists
+of:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{IoT Devices}: Multi-sensor devices that collect health
+  monitoring data (temperature, oxygen saturation, CO\(_2\) levels,
+  heart rate) every 10 seconds. After accumulating 6 readings (60
+  seconds), the device:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Builds a Merkle tree from the 6 snapshots
+  \item
+    Encrypts the batch locally using SEAL IBE
+  \item
+    Computes a cumulative Merkle root by chaining with the previous root
+  \item
+    Submits the encrypted batch and cumulative root directly to the Sui
+    blockchain
+  \end{itemize}
+\item
+  \textbf{IoT Sui Platform}: A serverless Web3 decentralized application
+  (Next.js frontend) that provides:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Device registration and management for IoT providers
+  \item
+    Whitelist-based access control (grant/revoke permissions)
+  \item
+    Batch decryption for authorized data consumers
+  \item
+    Merkle tree verification for data integrity
+  \item
+    Direct blockchain interaction via \texttt{@mysten/sui} SDK (no
+    backend API)
+  \end{itemize}
+\item
+  \textbf{Sui Blockchain Network}: Stores all persistent data as Move
+  objects:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    \textbf{DeviceHistory}: Contains \texttt{merkle\_root},
+    \texttt{batch\_index}, \texttt{last\_update\_timestamp},
+    \texttt{owner}
+  \item
+    \textbf{Whitelist}: Dynamic field storing \texttt{allowed\_users}
+    VecSet for access control
+  \item
+    \textbf{EncryptedBatch}: Dynamic fields keyed by timestamp
+    containing encrypted sensor data
+  \item
+    Smart contracts written in Move 2024 Edition enforce access policies
+    and manage state transitions
+  \end{itemize}
+\item
+  \textbf{SEAL Key Servers}: Three independent servers providing
+  threshold key management:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Each server holds one share of the master secret key
+  \item
+    Any 2 servers can cooperate to decrypt (fault tolerance: system
+    works with 1 server offline)
+  \item
+    Before releasing decryption shares, servers execute the
+    \texttt{seal\_approve} smart contract function to verify the
+    requester is in the device whitelist
+  \end{itemize}
+\end{enumerate}
+
+\section{Key Innovations}\label{key-innovations}
+
+This thesis introduces three novel contributions:
+
+\subsection{1. Cumulative Merkle Root
+Chaining}\label{cumulative-merkle-root-chaining}
+
+Traditional Merkle trees verify individual batch integrity but cannot
+prove historical completeness. This work introduces cumulative root
+chaining:
+
+\[
+\text{Root}_0 = H(\text{Batch}_0)
+\]
+
+\[
+\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))
+\]
+
+This sequential chaining ensures:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Append-Only Property}: Cannot insert/remove historical batches
+  without detection
+\item
+  \textbf{Sequential Integrity}: Tampering with any batch invalidates
+  all subsequent roots
+\item
+  \textbf{Efficient Verification}: O(n) computation for n batches,
+  entirely client-side
+\end{itemize}
+
+\subsection{2. Serverless Web3
+Architecture}\label{serverless-web3-architecture}
+
+Unlike traditional blockchain applications that require backend APIs for
+data processing, this system embraces a pure Web3 architecture:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{No Backend API}: Frontend directly calls Sui blockchain via
+  TypeScript SDK
+\item
+  \textbf{No Database}: All persistent data stored as Move objects
+  on-chain
+\item
+  \textbf{Client-Side Computation}: Merkle tree building and
+  verification happen in the browser
+\item
+  \textbf{Vercel Deployment}: Serverless frontend scales automatically
+  without infrastructure management
+\end{itemize}
+
+This simplification reduces:
+
+\begin{itemize}
+\tightlist
+\item
+  Operational complexity (fewer components to maintain)
+\item
+  Attack surface (no API servers to compromise)
+\item
+  Infrastructure costs (only blockchain transaction fees)
+\end{itemize}
+
+\subsection{3. Programmable SEAL Access
+Control}\label{programmable-seal-access-control}
+
+This work demonstrates the first practical integration of SEAL threshold
+encryption with IoT data sharing, featuring:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{On-Chain Policy Enforcement}: The \texttt{seal\_approve} Move
+  function executes on-chain before decryption
+\item
+  \textbf{Real-Time Access Updates}: Whitelist changes take effect
+  immediately without key re-encryption
+\item
+  \textbf{SessionKey Pattern}: Single wallet signature authorizes
+  multiple decryptions (10-minute TTL) to reduce signature fatigue
+\end{itemize}
+
+\section{Thesis Contributions}\label{thesis-contributions}
+
+This thesis makes the following contributions:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Architecture Design}: A novel serverless Web3 architecture for
+  privacy-preserving IoT data marketplaces that eliminates backend
+  complexity while providing strong security guarantees
+\item
+  \textbf{Cumulative Merkle Chaining}: A new approach to verifiable data
+  integrity that proves historical completeness and chronological
+  ordering beyond individual batch verification
+\item
+  \textbf{SEAL Integration}: Practical demonstration of identity-based
+  threshold encryption for IoT data sharing with programmable on-chain
+  access control policies
+\item
+  \textbf{Full Implementation}: A complete working system with:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Move smart contracts (1,200+ lines of code)
+  \item
+    TypeScript utilities for Merkle trees and SEAL integration
+  \item
+    Next.js frontend with Sui dApp Kit integration
+  \item
+    Bash scripts for setting up the environment for testing
+  \item
+    TypeScript Jest tests that verify functionality and allow for
+    further improvements by maintaining the working state of the system
+  \item
+    Comprehensive documentation (C4 diagrams, sequence diagrams, user
+    flows)
+  \end{itemize}
+\item
+  \textbf{Evaluation}: Performance analysis demonstrating practical
+  feasibility:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Batch decryption: \textasciitilde2-3 seconds per batch
+  \item
+    Merkle verification: \textasciitilde300ms for 10 batches
+  \item
+    Fault tolerance: System operates with 1 of 3 key servers offline
+  \end{itemize}
+\end{enumerate}
+
+\section{Thesis Structure}\label{thesis-structure}
+
+The remainder of this thesis is organized as follows:
+
+\begin{itemize}
+\item
+  \textbf{Chapter 2: Related Work} surveys existing IoT data
+  marketplaces, blockchain-based IoT solutions, and privacy-preserving
+  technologies, identifying gaps that this work addresses.
+\item
+  \textbf{Chapter 3: System Architecture} presents the complete system
+  design using C4 diagrams (system context, containers, components) and
+  describes the Move smart contract architecture.
+\item
+  \textbf{Chapter 4: Implementation} details the technical
+  implementation, including the 6-reading batch system, cumulative
+  Merkle root computation, SEAL encryption/decryption, and serverless
+  Web3 frontend.
+\item
+  \textbf{Chapter 5: Evaluation} analyzes system performance (timing
+  measurements, throughput analysis), security properties (privacy
+  guarantees, integrity verification, access control), and fault
+  tolerance characteristics.
+\item
+  \textbf{Chapter 6: Conclusion} summarizes the contributions, discusses
+  limitations, and outlines future research directions including scaling
+  to multiple devices and cross-chain integration.
+\end{itemize}
+
+\section{Summary}\label{summary}
+
+This chapter introduced the challenges of building privacy-preserving
+IoT data marketplaces and presented a solution that combines Sui
+blockchain, SEAL threshold encryption, and cumulative Merkle root
+chaining. The serverless Web3 architecture eliminates backend complexity
+while providing strong privacy, integrity, and decentralized access
+control. The following chapters detail the design, implementation, and
+evaluation of this system.
+
+\bookmarksetup{startatroot}
+
+\chapter{Related Work}\label{sec-related-work}
+
+This chapter surveys the existing literature and technologies relevant
+to privacy-preserving IoT data marketplaces. We begin by examining
+traditional IoT data marketplace architectures and their limitations,
+then explore how blockchain technology addresses some of these
+challenges. We review privacy-preserving technologies including
+threshold cryptography and identity-based encryption, followed by data
+integrity verification mechanisms using Merkle trees. A detailed
+comparison of smart contract platforms motivates our choice of Sui
+blockchain. Finally, we analyze related IoT-blockchain solutions and
+identify the research gap that this thesis addresses.
+
+\section{IoT Data Marketplaces}\label{iot-data-marketplaces}
+
+The proliferation of Internet of Things devices has created vast amounts
+of sensor data with significant economic value \autocite{weber2010iot}.
+IoT data marketplaces emerged as platforms to facilitate the exchange of
+sensor data between data providers (device owners) and data consumers
+(individuals or organizations seeking access to this data). Traditional
+IoT data marketplaces can be categorized into two primary models:
+centralized commercial platforms and emerging decentralized
+alternatives.
+
+\textbf{Centralized Commercial Platforms.} Major cloud providers offer
+IoT data management services that include marketplace functionality.
+Amazon Web Services IoT Core, Microsoft Azure IoT Hub, and Google Cloud
+IoT provide infrastructure for device connectivity, data ingestion, and
+access control. These platforms operate as trusted intermediaries where
+data providers upload sensor readings to cloud storage, and data
+consumers purchase access through subscription models or pay-per-query
+APIs. While these centralized platforms offer ease of use and
+integration with existing cloud ecosystems, they introduce several
+critical limitations.
+
+First, centralized platforms create \textbf{single points of failure}.
+System outages, database compromises, or infrastructure attacks can
+render all stored data inaccessible. Second, they require \textbf{trust
+in the platform operator} to correctly enforce access control policies,
+handle data securely, and not monetize user data beyond agreed terms.
+Third, \textbf{privacy risks} are inherent, as platforms typically store
+data in plaintext or with encryption keys under their control, creating
+attractive targets for attackers. Fourth, \textbf{vendor lock-in} occurs
+as data and access policies become tightly coupled to proprietary APIs
+and storage formats.
+
+\textbf{Early Decentralized Approaches.} Recognition of these
+limitations led to early decentralized data marketplace proposals. The
+IOTA Data Marketplace, announced in 2017, aimed to create a
+decentralized IoT data exchange using the Tangle distributed ledger
+\autocite{popov2018tangle}. However, the IOTA approach focused primarily
+on micropayments for data access rather than addressing
+privacy-preserving storage and fine-grained access control. Data
+encryption remained the responsibility of individual participants, and
+the platform provided limited mechanisms for verifiable data integrity.
+
+Ocean Protocol represents another approach to decentralized data
+marketplaces, introducing the concept of ``datatokens'' for access
+control \autocite{mcconaghy2022ocean}. While Ocean Protocol provides
+sophisticated mechanisms for data pricing and exchange, it is not
+specifically optimized for IoT data streams. The platform's
+Ethereum-based architecture (discussed in detail in Section 2.6) faces
+scalability challenges when handling high-frequency sensor data
+submissions.
+
+\textbf{Limitations of Existing Marketplaces.} Current IoT data
+marketplace solutions, whether centralized or decentralized, face common
+challenges that this thesis addresses:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Privacy guarantees:} Most platforms lack built-in
+  privacy-preserving mechanisms, requiring data to be stored in
+  plaintext or relying on simple encryption that complicates multi-party
+  access.
+\item
+  \textbf{Access control flexibility:} Centralized platforms use
+  role-based or API-key-based access control that cannot be
+  cryptographically verified by participants. Decentralized alternatives
+  often lack fine-grained, programmable access policies.
+\item
+  \textbf{Data integrity verification:} While some platforms provide
+  checksums or signatures for individual data points, few offer
+  mechanisms to verify the completeness and chronological ordering of
+  historical data streams.
+\item
+  \textbf{Trust assumptions:} Even ``decentralized'' platforms often
+  require trusted intermediaries for key management, data storage, or
+  access policy enforcement.
+\end{enumerate}
+
+The following sections examine technologies that address these
+limitations: blockchain for decentralized consensus and immutable
+storage, privacy-preserving cryptographic techniques, and data integrity
+verification mechanisms.
+
+\section{Blockchain for IoT Systems}\label{blockchain-for-iot-systems}
+
+Blockchain technology has emerged as a promising solution for addressing
+the centralization and trust challenges inherent in traditional IoT
+architectures \autocite{christidis2016blockchains}. A blockchain is a
+distributed ledger that maintains an append-only record of transactions,
+secured through cryptographic hashing and consensus mechanisms. By
+eliminating central authorities and providing transparent, immutable
+records, blockchain offers several potential benefits for IoT data
+management.
+
+\textbf{Why Blockchain for IoT?} Christidis and Devetsikiotis
+\autocite*{christidis2016blockchains} identify three key properties of
+blockchain that align well with IoT requirements. First,
+\textbf{decentralization} eliminates single points of failure by
+distributing data and computation across multiple nodes. No single
+entity controls the network, reducing risks of censorship or
+manipulation. Second, \textbf{immutability} ensures that once data is
+written to the blockchain, it cannot be altered without detection. This
+property is particularly valuable for audit trails and compliance in IoT
+applications. Third, \textbf{transparency} enables all participants to
+verify the current state and history of the system, creating trust
+without requiring a central authority.
+
+Smart contracts---self-executing programs deployed on
+blockchains---enable \textbf{programmable access control policies}.
+Rather than trusting a platform operator to enforce access rules, these
+rules execute deterministically on-chain, verified by the blockchain's
+consensus mechanism. This capability is especially relevant for IoT data
+marketplaces, where access permissions may need to change dynamically
+based on payments, time windows, or other conditions.
+
+\textbf{Blockchain-IoT Architectures.} Dorri et al.
+\autocite*{dorri2017blockchain} propose using blockchain as a
+distributed ledger for managing IoT device communications in smart home
+environments. Their architecture employs a private blockchain where each
+home operates a miner node, with transactions representing device
+interactions. While this approach improves security compared to
+centralized cloud platforms, it introduces significant computational
+overhead unsuitable for resource-constrained IoT devices.
+
+A comprehensive survey by Mathur et al. \autocite*{mathur2023survey}
+examines blockchain applications across healthcare IoT, smart cities,
+supply chain, and industrial IoT. The survey identifies a common
+pattern: using blockchain as an immutable audit log while keeping actual
+data off-chain due to storage costs and throughput limitations. Many
+solutions store only data hashes or metadata on-chain, with encrypted
+data residing in separate storage systems (IPFS, cloud storage, or local
+databases). This hybrid approach, while pragmatic, reintroduces trust
+assumptions about the off-chain storage layer.
+
+\textbf{Scalability and Performance Challenges.} Integrating blockchain
+with IoT introduces several technical challenges. First,
+\textbf{transaction throughput} becomes a bottleneck. Early blockchain
+platforms like Bitcoin (7 TPS) and Ethereum (15 TPS) cannot support
+high-frequency sensor data submissions from numerous devices. Second,
+\textbf{transaction costs} (gas fees) make frequent small transactions
+economically infeasible, particularly during network congestion when
+fees can exceed tens of dollars per transaction. Third, \textbf{latency}
+is problematic for real-time applications; Ethereum's 12-second block
+time and 15-minute probabilistic finality make it unsuitable for
+time-sensitive IoT control systems.
+
+Fourth, \textbf{storage constraints} present challenges. Storing raw IoT
+sensor data directly on-chain is prohibitively expensive. For example,
+storing 1 MB on Ethereum costs thousands of dollars in gas fees. This
+economic reality forces most blockchain-IoT solutions to store data
+off-chain, diminishing the security benefits of blockchain's
+immutability. Fifth, \textbf{resource limitations} on IoT devices
+themselves mean that devices typically cannot run full blockchain nodes
+or perform complex cryptographic operations required for consensus
+participation.
+
+\textbf{Consensus Mechanisms and Energy Consumption.} Traditional
+proof-of-work consensus mechanisms consume substantial energy, making
+them inappropriate for energy-constrained IoT deployments. While
+proof-of-stake and Byzantine fault-tolerant consensus algorithms reduce
+energy consumption, they introduce different trade-offs in terms of
+decentralization, finality guarantees, and throughput. The choice of
+consensus mechanism significantly impacts the feasibility of
+blockchain-IoT integration.
+
+\textbf{Next-Generation Blockchain Platforms.} Recognition of these
+limitations has driven development of next-generation blockchain
+platforms designed for higher throughput and lower costs. Examples
+include directed acyclic graph (DAG) architectures like IOTA's Tangle
+\autocite{popov2018tangle}, which eliminates blocks and miners in favor
+of a graph structure where each transaction validates two previous
+transactions. However, IOTA faced criticism for security vulnerabilities
+and reliance on a centralized ``Coordinator'' node.
+
+Object-centric blockchain architectures, such as Sui (detailed in
+Section 2.6), represent another approach. By modeling assets and data as
+independent objects rather than maintaining global account state, these
+platforms enable parallel transaction processing and improved
+throughput. Understanding these architectural differences is crucial for
+selecting an appropriate blockchain platform for IoT data marketplace
+applications.
+
+The next section examines privacy-preserving technologies that
+complement blockchain's transparency and immutability properties by
+enabling encrypted data sharing with fine-grained access control.
+
+\section{Privacy-Preserving Technologies for
+IoT}\label{privacy-preserving-technologies-for-iot}
+
+While blockchain provides transparency and immutability, IoT
+applications often handle sensitive data requiring confidentiality.
+Healthcare monitoring devices collect private medical information, smart
+home sensors reveal occupancy patterns, and industrial IoT exposes
+proprietary manufacturing data. Privacy-preserving technologies enable
+secure data sharing where only authorized parties can access plaintext
+while the data remains encrypted for all others.
+
+\textbf{Symmetric vs.~Asymmetric Encryption.} Traditional symmetric
+encryption (AES, ChaCha20) offers high performance but requires secure
+key distribution between data providers and consumers. In IoT data
+marketplaces with dynamic access patterns, distributing and updating
+symmetric keys for each new authorized consumer becomes operationally
+complex. Asymmetric encryption (RSA, ECC) simplifies key distribution
+through public-key cryptography, where data is encrypted with a
+recipient's public key and decrypted with their private key. However,
+standard asymmetric encryption requires knowing each recipient's public
+key in advance, limiting flexibility for marketplace scenarios where
+access rights change frequently.
+
+\textbf{Identity-Based Encryption (IBE).} Boneh and Franklin
+\autocite*{boneh2001ibe} introduced identity-based encryption, which
+addresses the key distribution challenges of traditional public-key
+cryptography. In IBE schemes, any arbitrary string (email address,
+device ID, blockchain address) can serve as a public key. A trusted
+Private Key Generator (PKG) possesses a master secret key and derives
+private keys for identities upon request.
+
+The Boneh-Franklin IBE scheme uses bilinear pairings on elliptic curves
+(specifically the Weil pairing) to enable this functionality. An
+encryptor only needs the system's public parameters and the recipient's
+identity string to encrypt data; the recipient requests their private
+key from the PKG using proof of identity ownership. This eliminates the
+need for public-key certificates and simplifies key management in
+dynamic environments.
+
+For IoT data marketplaces, IBE offers significant advantages. Device
+owners can encrypt data using consumer identities (e.g., blockchain
+wallet addresses) without prior interaction. When a consumer purchases
+access, they receive the corresponding private key to decrypt relevant
+data batches. This approach naturally aligns with marketplace dynamics
+where access rights are granted programmatically.
+
+\textbf{Attribute-Based Encryption (ABE).} Sahai and Waters
+\autocite*{sahai2005fuzzy} extended identity-based encryption to support
+more flexible access policies through Attribute-Based Encryption. In ABE
+schemes, ciphertexts and private keys are associated with sets of
+attributes or access policies. Decryption succeeds only when the key's
+attributes satisfy the ciphertext's access policy (Key-Policy ABE) or
+vice versa (Ciphertext-Policy ABE).
+
+ABE enables fine-grained access control where data can be encrypted for
+``any doctor in cardiology department'' or ``any device with security
+clearance level 3 or higher.'' While more expressive than IBE, ABE
+schemes typically involve higher computational overhead and more complex
+key management. For IoT scenarios with resource-constrained devices,
+this additional complexity may be prohibitive.
+
+\textbf{Access Control Models for Encrypted IoT Data.} Several access
+control approaches exist for encrypted data sharing:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Role-Based Access Control (RBAC)} assigns permissions based on
+  user roles (admin, viewer, editor). Traditional RBAC assumes a trusted
+  access control server, reintroducing centralization.
+\item
+  \textbf{Attribute-Based Access Control (ABAC)} extends RBAC with
+  fine-grained policies based on subject attributes, resource
+  attributes, and environmental conditions. When combined with ABE, ABAC
+  enables cryptographically enforced access policies.
+\item
+  \textbf{Capability-Based Access Control} uses unforgeable tokens
+  (capabilities) that grant specific access rights. In blockchain
+  contexts, these capabilities can be represented as smart contract
+  permissions or cryptographic credentials.
+\end{enumerate}
+
+\textbf{Proxy Re-Encryption (PRE).} An alternative approach to flexible
+access control is proxy re-encryption, where a semi-trusted proxy can
+transform ciphertexts encrypted under one public key into ciphertexts
+encrypted under another public key, without learning the plaintext.
+While PRE offers advantages for revocation and re-sharing scenarios, it
+introduces additional infrastructure requirements and trust assumptions
+about the proxy entity.
+
+\textbf{Why IBE for This Work.} This thesis adopts identity-based
+encryption for several reasons. First, blockchain wallet addresses serve
+naturally as identities, enabling seamless integration between access
+control (managed by smart contracts) and decryption (managed by IBE key
+servers). Second, IBE provides a favorable balance between flexibility
+and performance compared to more complex ABE schemes. Third, the
+threshold variant of IBE (discussed in Section 2.4) enables
+decentralized key management without a single trusted Private Key
+Generator, addressing a critical vulnerability of standard IBE.
+
+The next section examines threshold cryptography techniques that
+distribute trust across multiple parties, eliminating single points of
+failure in key management.
+
+\section{Threshold Cryptography and Key
+Management}\label{threshold-cryptography-and-key-management}
+
+A fundamental vulnerability in cryptographic systems is the compromise
+or loss of secret keys. Whether through server breaches, insider
+threats, or hardware failures, single points of failure in key
+management can compromise entire systems. Threshold cryptography
+distributes cryptographic operations across multiple parties such that a
+threshold number of parties must cooperate to perform the operation,
+while fewer parties cannot succeed even by colluding.
+
+\textbf{Shamir's Secret Sharing.} The foundational work in threshold
+cryptography is Shamir's secret sharing scheme
+\autocite{shamir1979secret}, which solves the problem of dividing a
+secret \(S\) into \(n\) shares such that:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Any \(k\) or more shares can reconstruct the secret \(S\)
+\item
+  Any \(k-1\) or fewer shares reveal absolutely no information about
+  \(S\)
+\end{enumerate}
+
+Shamir's scheme achieves this using polynomial interpolation. A
+polynomial of degree \(k-1\) is constructed where the constant term is
+the secret \(S\). The polynomial is evaluated at \(n\) distinct points
+to generate \(n\) shares. By Lagrange interpolation, any \(k\) points
+uniquely determine the polynomial (and thus \(S\)), while \(k-1\) points
+leave infinitely many possible polynomials.
+
+For example, in a \((2,3)\) threshold scheme, a secret is split into 3
+shares where any 2 shares can reconstruct the secret, but a single share
+reveals nothing. This provides both \textbf{fault tolerance} (the system
+survives one server failure) and \textbf{security} (compromising one
+server is insufficient for an attacker).
+
+\textbf{Threshold Signatures and Encryption.} Shamir's secret sharing
+provides the foundation for threshold variants of cryptographic
+operations:
+
+\textbf{Threshold Signatures:} Multiple parties collectively hold shares
+of a signing key. To produce a valid signature, at least \(k\) of \(n\)
+parties must participate in a distributed signing protocol. No single
+party possesses sufficient information to forge signatures
+independently. This approach is widely used in cryptocurrency
+multi-signature wallets and decentralized key management systems.
+
+\textbf{Threshold Encryption:} The decryption key is distributed across
+multiple parties. To decrypt a ciphertext, at least \(k\) parties must
+each produce a partial decryption using their key share. These partial
+decryptions are combined to recover the plaintext. Critically, fewer
+than \(k\) partial decryptions are cryptographically useless---colluding
+parties below the threshold cannot decrypt.
+
+\textbf{Threshold Identity-Based Encryption.} Extending IBE to the
+threshold setting addresses the vulnerability of centralized Private Key
+Generators. In standard IBE, the PKG is a single point of failure and
+trust---it can generate private keys for any identity, enabling it to
+decrypt all ciphertexts. Threshold IBE distributes the master secret key
+across \(n\) key servers using secret sharing. Identity-based private
+key generation and decryption require cooperation of at least \(k\)
+servers.
+
+The SEAL (Sui Encryption And Listing) framework employed in this thesis
+implements threshold IBE using the Boneh-Franklin scheme over the
+BLS12-381 elliptic curve. A \((2,3)\) threshold configuration means:
+
+\begin{itemize}
+\tightlist
+\item
+  3 independent key servers each hold a share of the master secret key
+\item
+  Any 2 servers can cooperate to enable decryption
+\item
+  A single compromised server cannot decrypt data
+\item
+  The system remains operational with 1 server offline (fault tolerance)
+\end{itemize}
+
+\textbf{Byzantine Fault Tolerance Considerations.} Threshold systems
+must handle not only honest-but-curious participants (who follow
+protocols but may attempt to learn secrets) but also Byzantine faults
+where participants actively deviate from protocols. For threshold
+decryption in the \((2,3)\) setting, an adversary must compromise 2 of 3
+servers to succeed, providing security against single-server compromise.
+
+\textbf{Distributed Key Management for Blockchain Systems.} Threshold
+cryptography aligns naturally with blockchain's decentralization
+philosophy. Rather than trusting a single key management server,
+threshold schemes distribute trust across multiple independent
+operators. In the context of this thesis, key servers can verify access
+permissions by querying the blockchain before releasing decryption
+shares, creating a \textbf{blockchain-gated decryption} model where:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Access policies are enforced by blockchain smart contracts
+\item
+  Key servers verify these policies before participating in decryption
+\item
+  No single entity can unilaterally grant or deny access
+\end{enumerate}
+
+\textbf{Key Management Challenges in IoT.} For IoT applications,
+threshold key management offers several advantages over centralized or
+local key storage:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{No single point of failure:} Device owners don't need to trust
+  a single key server or manage keys themselves
+\item
+  \textbf{Availability:} The system remains operational despite server
+  failures or network partitions affecting some (but not all) key
+  servers
+\item
+  \textbf{Separation of concerns:} Key management is delegated to
+  specialized servers, rather than burdening resource-constrained IoT
+  devices
+\item
+  \textbf{Auditability:} Key server operations can be logged and
+  monitored, with blockchain access control providing transparent policy
+  enforcement
+\end{enumerate}
+
+\textbf{Performance Trade-offs.} Threshold cryptography introduces
+computational and communication overhead compared to centralized
+schemes. Each decryption requires network communication with multiple
+key servers and combining partial decryptions. However, for IoT data
+marketplace applications where decryption is performed by data consumers
+(not resource-constrained devices), this overhead is acceptable compared
+to the security benefits of distributed trust.
+
+The next section examines data integrity verification mechanisms,
+particularly Merkle trees and their variants, which enable efficient
+cryptographic proofs that data has not been tampered with.
+
+\section{Data Integrity and Merkle
+Trees}\label{data-integrity-and-merkle-trees}
+
+Ensuring data integrity---verifying that data has not been modified,
+corrupted, or tampered with---is crucial for IoT applications where
+sensor readings influence critical decisions. Cryptographic hash
+functions provide integrity verification by producing fixed-size digests
+of data such that any modification produces a different hash value.
+However, verifying integrity of large datasets by hashing each element
+individually becomes computationally expensive. Merkle trees provide an
+efficient solution.
+
+\textbf{Merkle Tree Structure.} Merkle \autocite*{merkle1988digital}
+introduced hash trees as a method for efficiently verifying the
+integrity of large datasets. A Merkle tree is a binary tree where:
+
+\begin{itemize}
+\tightlist
+\item
+  Leaf nodes contain hashes of data blocks: \(H(\text{data}_i)\)
+\item
+  Internal nodes contain hashes of their children's concatenated hashes:
+  \(H(H_{\text{left}} \parallel H_{\text{right}})\)
+\item
+  The root node (Merkle root) represents a cryptographic commitment to
+  all data in the tree
+\end{itemize}
+
+To verify that a specific data block belongs to the tree, one only needs
+the block, the Merkle root, and a logarithmic-size \textbf{Merkle proof}
+(authentication path). The proof consists of sibling hashes along the
+path from the leaf to the root. The verifier hashes the data block, then
+iteratively hashes with siblings, reconstructing the path to the root.
+If the computed root matches the trusted Merkle root, the data is
+verified as authentic. This requires \(O(\log n)\) hash operations for a
+tree with \(n\) leaves, compared to \(O(n)\) for naive hash list
+verification.
+
+\textbf{Git's Hash Chain Architecture.} A practical example of
+cryptographic hash chaining for tamper-evident version control is Git
+\autocite{chacon2014progit}. Git employs a sophisticated combination of
+Merkle-tree-like structures and hash chaining. Each Git commit object
+contains:
+
+\begin{itemize}
+\tightlist
+\item
+  A hash of a tree object (representing the repository's directory
+  structure and file contents)
+\item
+  Hash(es) of parent commit(s)
+\item
+  Metadata (author, timestamp, commit message)
+\end{itemize}
+
+Git computes each commit's identifier by hashing all these components
+together:
+
+\[
+\text{Commit}_n = H(\text{tree}_n \parallel \text{parent\_hash} \parallel \text{metadata})
+\]
+
+This creates a tamper-evident history where modifying any historical
+commit would change its hash, which would invalidate all subsequent
+commits that reference it. Git's architecture demonstrates that hash
+chaining provides strong integrity guarantees for sequential data, a
+principle that has proven effective for millions of developers managing
+version control.
+
+The parallel to this thesis work is noteworthy: while Git chains commit
+hashes (which reference tree objects), this thesis chains Merkle roots
+directly for IoT data batches. Both approaches create append-only,
+cryptographically verifiable histories.
+
+\textbf{Blockchain Applications.} Nakamoto's Bitcoin whitepaper
+\autocite{nakamoto2008bitcoin} employs Merkle trees to efficiently
+summarize all transactions in a block. Each block header contains a
+Merkle root computed from all transaction IDs. This design enables
+Simplified Payment Verification (SPV) where lightweight clients can
+verify transaction inclusion without downloading entire blocks---they
+only need block headers and Merkle proofs.
+
+Bitcoin's blockchain structure itself forms a hash chain: each block
+header includes the previous block's hash, creating an immutable
+append-only ledger. Modifying any historical transaction would
+invalidate the Merkle root, changing the block header hash, which would
+invalidate all subsequent blocks' headers. This dual use of
+cryptographic hashing (Merkle trees within blocks, hash chaining between
+blocks) provides strong integrity guarantees.
+
+\textbf{Certificate Transparency and Append-Only Logs.} Google's
+Certificate Transparency (CT) system \autocite{rfc6962} uses Merkle
+trees to create publicly auditable, append-only logs of TLS
+certificates. CT logs maintain a Merkle tree where leaves are
+certificate records. The log continuously appends new certificates,
+updating the Merkle root. Monitors can efficiently verify that the log
+is append-only by comparing Merkle roots over time---an inconsistency
+would indicate log tampering.
+
+CT introduces the concept of \textbf{Merkle consistency proofs}:
+cryptographic proofs that an older version of a Merkle tree is a prefix
+of a newer version. This mechanism detects if a log operator attempts to
+insert, remove, or modify historical entries. The Merkle root at time
+\(t_2\) commits to all entries added since the previous root at time
+\(t_1\), plus the previous entries.
+
+\textbf{Authenticated Data Structures.} Tamassia
+\autocite*{tamassia2003authenticated} surveys authenticated data
+structures where untrusted parties can answer queries about data and
+provide cryptographic proofs of correctness. Merkle trees serve as the
+foundation for many authenticated data structures, enabling verification
+of membership (proving an element is in the set), non-membership
+(proving an element is not in the set), and range queries (proving all
+elements within a range).
+
+Variations of Merkle trees include:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Sparse Merkle Trees:} Handle sparse keyspaces efficiently by
+  representing empty subtrees compactly
+\item
+  \textbf{Verkle Trees:} Use vector commitments to reduce proof sizes
+  from \(O(\log n)\) to \(O(1)\)
+\item
+  \textbf{Merkle Patricia Trees:} Used in Ethereum to store account
+  state with efficient updates and proofs
+\end{itemize}
+
+\textbf{Cumulative Merkle Root Chaining: A Novel Approach.} This thesis
+introduces \textbf{cumulative Merkle root chaining} as a technique for
+verifiable append-only IoT data streams:
+
+\[
+\text{Root}_0 = H(\text{Batch}_0)
+\]
+
+\[
+\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))
+\]
+
+By chaining Merkle roots sequentially and storing them on the Sui
+blockchain, this approach creates a tamper-evident audit trail where:
+
+\begin{itemize}
+\tightlist
+\item
+  Each batch's integrity is verifiable via standard Merkle proofs
+  (leaf-to-root verification)
+\item
+  Historical completeness is verifiable by recomputing the cumulative
+  root chain
+\item
+  Sequential ordering is cryptographically enforced (cannot reorder
+  batches)
+\item
+  Verification is fully decentralized (only requires blockchain access)
+\end{itemize}
+
+This technique enables clients to detect if a device attempts to insert
+historical data batches, skip batches, or reorder submissions---attacks
+not prevented by traditional Merkle trees alone.
+
+\textbf{Why Merkle Roots on Blockchain?} One might question whether
+using Merkle roots for data stored on-chain is redundant, since
+blockchain itself provides integrity guarantees. However, this design
+choice provides important \textbf{future scalability benefits}.
+Currently, the system stores encrypted data batches directly on the Sui
+blockchain as dynamic fields. For larger-scale deployments with higher
+data volumes, this becomes cost-prohibitive.
+
+By maintaining Merkle roots on-chain, the architecture can be extended
+to use \textbf{decentralized blob storage} like Walrus
+\autocite{walrus2024}, a protocol from Mysten Labs designed for
+efficient decentralized storage of large binary objects. Walrus uses a
+novel ``Red Stuff'' erasure coding scheme that provides data
+availability with only 4-5x replication factor, recovering data even if
+two-thirds of storage nodes fail. In a Walrus-integrated architecture:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  IoT devices store encrypted batches in Walrus (decentralized blob
+  storage)
+\item
+  Merkle roots and batch metadata remain on Sui blockchain (immutable
+  references)
+\item
+  Data consumers retrieve batches from Walrus using blockchain-stored
+  blob IDs
+\item
+  Merkle proofs verify batch integrity against on-chain roots
+\end{enumerate}
+
+This hybrid approach combines blockchain's immutability and consensus
+(for roots and metadata) with decentralized storage's cost efficiency
+(for bulk data). The Merkle root on-chain serves as a cryptographic
+commitment to off-chain data, enabling verification without trusting the
+storage layer. This pattern is increasingly common in blockchain
+applications requiring large data storage while maintaining
+decentralization and verifiability.
+
+The next section compares smart contract platforms, examining why Sui
+blockchain was selected over alternatives like Ethereum for implementing
+this IoT data marketplace architecture.
+
+\section{Smart Contract Platforms
+Comparison}\label{smart-contract-platforms-comparison}
+
+Selecting an appropriate blockchain platform is critical for IoT data
+marketplace applications. The platform must support programmable access
+control through smart contracts, provide sufficient throughput for
+frequent sensor data submissions, maintain reasonable transaction costs,
+and offer data structures suitable for IoT device representation. This
+section compares Ethereum, the dominant smart contract platform, with
+Sui, a next-generation blockchain designed for high-throughput
+applications.
+
+\subsection{Ethereum Limitations for
+IoT}\label{ethereum-limitations-for-iot}
+
+Ethereum \autocite{wood2014ethereum} pioneered general-purpose smart
+contract platforms through the Ethereum Virtual Machine (EVM) and
+Solidity programming language. However, several architectural
+characteristics make Ethereum suboptimal for IoT applications handling
+frequent data submissions from multiple devices.
+
+\textbf{Account-Based Model and Global State.} Ethereum uses an
+account-based model where the blockchain maintains global state
+representing all account balances and smart contract storage. Every
+transaction potentially modifies this global state, requiring validators
+to execute transactions sequentially to maintain consistency. For IoT
+applications where devices submit data batches independently, this
+sequential execution model creates an unnecessary bottleneck---there is
+no inherent dependency between one device's submission and another's.
+
+\textbf{Limited Throughput and Sequential Execution.} Ethereum's
+throughput is constrained to approximately 15-30 transactions per second
+(TPS). This limitation stems from the sequential transaction processing
+model and the need for all validators to re-execute every transaction
+\autocite{buterin2020gasper}. For an IoT marketplace with hundreds or
+thousands of devices submitting data every 60 seconds, this throughput
+is insufficient. Even with optimistic scenarios, supporting 100 devices
+submitting simultaneously would require 6-7 seconds of network capacity,
+risking congestion during peak usage.
+
+\textbf{Variable and High Transaction Costs.} Ethereum's gas fee
+mechanism uses auction-based pricing where users bid for block space
+during congestion. While typical transaction costs may be \$0.50-\$2.00
+during low network activity, fees can spike to \$50-\$100 or more during
+periods of high demand (as observed during DeFi activity in 2020-2021
+and NFT drops). For IoT devices submitting data regularly (60-second
+intervals), unpredictable and potentially high costs make Ethereum
+economically infeasible for continuous operation.
+
+\textbf{Storage Model Limitations.} Solidity's storage model uses
+mappings and arrays as primary data structures. Storing nested data
+(such as a device's whitelist of authorized users plus a collection of
+timestamped encrypted batches) requires complex workarounds. Developers
+typically use nested mappings like
+\texttt{mapping(address\ =\textgreater{}\ mapping(uint256\ =\textgreater{}\ Batch))},
+which lack native iteration support and complicate data retrieval
+patterns common in IoT applications.
+
+\textbf{Latency and Finality.} Ethereum's block time averages 12
+seconds, with probabilistic finality requiring approximately 15 minutes
+(64-95 epochs) under the Gasper consensus protocol
+\autocite{buterin2020gasper}. While this latency is acceptable for
+financial transactions, it creates delays for IoT applications where
+access control changes or data submissions need confirmation before
+proceeding to subsequent operations.
+
+\textbf{EVM Constraints.} The EVM imposes constraints including stack
+depth limits (1024), gas limits per transaction, and the lack of native
+support for advanced cryptographic operations (such as BLS signatures or
+pairing-based cryptography used in IBE). While possible through
+precompiled contracts or libraries, these operations incur significant
+gas costs that make them impractical for frequent use.
+
+\subsection{Sui Blockchain Advantages}\label{sui-blockchain-advantages}
+
+Sui is a next-generation blockchain developed by Mysten Labs
+specifically addressing throughput, latency, and programmability
+limitations of earlier platforms \autocite{sui2023whitepaper}. Several
+architectural innovations make Sui particularly suitable for IoT data
+marketplace applications.
+
+\textbf{Object-Centric Data Model.} Sui's core innovation is replacing
+the account-based model with an object-centric model. Every asset, data
+structure, or entity on Sui is represented as an independent Move object
+with a unique identifier. Each object has an owner (address, another
+object, or shared/immutable status), type information, and mutable
+fields. For IoT applications, each device naturally maps to a Move
+object containing its metadata, whitelist, and data batch history as
+dynamic fields.
+
+This object-centric model enables \textbf{parallel transaction
+processing}: transactions operating on different objects (e.g., two
+devices submitting data simultaneously) execute concurrently without
+conflicts. Only transactions touching the same shared objects require
+consensus ordering, while independent transactions proceed in parallel.
+
+\textbf{Mysticeti Consensus for Low Latency.} Sui employs the Mysticeti
+consensus protocol \autocite{mysticeti2023}, a DAG-based Byzantine
+consensus mechanism achieving sub-second finality. Mysticeti-C reaches
+the theoretical lower bound of 3 message rounds for consensus,
+delivering \textasciitilde400ms latency in wide-area network
+deployments. This represents a 30x improvement over Ethereum's finality
+time, enabling responsive IoT applications where devices receive
+confirmation quickly after data submission.
+
+Importantly, Mysticeti distinguishes between owned-object transactions
+(operated on by a single owner) and shared-object transactions
+(requiring consensus). For the common case of devices submitting
+encrypted batches to their own device objects, Sui uses fast-path
+execution without full consensus, achieving even lower latency.
+
+\textbf{Throughput Scalability.} Sui's parallel execution model enables
+horizontal scalability. Benchmark results demonstrate throughput
+exceeding 100,000 TPS for independent transactions on owned objects,
+with graceful degradation for workloads involving shared objects. This
+throughput is sufficient for IoT marketplaces with thousands of devices,
+each submitting data at 60-second intervals, without network congestion.
+
+\textbf{Predictable and Low Transaction Costs.} Sui's gas mechanism uses
+a reference gas price updated through on-chain governance. Transaction
+costs remain consistently low (\textasciitilde\$0.001-\$0.002 per
+transaction) regardless of network load. This predictability enables IoT
+device operators to budget operational costs accurately, unlike
+Ethereum's volatile fee market. For devices submitting 1,440 times per
+day (every 60 seconds), annual costs would be approximately \$2-\$3 per
+device---economically viable for commercial deployments.
+
+\textbf{Move Language and Resource Safety.} Sui uses the Move
+programming language \autocite{blackshear2019move}, designed with
+resource-oriented semantics. Move's type system enforces that resources
+(e.g., currency, access tokens, device objects) cannot be duplicated or
+accidentally destroyed---they can only be moved between storage
+locations. This prevents entire classes of vulnerabilities common in
+Solidity, such as reentrancy attacks, integer overflows (with checked
+arithmetic), and unintended state corruption.
+
+Move's module system and generics enable expressive contract design
+without sacrificing safety. The language includes features particularly
+useful for IoT applications:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Dynamic fields:} Attach arbitrary key-value pairs to objects
+  without redeploying contracts, enabling flexible whitelist storage and
+  batch indexing
+\item
+  \textbf{Object wrapping and ownership:} Create complex ownership
+  hierarchies where objects own other objects
+\item
+  \textbf{Capabilities pattern:} Type-safe representation of permissions
+  and access rights
+\end{itemize}
+
+\textbf{Dynamic Fields for Flexible Storage.} Unlike Solidity's
+mappings, Sui's dynamic fields provide native support for attaching
+heterogeneous data to objects. For a device object, this means storing
+both a whitelist (set of authorized users) and encrypted batches
+(indexed by timestamp) as separate dynamic field types without complex
+nested mappings. Dynamic fields support efficient iteration and
+querying, simplifying frontend applications that need to retrieve device
+history.
+
+\subsection{Decision Rationale}\label{decision-rationale}
+
+Table~\ref{tbl-platform-comparison} summarizes the technical comparison
+between Ethereum and Sui across dimensions relevant to IoT data
+marketplaces.
+
+\begin{longtable}[]{@{}llll@{}}
+\caption{Platform Comparison for IoT Data
+Marketplaces}\label{tbl-platform-comparison}\tabularnewline
+\toprule\noalign{}
+Feature & Ethereum & Sui & Advantage \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Feature & Ethereum & Sui & Advantage \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Data Model & Account-based & Object-centric & Sui \\
+Throughput & 15-30 TPS & 100,000+ TPS & Sui \\
+Finality & 15 minutes & 400ms & Sui \\
+Gas Cost & Variable (\$0.50-\$50+) & Fixed Low (\textasciitilde\$0.001)
+& Sui \\
+Parallel TX & No & Yes & Sui \\
+Storage & Nested mappings & Dynamic fields & Sui \\
+Language & Solidity & Move & Sui \\
+Language Safety & Medium & High & Sui \\
+Ecosystem Maturity & High & Growing & Ethereum \\
+\end{longtable}
+
+\textbf{Why Sui for This Thesis.} Based on this analysis, Sui was
+selected for the following reasons:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Object model maps naturally to IoT devices:} Each device as an
+  independent Move object with dynamic fields for whitelist and batches
+  aligns with IoT marketplace semantics better than Ethereum's global
+  state model.
+\item
+  \textbf{Parallel execution is critical:} Multiple devices submitting
+  data concurrently benefits from Sui's parallel processing. Ethereum's
+  sequential execution would create bottlenecks as the number of devices
+  scales.
+\item
+  \textbf{Low and predictable costs enable frequent submissions:} The
+  60-second batch submission pattern requires \textasciitilde1,440
+  transactions per device daily. Sui's consistent \$0.001 transaction
+  cost makes this economically viable, while Ethereum's variable fees
+  could make operation cost-prohibitive during congestion.
+\item
+  \textbf{Dynamic fields simplify whitelist and batch storage:} Sui's
+  native support for dynamic fields eliminates the complexity of nested
+  Solidity mappings, resulting in cleaner smart contract code and
+  simpler frontend queries.
+\item
+  \textbf{Move prevents common vulnerabilities:} Resource safety,
+  checked arithmetic, and the absence of reentrancy vulnerabilities
+  reduce security risks in access control and payment logic.
+\item
+  \textbf{Fast finality supports responsive applications:} 400ms
+  finality enables real-time user interface updates when access
+  permissions change or new data arrives, improving user experience
+  compared to Ethereum's 15-minute wait times.
+\end{enumerate}
+
+\textbf{Trade-offs Acknowledged.} The primary trade-off is ecosystem
+maturity. Ethereum benefits from extensive tooling, libraries, developer
+documentation, and a large community. Sui, being newer, has a smaller
+ecosystem. However, for research exploring novel architectures, the
+technical advantages outweigh ecosystem maturity concerns. Furthermore,
+Sui's growing adoption and Mysten Labs' active development provide
+confidence in long-term platform viability.
+
+The next section examines related IoT-blockchain-encryption solutions,
+comparing their architectures with the approach presented in this
+thesis.
+
+\section{Related IoT-Blockchain-Encryption
+Solutions}\label{related-iot-blockchain-encryption-solutions}
+
+Several projects have explored combining blockchain technology with IoT
+data management and encryption. This section surveys notable solutions,
+analyzing their strengths and limitations relative to the architecture
+presented in this thesis.
+
+\textbf{IOTA and the Tangle.} IOTA \autocite{popov2018tangle} represents
+a radically different distributed ledger architecture using a directed
+acyclic graph (DAG) called the Tangle instead of a traditional
+blockchain. In the Tangle, each transaction validates two previous
+transactions, theoretically enabling feeless transactions and
+scalability proportional to network activity. IOTA positions itself
+specifically for IoT micropayments and data marketplaces.
+
+However, IOTA faces several limitations for privacy-preserving data
+sharing. First, the platform provides no built-in encryption or
+fine-grained access control---data encryption is left entirely to
+application developers. Second, IOTA historically relied on a
+centralized ``Coordinator'' node to prevent certain attacks,
+contradicting decentralization principles (though IOTA 2.0 aims to
+remove this). Third, the Tangle's security model struggled with low
+transaction volumes, ironically making it less secure when IoT adoption
+is sparse. Fourth, lacking smart contract programmability in early
+versions limited flexible access policies, though recent additions
+provide basic scripting capabilities.
+
+\textbf{Ocean Protocol.} Ocean Protocol \autocite{mcconaghy2022ocean}
+implements a sophisticated data marketplace with tokenized access
+control through ``datatokens.'' Data publishers create ERC-20 tokens
+representing access rights to datasets, which can be bought, sold, and
+traded on decentralized exchanges. Ocean's ``Compute-to-Data'' feature
+enables privacy-preserving analytics where computation runs on data
+without exposing raw data.
+
+While Ocean excels at marketplace economics and data monetization, it
+faces limitations for IoT applications. First, Ocean is not
+IoT-specific---its architecture targets general data marketplaces rather
+than high-frequency sensor data streams. Second, being Ethereum-based,
+it inherits Ethereum's throughput and cost limitations discussed in
+Section 2.6. Frequent sensor data submissions would incur prohibitive
+gas costs. Third, Ocean lacks threshold encryption; access control
+relies on token ownership rather than cryptographically enforced
+decryption policies. Fourth, the platform provides no mechanisms for
+verifiable data integrity through cumulative Merkle chaining or similar
+techniques for append-only streams.
+
+\textbf{IoTeX.} IoTeX \autocite{iotex2024whitepaper} builds an
+IoT-focused blockchain platform emphasizing device identity, trusted
+hardware, and privacy. IoTeX 2.0 evolved toward a modular Decentralized
+Physical Infrastructure Network (DePIN) platform. The platform includes
+W3bstream for off-chain computation on IoT data, enabling devices to
+trigger blockchain actions based on sensor readings.
+
+IoTeX's strengths include IoT-specific tooling, device identity
+management, and growing DePIN ecosystem adoption. However, architectural
+differences limit its suitability for this thesis's requirements. First,
+IoTeX uses an account-based blockchain model similar to Ethereum,
+lacking the object-centric advantages of Sui for representing
+independent devices. Second, the platform does not employ threshold
+encryption for decentralized key management---privacy relies primarily
+on trusted execution environments (TEEs) in devices. Third, IoTeX does
+not provide cumulative Merkle root chaining or equivalent mechanisms for
+verifiable historical data completeness. Fourth, while W3bstream enables
+sophisticated IoT applications, it introduces additional off-chain
+infrastructure complexity.
+
+\textbf{Oasis Network.} Oasis Network \autocite{oasis2023docs} focuses
+on privacy-preserving smart contracts through Trusted Execution
+Environments (TEEs). The platform separates consensus (handled by the
+consensus layer) from execution (handled by privacy-preserving
+ParaTimes). Confidential ParaTimes use Intel SGX or other TEEs to
+execute smart contracts on encrypted data without revealing data to node
+operators.
+
+Oasis's TEE-based approach provides strong confidentiality guarantees
+but differs fundamentally from this thesis's threshold cryptography
+approach. TEE-based systems require trusting hardware manufacturers
+(Intel, AMD) and are vulnerable to side-channel attacks and hardware
+bugs (as seen with Spectre and Meltdown). In contrast, threshold
+encryption provides security through cryptographic assumptions rather
+than hardware trust. Additionally, Oasis is not IoT-specific---its
+architecture targets general confidential computing rather than IoT data
+marketplace requirements. The platform lacks cumulative Merkle chaining
+for data integrity and does not emphasize object-centric device
+representation.
+
+\textbf{Streamr Network.} Streamr \autocite{streamr2017whitepaper}
+implements a decentralized publish-subscribe network for real-time data
+streams. Publishers send data to topics, and subscribers receive data
+through a peer-to-peer network of broker nodes incentivized by DATA
+tokens. Streamr's focus on real-time streaming differentiates it from
+storage-focused blockchain solutions.
+
+Streamr excels at low-latency data distribution and has demonstrated
+real-world adoption in automotive and smart city applications. However,
+it lacks several features central to this thesis. First, Streamr
+provides no threshold encryption---subscribers receive decryption keys
+directly, creating key management challenges for dynamic access control.
+Second, the platform focuses on streaming rather than verifiable
+storage; there is no cumulative Merkle chaining or blockchain-anchored
+integrity verification for historical data. Third, access control is
+less programmable than smart contract-based approaches, limiting
+flexibility for marketplace scenarios. Fourth, while Streamr integrates
+with Ethereum for payments, it does not leverage blockchain's
+immutability for storing encrypted data and integrity proofs.
+
+Table~\ref{tbl-related-solutions} compares these platforms with the
+solution presented in this thesis across key dimensions.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1163}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1395}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2442}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1860}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1744}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1395}}@{}}
+\caption{Comparison of Related IoT-Blockchain
+Solutions}\label{tbl-related-solutions}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Solution
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Blockchain
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Threshold Encryption
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Merkle Chaining
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+IoT-Optimized
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Serverless
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Solution
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Blockchain
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Threshold Encryption
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Merkle Chaining
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+IoT-Optimized
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Serverless
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+IOTA & ✓ (Tangle DAG) & ✗ & ✗ & ✓ & ✗ \\
+Ocean & ✓ (Ethereum) & ✗ & ✗ & ✗ & ✗ \\
+IoTeX & ✓ (EVM) & ✗ & ✗ & ✓ & ✗ \\
+Oasis & ✓ & ✗ (TEE instead) & ✗ & ✗ & ✗ \\
+Streamr & Partial & ✗ & ✗ & ✓ & ✗ \\
+\textbf{This Work} & ✓ (Sui) & ✓ (SEAL 2-of-3) & ✓ (Novel) & ✓ & ✓ \\
+\end{longtable}
+
+The final section synthesizes these observations to articulate the
+specific research gap addressed by this thesis.
+
+\section{Summary: Research Gap and
+Contributions}\label{summary-research-gap-and-contributions}
+
+This chapter surveyed existing technologies and solutions for IoT data
+marketplaces, privacy-preserving data sharing, and blockchain-based
+architectures. While individual components exist in isolation,
+\textbf{no existing solution combines all elements necessary for a
+practical, decentralized, privacy-preserving IoT data marketplace}.
+
+\textbf{The Research Gap.} Through analysis of related work, three
+critical gaps emerge:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Lack of Integrated Threshold Encryption with Blockchain Access
+  Control.} While threshold cryptography (Section 2.4) and blockchain
+  smart contracts (Sections 2.2 and 2.6) exist independently, no IoT
+  platform integrates threshold IBE with blockchain-gated decryption
+  policies. Existing solutions either: (a) use blockchain without
+  encryption (IOTA, IoTeX), (b) use encryption without decentralized key
+  management (Ocean, Streamr), or (c) rely on trusted hardware instead
+  of cryptographic threshold schemes (Oasis). This thesis demonstrates
+  the first practical integration of SEAL threshold encryption with Sui
+  smart contracts for programmable access control.
+\item
+  \textbf{Absence of Cumulative Merkle Chaining for IoT Data Streams.}
+  While Merkle trees verify individual batch integrity (Section 2.5),
+  and blockchain provides immutability, no existing work chains Merkle
+  roots sequentially for verifiable historical completeness in IoT
+  contexts. Certificate Transparency chains Merkle trees but relies on
+  centralized log operators. Bitcoin chains block headers (containing
+  Merkle roots) but does not chain roots directly. Git chains commits
+  referencing trees, but operates in a centralized version control
+  context. This thesis introduces cumulative Merkle root chaining as a
+  novel technique enabling decentralized verification of append-only IoT
+  data streams without trusted intermediaries.
+\item
+  \textbf{Object-Centric Blockchain Architecture Underutilized for IoT.}
+  Section 2.6 established that Sui's object-centric model naturally
+  represents IoT devices as independent Move objects, enabling parallel
+  processing and dynamic field storage. However, no prior work
+  demonstrates a complete IoT data marketplace leveraging these
+  architectural advantages. Existing blockchain-IoT solutions use
+  account-based models (Ethereum, IoTeX) or DAG architectures without
+  smart contract programmability (IOTA). This thesis shows how Sui's
+  object model, Move language, and Mysticeti consensus combine to create
+  a serverless Web3 architecture specifically optimized for IoT data
+  marketplaces.
+\end{enumerate}
+
+\textbf{Novel Contributions of This Thesis.} Building on the foundation
+established in this chapter, this thesis makes four unique
+contributions:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Blockchain-Gated Threshold Decryption:} Integrates SEAL's
+  2-of-3 threshold IBE with Sui smart contracts, where key servers
+  execute on-chain \texttt{seal\_approve} functions before releasing
+  decryption shares. This creates a programmable, decentralized access
+  control model where neither smart contracts alone nor key servers
+  alone can grant access---both layers must cooperate, verified
+  cryptographically and on-chain.
+\item
+  \textbf{Cumulative Merkle Root Chaining Algorithm:} Introduces the
+  first sequential chaining of Merkle roots for IoT data integrity,
+  where
+  \(\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))\)
+  creates tamper-evident, append-only verification. This technique
+  combines intra-batch integrity (Merkle proofs) with inter-batch
+  completeness (root chaining), detecting insertion, deletion, and
+  reordering attacks that traditional Merkle trees alone cannot prevent.
+\item
+  \textbf{Serverless Web3 IoT Architecture on Sui:} Demonstrates a
+  complete system eliminating traditional backend infrastructure. The
+  Next.js frontend interacts directly with Sui blockchain via TypeScript
+  SDK for queries and transactions, with SEAL SDK for threshold
+  decryption. All persistent data (encrypted batches, Merkle roots,
+  whitelist) resides on-chain as Move objects with dynamic fields. This
+  architecture reduces operational complexity, attack surface, and
+  infrastructure costs compared to hybrid blockchain-database solutions.
+\item
+  \textbf{Future-Proof Design for Decentralized Storage:} Although the
+  current implementation stores encrypted data on-chain, the
+  architecture's use of Merkle roots enables migration to decentralized
+  blob storage (Section 2.5 discussed Walrus) without changing core
+  integrity verification logic. On-chain Merkle roots serve as
+  cryptographic commitments to off-chain data, maintaining verifiability
+  while improving cost efficiency for larger deployments---a design
+  pattern applicable beyond this specific implementation.
+\end{enumerate}
+
+\textbf{Positioning Relative to Existing Work.} Unlike IOTA (which lacks
+encryption and smart contracts), Ocean Protocol (Ethereum-based with
+high costs and no threshold crypto), IoTeX (account-based without
+cumulative Merkle chaining), Oasis (TEE-based trust assumptions), or
+Streamr (no verifiable storage), this thesis combines object-centric
+blockchain architecture, threshold encryption, cumulative integrity
+verification, and serverless Web3 design into a cohesive system
+optimized for IoT data marketplaces.
+
+The following chapters detail the system architecture (Chapter 3),
+implementation specifics (Chapter 4), and experimental evaluation
+(Chapter 5) that realize these contributions.
+
+\bookmarksetup{startatroot}
+
+\chapter*{References}\label{references}
+\addcontentsline{toc}{chapter}{References}
+
+\markboth{References}{References}
+
+\printbibliography[heading=none]
+
+
+
+
+
+\end{document}
