@@ -448,6 +448,103 @@ When an IoT provider registers a new device:
 
 The DeviceHistory object persists on-chain, enabling subsequent batch submissions and access control operations.
 
+```{mermaid}
+%%| label: fig-seq-registration
+%%| fig-cap: "Sequence diagram for device registration with wallet signature and on-chain object creation"
+%%| fig-width: 7.5
+
+sequenceDiagram
+    actor Provider as IoT Provider
+    box Web Application
+    participant UI as Web UI
+    participant Wallet as Sui Wallet
+    end
+    participant Sui as Sui Blockchain
+
+    Note over Provider,Sui: Phase 1: Wallet Connection
+
+    Provider->>UI: Click "Connect Wallet"
+    activate UI
+    UI->>Wallet: requestConnection()
+    activate Wallet
+    Wallet-->>Provider: Show connection approval popup
+    Provider->>Wallet: Approve connection
+    Wallet-->>UI: currentAccount(address, publicKey)
+    deactivate Wallet
+    UI-->>Provider: Display connected address
+    deactivate UI
+
+    Note over Provider,Sui: Phase 2: Device Information Entry
+
+    Provider->>UI: Navigate to "Add Device" page
+    activate UI
+    Provider->>UI: Enter device name
+    Provider->>UI: Enter device address
+    Provider->>UI: Select sensor types
+    UI->>UI: Validate inputs
+    Note right of UI: Check name length, address format, sensors count
+    deactivate UI
+
+    Note over Provider,Sui: Phase 3: Transaction Building & Signature
+
+    Provider->>UI: Click "Register Device"
+    activate UI
+
+    UI->>UI: Build transaction
+    UI->>UI: tx.moveCall(registry::add_device)
+    Note right of UI: Arguments: registry, device_address, name, sensors
+
+    UI->>Wallet: signAndExecuteTransaction(tx)
+    activate Wallet
+    Wallet-->>Provider: Show transaction popup
+    Note left of Provider: Move call: registry::add_device with gas fee
+
+    alt Provider Approves
+        Provider->>Wallet: Click "Approve"
+        Wallet->>Wallet: Sign with private key
+        Wallet-->>UI: signature + transactionBytes
+    else Provider Rejects
+        Provider->>Wallet: Click "Reject"
+        Wallet-->>UI: Error: User rejected
+        UI-->>Provider: Show cancellation message
+        Note over UI: Flow ends
+    end
+    deactivate Wallet
+
+    Note over UI,Sui: Phase 4: Blockchain Execution
+
+    UI->>Sui: submitTransaction(signedTx)
+    activate Sui
+
+    Sui->>Sui: Verify signature
+    Sui->>Sui: Execute registry::add_device()
+    Sui->>Sui: INSERT DeviceData in registry
+    Sui->>Sui: UPDATE owners table
+    Sui->>Sui: CREATE DeviceHistory object
+    Note right of Sui: Initialize: merkle_root empty, batch_index 0
+    Sui->>Sui: CREATE Whitelist dynamic field
+    Note right of Sui: Add owner to allowed_users
+    Sui->>Sui: emit DeviceRegistered event
+
+    Sui-->>UI: TransactionDigest + status: success
+    deactivate Sui
+
+    Note over Provider,UI: Phase 5: Success Confirmation
+
+    UI-->>Provider: Show success toast
+    UI->>UI: Navigate to dashboard
+    UI->>Sui: fetchDevices(owner_address)
+    activate Sui
+    Sui-->>UI: Device list with new device
+    deactivate Sui
+    UI-->>Provider: Display device in dashboard
+    Note left of Provider: Device ready for batch submission
+
+    deactivate UI
+
+    Note over Provider,Sui: Total time: ~5 seconds (including user approval)
+```
+
 ### Batch Submission Flow
 
 When an IoT device submits an encrypted batch:
@@ -470,6 +567,103 @@ When an IoT device submits an encrypted batch:
    - Emit `BatchSubmitted` event
 
 The encrypted batch and cumulative root are now permanently stored on-chain, queryable by authorized consumers.
+
+```{mermaid}
+%%| label: fig-seq-batch-submission
+%%| fig-cap: "Sequence diagram for IoT device batch submission with Merkle tree construction, SEAL encryption, and cumulative root chaining"
+%%| fig-width: 7.5
+
+sequenceDiagram
+    box Device
+    participant Sensors as Sensor Hardware
+    participant Device as Device Processor
+    participant Buffer as Reading Buffer
+    end
+    participant Merkle as Merkle Tree Utility
+    participant SEAL as SEAL
+    participant Sui as Sui Blockchain
+
+    Note over Sensors,Buffer: Phase 1: Data Collection (60 seconds)
+
+    loop Every 10 seconds × 6
+        Device->>Sensors: collectSnapshot()
+        activate Sensors
+        Sensors-->>Device: {temp, oxyg, co2, heart_rate, timestamp}
+        deactivate Sensors
+        Device->>Buffer: push(snapshot)
+        Note right of Buffer: Reading count: N/6
+    end
+
+    Note over Buffer: Buffer full: 6 readings collected
+
+    Note over Device,Merkle: Phase 2: Batch Processing & Merkle Tree (<1 second)
+
+    Device->>Device: createBatchPayload()
+    activate Device
+    Device->>Device: Convert to SensorReadings[] (ONE per snapshot)
+    Note right of Device: 6 snapshots to 6 SensorReading objects with multi_sensor_snapshot type
+
+    Device->>Merkle: new MerkleTree(sensorReadings[6])
+    activate Merkle
+    Merkle->>Merkle: Build tree bottom-up
+    Note right of Merkle: SHA-256 with prefixes for second preimage attack prevention
+    Merkle-->>Device: batchRootHash
+    deactivate Merkle
+    deactivate Device
+
+    Note over Device,SEAL: Phase 3: SEAL Encryption (~1 second)
+
+    Device->>Device: createKeyId()
+    Note right of Device: Key ID format: registry_id + device_address + timestamp in hex
+
+    Device->>SEAL: encrypt({data, keyId, policyId})
+    activate SEAL
+    SEAL->>SEAL: Distribute key shares (threshold: 2-of-3)
+    Note right of SEAL: 3 key servers, any 2 can decrypt
+    SEAL-->>Device: encryptedBatch
+    deactivate SEAL
+
+    Note over Device,Sui: Phase 4: Cumulative Root Calculation (<100ms)
+
+    Device->>Sui: GET DeviceHistory.merkle_root
+    activate Sui
+    Sui-->>Device: previousRoot
+    deactivate Sui
+
+    alt First batch (batch_index == 0)
+        Device->>Device: cumulativeRoot = batchRoot
+        Note right of Device: No chaining for first batch
+    else Subsequent batch (batch_index > 0)
+        Device->>Device: cumulativeRoot = chainRoots(prevRoot, batchRoot)
+        Note right of Device: SHA-256(prevRoot + batchRoot)
+    end
+
+    Note over Device,Sui: Phase 5: Blockchain Submission (3-5 seconds)
+
+    Device->>Sui: tx.moveCall(registry::submit_device_data)
+    Note right of Sui: Parameters: registry, device_history, timestamp, encrypted_data, cumulative_root
+    activate Sui
+
+    Sui->>Sui: Verify device ownership
+    Sui->>Sui: UPDATE DeviceHistory.merkle_root
+    Sui->>Sui: UPDATE DeviceHistory.last_update_timestamp
+    Sui->>Sui: INCREMENT DeviceHistory.batch_index
+    Sui->>Sui: ADD dynamic field {timestamp: encrypted_batch}
+    Note right of Sui: Store encrypted batch, emit BatchSubmitted event
+
+    Sui-->>Device: TransactionDigest
+    deactivate Sui
+
+    Note over Device,Buffer: Phase 6: Cleanup & Next Cycle
+
+    Device->>Buffer: clear()
+    Note right of Buffer: Reset for next batch
+
+    Device->>Device: Sleep 10 seconds
+    Note over Device: Start next collection cycle...
+
+    Note over Sensors,Sui: Total time: ~65 seconds per batch
+```
 
 ### Data Decryption Flow
 
@@ -498,6 +692,108 @@ When a data consumer decrypts an authorized batch:
    - Displays verification status (green checkmark if valid)
 
 This flow demonstrates blockchain-gated threshold decryption: neither smart contracts nor key servers alone can authorize access. Both must cooperate, verified cryptographically and on-chain.
+
+```{mermaid}
+%%| label: fig-seq-decryption
+%%| fig-cap: "Sequence diagram for threshold decryption with SessionKey creation, blockchain-gated access control, and SEAL 2-of-3 key server decryption"
+%%| fig-width: 8
+
+sequenceDiagram
+    actor User as Data Consumer
+    box Web Application
+    participant UI as Web UI
+    participant Wallet as Sui Wallet
+    end
+    participant SEAL as SEAL
+    participant Sui as Sui Blockchain
+
+    Note over User,Sui: Phase 1: Initialization & Navigation
+
+    User->>UI: Navigate to device detail page
+    activate UI
+    UI->>Sui: fetchDeviceHistory(device_address)
+    activate Sui
+    Sui-->>UI: DeviceHistory metadata + encrypted batches
+    deactivate Sui
+    UI-->>User: Display batch list (locked, encrypted)
+    deactivate UI
+
+    Note over User,SEAL: Phase 2: SessionKey Creation (Critical UX)
+
+    User->>UI: Click "Decrypt Data" button
+    activate UI
+
+    UI->>UI: Initialize SEAL client
+    UI->>UI: SessionKey.create(address, packageId, ttl: 10min)
+    UI->>UI: Generate personal message
+
+    UI->>Wallet: signPersonalMessage(message)
+    activate Wallet
+    Wallet-->>User: Show signature popup
+    Note left of User: Sign Personal Message for SessionKey (10 min TTL)
+
+    alt User Approves
+        User->>Wallet: Click "Approve"
+        Wallet->>Wallet: Sign with private key
+        Wallet-->>UI: signature
+        UI->>UI: sessionKey.setSignature(signature)
+    else User Rejects
+        User->>Wallet: Click "Reject"
+        Wallet-->>UI: Error: User rejected
+        UI-->>User: Show cancellation message
+        Note over UI: Flow ends
+    end
+    deactivate Wallet
+
+    Note over UI,Sui: Phase 3: Batch Decryption Loop (parallel: up to 3 concurrent)
+
+    loop For each batch
+        UI->>Sui: getBatchData(history_id, timestamp)
+        activate Sui
+        Sui-->>UI: encryptedData
+        deactivate Sui
+
+        UI->>UI: createKeyId(registry + device + timestamp)
+        UI->>UI: buildSealApproveTx(key_id, device_address)
+
+        Note over UI,SEAL: Phase 4: SEAL Threshold Decryption & Policy Check
+
+        UI->>SEAL: decrypt(encryptedData, sessionKey, txBytes)
+        activate SEAL
+
+        SEAL->>Sui: executeTransaction(seal_approve)
+        activate Sui
+        Sui->>Sui: Check whitelist: sender in allowed_users?
+        alt User in whitelist
+            Sui-->>SEAL: Approval: true
+            SEAL->>SEAL: Decrypt key shares (2-of-3 threshold)
+            Note right of SEAL: Combine shares, reconstruct key
+            SEAL->>SEAL: Decrypt batch with reconstructed key
+            SEAL-->>UI: decryptedBytes
+        else User not in whitelist
+            Sui-->>SEAL: Approval: false
+            SEAL-->>UI: Error: Access denied
+            Note over UI: Show access denied error
+        end
+        deactivate Sui
+        deactivate SEAL
+
+        UI->>UI: JSON.parse(decryptedBytes)
+        UI->>UI: Store BatchPayload in state
+        UI-->>User: Update progress: Batch N decrypted
+    end
+
+    Note over UI,User: Phase 5: UI Update After All Batches
+
+    UI->>UI: Process sensor data from all batches
+    UI-->>User: Unlock sensor tabs
+    UI-->>User: Display time-series charts
+    UI-->>User: Enable "Verify History" button
+
+    deactivate UI
+
+    Note over User,Sui: Total time: ~25 seconds for 10 batches
+```
 
 ## Design Rationale
 
