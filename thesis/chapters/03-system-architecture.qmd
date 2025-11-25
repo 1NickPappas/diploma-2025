@@ -482,7 +482,7 @@ sequenceDiagram
     Provider->>UI: Enter device address
     Provider->>UI: Select sensor types
     UI->>UI: Validate inputs
-    Note right of UI: Check name length, address format, sensors count
+    Note over UI: Check name length, address format, sensors count
     deactivate UI
 
     Note over Provider,Sui: Phase 3: Transaction Building & Signature
@@ -492,12 +492,12 @@ sequenceDiagram
 
     UI->>UI: Build transaction
     UI->>UI: tx.moveCall(registry::add_device)
-    Note right of UI: Arguments: registry, device_address, name, sensors
+    Note over UI: Arguments: registry, device_address, name, sensors
 
     UI->>Wallet: signAndExecuteTransaction(tx)
     activate Wallet
     Wallet-->>Provider: Show transaction popup
-    Note left of Provider: Move call: registry::add_device with gas fee
+    Note over Wallet,Provider: Move call: registry::add_device with gas fee
 
     alt Provider Approves
         Provider->>Wallet: Click "Approve"
@@ -521,9 +521,9 @@ sequenceDiagram
     Sui->>Sui: INSERT DeviceData in registry
     Sui->>Sui: UPDATE owners table
     Sui->>Sui: CREATE DeviceHistory object
-    Note right of Sui: Initialize: merkle_root empty, batch_index 0
+    Note over Sui: Initialize: merkle_root empty, batch_index 0
     Sui->>Sui: CREATE Whitelist dynamic field
-    Note right of Sui: Add owner to allowed_users
+    Note over Sui: Add owner to allowed_users
     Sui->>Sui: emit DeviceRegistered event
 
     Sui-->>UI: TransactionDigest + status: success
@@ -538,7 +538,7 @@ sequenceDiagram
     Sui-->>UI: Device list with new device
     deactivate Sui
     UI-->>Provider: Display device in dashboard
-    Note left of Provider: Device ready for batch submission
+    Note over UI,Provider: Device ready for batch submission
 
     deactivate UI
 
@@ -591,7 +591,7 @@ sequenceDiagram
         Sensors-->>Device: {temp, oxyg, co2, heart_rate, timestamp}
         deactivate Sensors
         Device->>Buffer: push(snapshot)
-        Note right of Buffer: Reading count: N/6
+        Note over Buffer: Reading count: N/6
     end
 
     Note over Buffer: Buffer full: 6 readings collected
@@ -601,12 +601,12 @@ sequenceDiagram
     Device->>Device: createBatchPayload()
     activate Device
     Device->>Device: Convert to SensorReadings[] (ONE per snapshot)
-    Note right of Device: 6 snapshots to 6 SensorReading objects with multi_sensor_snapshot type
+    Note over Device: 6 snapshots to 6 SensorReading objects with multi_sensor_snapshot type
 
     Device->>Merkle: new MerkleTree(sensorReadings[6])
     activate Merkle
     Merkle->>Merkle: Build tree bottom-up
-    Note right of Merkle: SHA-256 with prefixes for second preimage attack prevention
+    Note over Merkle: SHA-256 with prefixes for second preimage attack prevention
     Merkle-->>Device: batchRootHash
     deactivate Merkle
     deactivate Device
@@ -614,12 +614,12 @@ sequenceDiagram
     Note over Device,SEAL: Phase 3: SEAL Encryption (~1 second)
 
     Device->>Device: createKeyId()
-    Note right of Device: Key ID format: registry_id + device_address + timestamp in hex
+    Note over Device: Key ID format: registry_id + device_address + timestamp in hex
 
     Device->>SEAL: encrypt({data, keyId, policyId})
     activate SEAL
     SEAL->>SEAL: Distribute key shares (threshold: 2-of-3)
-    Note right of SEAL: 3 key servers, any 2 can decrypt
+    Note over SEAL: 3 key servers, any 2 can decrypt
     SEAL-->>Device: encryptedBatch
     deactivate SEAL
 
@@ -632,16 +632,16 @@ sequenceDiagram
 
     alt First batch (batch_index == 0)
         Device->>Device: cumulativeRoot = batchRoot
-        Note right of Device: No chaining for first batch
+        Note over Device: No chaining for first batch
     else Subsequent batch (batch_index > 0)
         Device->>Device: cumulativeRoot = chainRoots(prevRoot, batchRoot)
-        Note right of Device: SHA-256(prevRoot + batchRoot)
+        Note over Device: SHA-256(prevRoot + batchRoot)
     end
 
     Note over Device,Sui: Phase 5: Blockchain Submission (3-5 seconds)
 
     Device->>Sui: tx.moveCall(registry::submit_device_data)
-    Note right of Sui: Parameters: registry, device_history, timestamp, encrypted_data, cumulative_root
+    Note over Sui: Parameters: registry, device_history, timestamp, encrypted_data, cumulative_root
     activate Sui
 
     Sui->>Sui: Verify device ownership
@@ -649,7 +649,7 @@ sequenceDiagram
     Sui->>Sui: UPDATE DeviceHistory.last_update_timestamp
     Sui->>Sui: INCREMENT DeviceHistory.batch_index
     Sui->>Sui: ADD dynamic field {timestamp: encrypted_batch}
-    Note right of Sui: Store encrypted batch, emit BatchSubmitted event
+    Note over Sui: Store encrypted batch, emit BatchSubmitted event
 
     Sui-->>Device: TransactionDigest
     deactivate Sui
@@ -657,7 +657,7 @@ sequenceDiagram
     Note over Device,Buffer: Phase 6: Cleanup & Next Cycle
 
     Device->>Buffer: clear()
-    Note right of Buffer: Reset for next batch
+    Note over Buffer: Reset for next batch
 
     Device->>Device: Sleep 10 seconds
     Note over Device: Start next collection cycle...
@@ -730,7 +730,7 @@ sequenceDiagram
     UI->>Wallet: signPersonalMessage(message)
     activate Wallet
     Wallet-->>User: Show signature popup
-    Note left of User: Sign Personal Message for SessionKey (10 min TTL)
+    Note over Wallet,User: Sign Personal Message for SessionKey (10 min TTL)
 
     alt User Approves
         User->>Wallet: Click "Approve"
@@ -767,7 +767,7 @@ sequenceDiagram
         alt User in whitelist
             Sui-->>SEAL: Approval: true
             SEAL->>SEAL: Decrypt key shares (2-of-3 threshold)
-            Note right of SEAL: Combine shares, reconstruct key
+            Note over SEAL: Combine shares, reconstruct key
             SEAL->>SEAL: Decrypt batch with reconstructed key
             SEAL-->>UI: decryptedBytes
         else User not in whitelist
