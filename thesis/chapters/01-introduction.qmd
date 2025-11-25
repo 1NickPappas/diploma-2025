@@ -1,0 +1,192 @@
+# Introduction {#sec-introduction}
+
+## Motivation
+
+The Internet of Things (IoT) has transformed how we collect, process, and utilize sensor data across various domains. In healthcare monitoring, smart cities, and industrial applications, IoT devices continuously generate valuable data streams that enable real-time decision-making and predictive analytics. However, the proliferation of IoT devices has introduced critical challenges in data privacy, integrity verification, and access control.
+
+Traditional IoT data marketplaces rely on centralized architectures where data providers upload sensor readings to cloud platforms, and data consumers purchase access through these intermediaries [@weber2016iot]. This centralized approach introduces several fundamental problems:
+
+1. **Privacy Risks**: Centralized platforms store plaintext data, creating honeypots for attackers and requiring users to trust platform operators with sensitive information.
+
+2. **Single Points of Failure**: Centralized servers represent critical failure points where system outages or security breaches can compromise all stored data.
+
+3. **Opaque Access Control**: Users must trust platform operators to correctly enforce access policies, with limited transparency or auditability.
+
+4. **Data Integrity Concerns**: Without cryptographic verification mechanisms, data tampering by malicious platforms or compromised systems may go undetected.
+
+## Problem Statement
+
+Existing blockchain-based IoT solutions have attempted to address centralization concerns but face their own limitations [@christidis2016blockchains]. Public blockchains store data transparently, making privacy-preserving mechanisms essential. Current approaches either:
+
+- **Store data off-chain**: Defeating the purpose of blockchain immutability and auditability
+- **Use simple encryption**: Lacking flexible access control for multiple authorized parties
+- **Implement basic Merkle trees**: Without mechanisms to verify historical data completeness and chronological ordering
+
+Furthermore, many blockchain IoT solutions require complex backend infrastructure (APIs, databases, key servers) that reintroduce centralization and operational complexity [@dorri2017blockchain].
+
+This thesis addresses the following research question:
+
+> **How can we design a decentralized IoT data marketplace that provides strong privacy guarantees, verifiable data integrity, and programmable access control while maintaining practical performance and minimizing architectural complexity?**
+
+## Proposed Solution
+
+This thesis introduces a privacy-preserving IoT data marketplace that leverages two key technologies:
+
+### Sui Blockchain
+
+Sui is a next-generation blockchain designed for high-throughput, low-latency applications [@sui2023whitepaper]. Unlike account-based blockchains, Sui uses an object-centric model where assets and data are represented as Move objects. This enables:
+
+- **Parallel Transaction Processing**: Independent transactions execute concurrently through the Mysticeti consensus protocol
+- **Dynamic Fields**: On-chain objects can store nested data structures (whitelist, encrypted batches) without deploying new smart contracts
+- **Rich Move Language**: Smart contracts written in Move 2024 Edition provide memory safety and resource-oriented programming
+
+### SEAL Threshold Encryption
+
+SEAL (Sui Encryption And Listing) implements identity-based threshold encryption using Boneh-Franklin IBE on the BLS12-381 elliptic curve [@boneh2001ibe]. Key characteristics include:
+
+- **2-of-3 Threshold Architecture**: Decryption requires cooperation of 2 out of 3 independent key servers, providing fault tolerance
+- **Client-Side Encryption**: Devices encrypt locally using public parameters, eliminating need to transmit plaintext
+- **Programmable Policies**: On-chain smart contracts (`seal_approve`) enforce access control before key servers release decryption shares
+
+## System Architecture Overview
+
+The proposed system consists of four main components, as illustrated in @fig-system-context:
+
+```{mermaid}
+%%| label: fig-system-context
+%%| fig-cap: "System Context Diagram showing the high-level architecture of the proposed IoT data marketplace with actors and external systems"
+%%| fig-width: 6.5
+
+C4Context
+    title System Context diagram for IoT Data Marketplace
+
+    Person(iot_provider, "IoT Provider", "Owns and manages IoT devices, grants data access permissions")
+    Person(data_consumer, "Data Consumer", "Pays for access to IoT device data (real-time and historical)")
+
+    System(iot_sui_platform, "IoT Sui Platform", "Frontend Web3 dApp with direct blockchain integration via @mysten/sui SDK for privacy-preserving IoT data marketplace")
+    System(iot_devices, "IoT Device", "Multi-sensor device collecting data every 10s and submitting encrypted batches every 60s")
+
+    System_Ext(sui_blockchain, "Sui Blockchain Network", "Stores encrypted batches, Merkle roots, and access control policies via Move smart contracts")
+    System_Ext(seal_key_servers, "SEAL Key Servers", "Distributed 2-of-3 threshold key management for decryption")
+
+    Rel(iot_provider, iot_sui_platform, "Registers devices, grants/revokes access", "Web UI with Sui Wallet")
+    Rel(data_consumer, iot_sui_platform, "Views devices, decrypts data, verifies integrity", "Web UI with Sui Wallet")
+    Rel(iot_devices, sui_blockchain, "Submits SEAL-encrypted batches with cumulative Merkle roots", "JSON-RPC/HTTPS")
+    Rel(iot_sui_platform, sui_blockchain, "Reads device data, submits transactions via @mysten/sui SDK", "JSON-RPC/HTTPS")
+    Rel(iot_sui_platform, seal_key_servers, "Requests decryption with SessionKey", "@mysten/seal SDK")
+    Rel(seal_key_servers, sui_blockchain, "Validates access via seal_approve policy", "JSON-RPC")
+
+    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
+```
+
+As shown in @fig-system-context, the architecture consists of:
+
+1. **IoT Devices**: Multi-sensor devices that collect health monitoring data (temperature, oxygen saturation, CO$_2$ levels, heart rate) every 10 seconds. After accumulating 6 readings (60 seconds), the device:
+   - Builds a Merkle tree from the 6 snapshots
+   - Encrypts the batch locally using SEAL IBE
+   - Computes a cumulative Merkle root by chaining with the previous root
+   - Submits the encrypted batch and cumulative root directly to the Sui blockchain
+
+2. **IoT Sui Platform**: A serverless Web3 decentralized application (Next.js frontend) that provides:
+   - Device registration and management for IoT providers
+   - Whitelist-based access control (grant/revoke permissions)
+   - Batch decryption for authorized data consumers
+   - Merkle tree verification for data integrity
+   - Direct blockchain interaction via `@mysten/sui` SDK (no backend API)
+
+3. **Sui Blockchain Network**: Stores all persistent data as Move objects:
+   - **DeviceHistory**: Contains `merkle_root`, `batch_index`, `last_update_timestamp`, `owner`
+   - **Whitelist**: Dynamic field storing `allowed_users` VecSet for access control
+   - **EncryptedBatch**: Dynamic fields keyed by timestamp containing encrypted sensor data
+   - Smart contracts written in Move 2024 Edition enforce access policies and manage state transitions
+
+4. **SEAL Key Servers**: Three independent servers providing threshold key management:
+   - Each server holds one share of the master secret key
+   - Any 2 servers can cooperate to decrypt (fault tolerance: system works with 1 server offline)
+   - Before releasing decryption shares, servers execute the `seal_approve` smart contract function to verify the requester is in the device whitelist
+
+## Key Innovations
+
+This thesis introduces three novel contributions:
+
+### 1. Cumulative Merkle Root Chaining
+
+Traditional Merkle trees verify individual batch integrity but cannot prove historical completeness. This work introduces cumulative root chaining:
+
+$$
+\text{Root}_0 = H(\text{Batch}_0)
+$$
+
+$$
+\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))
+$$
+
+This sequential chaining ensures:
+
+- **Append-Only Property**: Cannot insert/remove historical batches without detection
+- **Sequential Integrity**: Tampering with any batch invalidates all subsequent roots
+- **Efficient Verification**: O(n) computation for n batches, entirely client-side
+
+### 2. Serverless Web3 Architecture
+
+Unlike traditional blockchain applications that require backend APIs for data processing, this system embraces a pure Web3 architecture:
+
+- **No Backend API**: Frontend directly calls Sui blockchain via TypeScript SDK
+- **No Database**: All persistent data stored as Move objects on-chain
+- **Client-Side Computation**: Merkle tree building and verification happen in the browser
+- **Vercel Deployment**: Serverless frontend scales automatically without infrastructure management
+
+This simplification reduces:
+
+- Operational complexity (fewer components to maintain)
+- Attack surface (no API servers to compromise)
+- Infrastructure costs (only blockchain transaction fees)
+
+### 3. Programmable SEAL Access Control
+
+This work demonstrates the first practical integration of SEAL threshold encryption with IoT data sharing, featuring:
+
+- **On-Chain Policy Enforcement**: The `seal_approve` Move function executes on-chain before decryption
+- **Real-Time Access Updates**: Whitelist changes take effect immediately without key re-encryption
+- **SessionKey Pattern**: Single wallet signature authorizes multiple decryptions (10-minute TTL) to reduce signature fatigue
+
+## Thesis Contributions
+
+This thesis makes the following contributions:
+
+1. **Architecture Design**: A novel serverless Web3 architecture for privacy-preserving IoT data marketplaces that eliminates backend complexity while providing strong security guarantees
+
+2. **Cumulative Merkle Chaining**: A new approach to verifiable data integrity that proves historical completeness and chronological ordering beyond individual batch verification
+
+3. **SEAL Integration**: Practical demonstration of identity-based threshold encryption for IoT data sharing with programmable on-chain access control policies
+
+4. **Full Implementation**: A complete working system with:
+   - Move smart contracts (1,200+ lines of code)
+   - TypeScript utilities for Merkle trees and SEAL integration
+   - Next.js frontend with Sui dApp Kit integration
+   - Bash scripts for setting up the environment for testing
+   - TypeScript Jest tests that verify functionality and allow for further improvements by maintaining the working state of the system
+   - Comprehensive documentation (C4 diagrams, sequence diagrams, user flows)
+
+5. **Evaluation**: Performance analysis demonstrating practical feasibility:
+   - Batch decryption: ~2-3 seconds per batch
+   - Merkle verification: ~300ms for 10 batches
+   - Fault tolerance: System operates with 1 of 3 key servers offline
+
+## Thesis Structure
+
+The remainder of this thesis is organized as follows:
+
+- **Chapter 2: Related Work** surveys existing IoT data marketplaces, blockchain-based IoT solutions, and privacy-preserving technologies, identifying gaps that this work addresses.
+
+- **Chapter 3: System Architecture** presents the complete system design using C4 diagrams (system context, containers, components) and describes the Move smart contract architecture.
+
+- **Chapter 4: Implementation** details the technical implementation, including the 6-reading batch system, cumulative Merkle root computation, SEAL encryption/decryption, and serverless Web3 frontend.
+
+- **Chapter 5: Evaluation** analyzes system performance (timing measurements, throughput analysis), security properties (privacy guarantees, integrity verification, access control), and fault tolerance characteristics.
+
+- **Chapter 6: Conclusion** summarizes the contributions, discusses limitations, and outlines future research directions including scaling to multiple devices and cross-chain integration.
+
+## Summary
+
+This chapter introduced the challenges of building privacy-preserving IoT data marketplaces and presented a solution that combines Sui blockchain, SEAL threshold encryption, and cumulative Merkle root chaining. The serverless Web3 architecture eliminates backend complexity while providing strong privacy, integrity, and decentralized access control. The following chapters detail the design, implementation, and evaluation of this system.

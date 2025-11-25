@@ -1,0 +1,57 @@
+project:
+  type: book
+  output-dir: _output
+
+book:
+  title: "Privacy-Preserving IoT Data Marketplace with Sui Blockchain and SEAL Encryption"
+  subtitle: "Master's Thesis"
+  author: "Nikolaos Pappas"
+  date: today
+
+  chapters:
+    - index.qmd
+    - chapters/01-introduction.qmd
+    - references.qmd
+
+format:
+  pdf:
+    documentclass: report
+
+    # Academic formatting
+    geometry:
+      - top=3cm
+      - bottom=3cm
+      - left=3.5cm
+      - right=2.5cm
+    fontsize: 12pt
+    linestretch: 1.5
+
+    # Mermaid diagrams - automatic rendering
+    mermaid:
+      theme: default
+
+    # Table of contents
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    lof: true  # List of figures
+    lot: true  # List of tables
+
+    # Citations
+    cite-method: biblatex
+    biblio-style: ieee
+    bibliography: references.bib
+
+    # Figures
+    fig-pos: 'H'  # Force figure position
+
+    # Code blocks
+    highlight-style: github
+    code-block-bg: true
+    code-block-border-left: "#31BAE9"
+
+    # PDF engine
+    pdf-engine: pdflatex
+    keep-tex: false
+
+bibliography: references.bib
