@@ -37,7 +37,7 @@ sequenceDiagram
     UI->>Wallet: signPersonalMessage(message)
     activate Wallet
     Wallet-->>User: Show signature popup
-    Note left of User: Sign Personal Message for SessionKey (10 min TTL)
+    Note over Wallet,User: Sign Personal Message for SessionKey (10 min TTL)
 
     alt User Approves
         User->>Wallet: Click "Approve"
@@ -74,7 +74,7 @@ sequenceDiagram
         alt User in whitelist
             Sui-->>SEAL: Approval: true
             SEAL->>SEAL: Decrypt key shares (2-of-3 threshold)
-            Note right of SEAL: Combine shares, reconstruct key
+            Note over SEAL: Combine shares, reconstruct key
             SEAL->>SEAL: Decrypt batch with reconstructed key
             SEAL-->>UI: decryptedBytes
         else User not in whitelist

@@ -23,7 +23,7 @@ sequenceDiagram
         Sensors-->>Device: {temp, oxyg, co2, heart_rate, timestamp}
         deactivate Sensors
         Device->>Buffer: push(snapshot)
-        Note right of Buffer: Reading count: N/6
+        Note over Buffer: Reading count: N/6
     end
 
     Note over Buffer: Buffer full: 6 readings collected
@@ -33,12 +33,12 @@ sequenceDiagram
     Device->>Device: createBatchPayload()
     activate Device
     Device->>Device: Convert to SensorReadings[] (ONE per snapshot)
-    Note right of Device: 6 snapshots to 6 SensorReading objects with multi_sensor_snapshot type
+    Note over Device: 6 snapshots to 6 SensorReading objects with multi_sensor_snapshot type
 
     Device->>Merkle: new MerkleTree(sensorReadings[6])
     activate Merkle
     Merkle->>Merkle: Build tree bottom-up
-    Note right of Merkle: SHA-256 with prefixes for second preimage attack prevention
+    Note over Merkle: SHA-256 with prefixes for second preimage attack prevention
     Merkle-->>Device: batchRootHash
     deactivate Merkle
     deactivate Device
@@ -46,12 +46,12 @@ sequenceDiagram
     Note over Device,SEAL: Phase 3: SEAL Encryption (~1 second)
 
     Device->>Device: createKeyId()
-    Note right of Device: Key ID format: registry_id + device_address + timestamp in hex
+    Note over Device: Key ID format: registry_id + device_address + timestamp in hex
 
     Device->>SEAL: encrypt({data, keyId, policyId})
     activate SEAL
     SEAL->>SEAL: Distribute key shares (threshold: 2-of-3)
-    Note right of SEAL: 3 key servers, any 2 can decrypt
+    Note over SEAL: 3 key servers, any 2 can decrypt
     SEAL-->>Device: encryptedBatch
     deactivate SEAL
 
@@ -64,16 +64,16 @@ sequenceDiagram
 
     alt First batch (batch_index == 0)
         Device->>Device: cumulativeRoot = batchRoot
-        Note right of Device: No chaining for first batch
+        Note over Device: No chaining for first batch
     else Subsequent batch (batch_index > 0)
         Device->>Device: cumulativeRoot = chainRoots(prevRoot, batchRoot)
-        Note right of Device: SHA-256(prevRoot + batchRoot)
+        Note over Device: SHA-256(prevRoot + batchRoot)
     end
 
     Note over Device,Sui: Phase 5: Blockchain Submission (3-5 seconds)
 
     Device->>Sui: tx.moveCall(registry::submit_device_data)
-    Note right of Sui: Parameters: registry, device_history, timestamp, encrypted_data, cumulative_root
+    Note over Sui: Parameters: registry, device_history, timestamp, encrypted_data, cumulative_root
     activate Sui
 
     Sui->>Sui: Verify device ownership
@@ -81,7 +81,7 @@ sequenceDiagram
     Sui->>Sui: UPDATE DeviceHistory.last_update_timestamp
     Sui->>Sui: INCREMENT DeviceHistory.batch_index
     Sui->>Sui: ADD dynamic field {timestamp: encrypted_batch}
-    Note right of Sui: Store encrypted batch, emit BatchSubmitted event
+    Note over Sui: Store encrypted batch, emit BatchSubmitted event
 
     Sui-->>Device: TransactionDigest
     deactivate Sui
@@ -89,7 +89,7 @@ sequenceDiagram
     Note over Device,Buffer: Phase 6: Cleanup & Next Cycle
 
     Device->>Buffer: clear()
-    Note right of Buffer: Reset for next batch
+    Note over Buffer: Reset for next batch
 
     Device->>Device: Sleep 10 seconds
     Note over Device: Start next collection cycle...

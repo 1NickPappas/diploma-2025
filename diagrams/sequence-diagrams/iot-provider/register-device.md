@@ -34,7 +34,7 @@ sequenceDiagram
     Provider->>UI: Enter device address
     Provider->>UI: Select sensor types
     UI->>UI: Validate inputs
-    Note right of UI: Check name length, address format, sensors count
+    Note over UI: Check name length, address format, sensors count
     deactivate UI
 
     Note over Provider,Sui: Phase 3: Transaction Building & Signature
@@ -44,12 +44,12 @@ sequenceDiagram
 
     UI->>UI: Build transaction
     UI->>UI: tx.moveCall(registry::add_device)
-    Note right of UI: Arguments: registry, device_address, name, sensors
+    Note over UI: Arguments: registry, device_address, name, sensors
 
     UI->>Wallet: signAndExecuteTransaction(tx)
     activate Wallet
     Wallet-->>Provider: Show transaction popup
-    Note left of Provider: Move call: registry::add_device with gas fee
+    Note over Wallet,Provider: Move call: registry::add_device with gas fee
 
     alt Provider Approves
         Provider->>Wallet: Click "Approve"
@@ -73,9 +73,9 @@ sequenceDiagram
     Sui->>Sui: INSERT DeviceData in registry
     Sui->>Sui: UPDATE owners table
     Sui->>Sui: CREATE DeviceHistory object
-    Note right of Sui: Initialize: merkle_root empty, batch_index 0
+    Note over Sui: Initialize: merkle_root empty, batch_index 0
     Sui->>Sui: CREATE Whitelist dynamic field
-    Note right of Sui: Add owner to allowed_users
+    Note over Sui: Add owner to allowed_users
     Sui->>Sui: emit DeviceRegistered event
 
     Sui-->>UI: TransactionDigest + status: success
@@ -90,7 +90,7 @@ sequenceDiagram
     Sui-->>UI: Device list with new device
     deactivate Sui
     UI-->>Provider: Display device in dashboard
-    Note left of Provider: Device ready for batch submission
+    Note over UI,Provider: Device ready for batch submission
 
     deactivate UI
 
