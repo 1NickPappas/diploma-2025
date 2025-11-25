@@ -446,11 +446,11 @@ When an IoT provider registers a new device:
    - Emit `DeviceRegistered` event
 6. **Web Application** listens for event, updates UI to display new device
 
-The DeviceHistory object persists on-chain, enabling subsequent batch submissions and access control operations.
+The DeviceHistory object persists on-chain, enabling subsequent batch submissions and access control operations. The registration process is illustrated through three sequence diagrams showing distinct operational phases.
 
 ```{mermaid}
-%%| label: fig-seq-registration
-%%| fig-cap: "Sequence diagram for device registration with wallet signature and on-chain object creation"
+%%| label: fig-seq-registration-part1
+%%| fig-cap: "Device Registration Part 1: Wallet connection and device information entry"
 %%| fig-width: 6
 
 %%{init: {'theme':'default', 'themeVariables': {'fontSize':'12px'}, 'sequence': {'actorFontSize':12, 'messageFontSize':12, 'noteFontSize':11, 'diagramMarginX':40, 'diagramMarginY':20, 'actorMargin':40, 'messageMargin':25}}}%%
@@ -460,9 +460,8 @@ sequenceDiagram
     participant UI as Web UI
     participant Wallet as Sui Wallet
     end
-    participant Sui as Sui Blockchain
 
-    Note over Provider,Sui: Phase 1: Wallet Connection
+    Note over Provider,Wallet: Phase 1: Wallet Connection
 
     Provider->>UI: Click "Connect Wallet"
     activate UI
@@ -475,7 +474,7 @@ sequenceDiagram
     UI-->>Provider: Display connected address
     deactivate UI
 
-    Note over Provider,Sui: Phase 2: Device Information Entry
+    Note over Provider,Wallet: Phase 2: Device Information Entry
 
     Provider->>UI: Navigate to "Add Device" page
     activate UI
@@ -485,6 +484,21 @@ sequenceDiagram
     UI->>UI: Validate inputs
     Note over UI: Check name length, address format, sensors count
     deactivate UI
+```
+
+```{mermaid}
+%%| label: fig-seq-registration-part2
+%%| fig-cap: "Device Registration Part 2: Transaction building, wallet signature, and blockchain execution"
+%%| fig-width: 6
+
+%%{init: {'theme':'default', 'themeVariables': {'fontSize':'12px'}, 'sequence': {'actorFontSize':12, 'messageFontSize':12, 'noteFontSize':11, 'diagramMarginX':40, 'diagramMarginY':20, 'actorMargin':40, 'messageMargin':25}}}%%
+sequenceDiagram
+    actor Provider as IoT Provider
+    box Web Application
+    participant UI as Web UI
+    participant Wallet as Sui Wallet
+    end
+    participant Sui as Sui Blockchain
 
     Note over Provider,Sui: Phase 3: Transaction Building & Signature
 
@@ -516,23 +530,29 @@ sequenceDiagram
 
     UI->>Sui: submitTransaction(signedTx)
     activate Sui
-
-    Sui->>Sui: Verify signature
-    Sui->>Sui: Execute registry::add_device()
-    Sui->>Sui: INSERT DeviceData in registry
-    Sui->>Sui: UPDATE owners table
-    Sui->>Sui: CREATE DeviceHistory object
-    Note over Sui: Initialize: merkle_root empty, batch_index 0
-    Sui->>Sui: CREATE Whitelist dynamic field
-    Note over Sui: Add owner to allowed_users
-    Sui->>Sui: emit DeviceRegistered event
-
+    Note over Sui: Execute registry::add_device() and create on-chain objects
     Sui-->>UI: TransactionDigest + status: success
     deactivate Sui
+    deactivate UI
+```
 
-    Note over Provider,UI: Phase 5: Success Confirmation
+```{mermaid}
+%%| label: fig-seq-registration-part3
+%%| fig-cap: "Device Registration Part 3: Success confirmation and dashboard update"
+%%| fig-width: 6
+
+%%{init: {'theme':'default', 'themeVariables': {'fontSize':'12px'}, 'sequence': {'actorFontSize':12, 'messageFontSize':12, 'noteFontSize':11, 'diagramMarginX':40, 'diagramMarginY':20, 'actorMargin':40, 'messageMargin':25}}}%%
+sequenceDiagram
+    actor Provider as IoT Provider
+    box Web Application
+    participant UI as Web UI
+    end
+    participant Sui as Sui Blockchain
+
+    Note over Provider,Sui: Phase 5: Success Confirmation
 
     UI-->>Provider: Show success toast
+    activate UI
     UI->>UI: Navigate to dashboard
     UI->>Sui: fetchDevices(owner_address)
     activate Sui
@@ -540,7 +560,6 @@ sequenceDiagram
     deactivate Sui
     UI-->>Provider: Display device in dashboard
     Note over UI,Provider: Device ready for batch submission
-
     deactivate UI
 
     Note over Provider,Sui: Total time: ~5 seconds (including user approval)
@@ -567,11 +586,11 @@ When an IoT device submits an encrypted batch:
    - Update DeviceHistory: `merkle_root`, increment `batch_index`
    - Emit `BatchSubmitted` event
 
-The encrypted batch and cumulative root are now permanently stored on-chain, queryable by authorized consumers.
+The encrypted batch and cumulative root are now permanently stored on-chain, queryable by authorized consumers. The batch submission process is illustrated through three sequence diagrams showing data collection, encryption, and blockchain storage.
 
 ```{mermaid}
-%%| label: fig-seq-batch-submission
-%%| fig-cap: "Sequence diagram for IoT device batch submission with Merkle tree construction, SEAL encryption, and cumulative root chaining"
+%%| label: fig-seq-batch-part1
+%%| fig-cap: "Batch Submission Part 1: Data collection and Merkle tree construction"
 %%| fig-width: 6
 
 %%{init: {'theme':'default', 'themeVariables': {'fontSize':'12px'}, 'sequence': {'actorFontSize':12, 'messageFontSize':12, 'noteFontSize':11, 'diagramMarginX':40, 'diagramMarginY':20, 'actorMargin':40, 'messageMargin':25}}}%%
@@ -582,8 +601,6 @@ sequenceDiagram
     participant Buffer as Reading Buffer
     end
     participant Merkle as Merkle Tree Utility
-    participant SEAL as SEAL
-    participant Sui as Sui Blockchain
 
     Note over Sensors,Buffer: Phase 1: Data Collection (60 seconds)
 
@@ -612,6 +629,18 @@ sequenceDiagram
     Merkle-->>Device: batchRootHash
     deactivate Merkle
     deactivate Device
+```
+
+```{mermaid}
+%%| label: fig-seq-batch-part2
+%%| fig-cap: "Batch Submission Part 2: SEAL encryption and cumulative root chaining"
+%%| fig-width: 6
+
+%%{init: {'theme':'default', 'themeVariables': {'fontSize':'12px'}, 'sequence': {'actorFontSize':12, 'messageFontSize':12, 'noteFontSize':11, 'diagramMarginX':40, 'diagramMarginY':20, 'actorMargin':40, 'messageMargin':25}}}%%
+sequenceDiagram
+    participant Device as Device Processor
+    participant SEAL as SEAL
+    participant Sui as Sui Blockchain
 
     Note over Device,SEAL: Phase 3: SEAL Encryption (~1 second)
 
@@ -639,6 +668,20 @@ sequenceDiagram
         Device->>Device: cumulativeRoot = chainRoots(prevRoot, batchRoot)
         Note over Device: SHA-256(prevRoot + batchRoot)
     end
+```
+
+```{mermaid}
+%%| label: fig-seq-batch-part3
+%%| fig-cap: "Batch Submission Part 3: Blockchain submission and cycle cleanup"
+%%| fig-width: 6
+
+%%{init: {'theme':'default', 'themeVariables': {'fontSize':'12px'}, 'sequence': {'actorFontSize':12, 'messageFontSize':12, 'noteFontSize':11, 'diagramMarginX':40, 'diagramMarginY':20, 'actorMargin':40, 'messageMargin':25}}}%%
+sequenceDiagram
+    box Device
+    participant Device as Device Processor
+    participant Buffer as Reading Buffer
+    end
+    participant Sui as Sui Blockchain
 
     Note over Device,Sui: Phase 5: Blockchain Submission (3-5 seconds)
 
@@ -664,7 +707,7 @@ sequenceDiagram
     Device->>Device: Sleep 10 seconds
     Note over Device: Start next collection cycle...
 
-    Note over Sensors,Sui: Total time: ~65 seconds per batch
+    Note over Device,Sui: Total time: ~65 seconds per batch
 ```
 
 ### Data Decryption Flow
@@ -693,11 +736,11 @@ When a data consumer decrypts an authorized batch:
    - Compares against on-chain root
    - Displays verification status (green checkmark if valid)
 
-This flow demonstrates blockchain-gated threshold decryption: neither smart contracts nor key servers alone can authorize access. Both must cooperate, verified cryptographically and on-chain.
+This flow demonstrates blockchain-gated threshold decryption: neither smart contracts nor key servers alone can authorize access. Both must cooperate, verified cryptographically and on-chain. The decryption process is illustrated through three sequence diagrams showing initialization, threshold decryption, and UI rendering.
 
 ```{mermaid}
-%%| label: fig-seq-decryption
-%%| fig-cap: "Sequence diagram for threshold decryption with SessionKey creation, blockchain-gated access control, and SEAL 2-of-3 key server decryption"
+%%| label: fig-seq-decryption-part1
+%%| fig-cap: "Data Decryption Part 1: Initialization and SessionKey creation with wallet signature"
 %%| fig-width: 6
 
 %%{init: {'theme':'default', 'themeVariables': {'fontSize':'12px'}, 'sequence': {'actorFontSize':12, 'messageFontSize':12, 'noteFontSize':11, 'diagramMarginX':40, 'diagramMarginY':20, 'actorMargin':40, 'messageMargin':25}}}%%
@@ -707,7 +750,6 @@ sequenceDiagram
     participant UI as Web UI
     participant Wallet as Sui Wallet
     end
-    participant SEAL as SEAL
     participant Sui as Sui Blockchain
 
     Note over User,Sui: Phase 1: Initialization & Navigation
@@ -721,7 +763,7 @@ sequenceDiagram
     UI-->>User: Display batch list (locked, encrypted)
     deactivate UI
 
-    Note over User,SEAL: Phase 2: SessionKey Creation (Critical UX)
+    Note over User,Sui: Phase 2: SessionKey Creation (Critical UX)
 
     User->>UI: Click "Decrypt Data" button
     activate UI
@@ -747,6 +789,20 @@ sequenceDiagram
         Note over UI: Flow ends
     end
     deactivate Wallet
+    deactivate UI
+```
+
+```{mermaid}
+%%| label: fig-seq-decryption-part2
+%%| fig-cap: "Data Decryption Part 2: Batch decryption loop with SEAL threshold decryption and policy verification"
+%%| fig-width: 6
+
+%%{init: {'theme':'default', 'themeVariables': {'fontSize':'12px'}, 'sequence': {'actorFontSize':12, 'messageFontSize':12, 'noteFontSize':11, 'diagramMarginX':40, 'diagramMarginY':20, 'actorMargin':40, 'messageMargin':25}}}%%
+sequenceDiagram
+    actor User as Data Consumer
+    participant UI as Web UI
+    participant SEAL as SEAL
+    participant Sui as Sui Blockchain
 
     Note over UI,Sui: Phase 3: Batch Decryption Loop (parallel: up to 3 concurrent)
 
@@ -785,17 +841,28 @@ sequenceDiagram
         UI->>UI: Store BatchPayload in state
         UI-->>User: Update progress: Batch N decrypted
     end
+```
+
+```{mermaid}
+%%| label: fig-seq-decryption-part3
+%%| fig-cap: "Data Decryption Part 3: UI update with sensor data visualization"
+%%| fig-width: 6
+
+%%{init: {'theme':'default', 'themeVariables': {'fontSize':'12px'}, 'sequence': {'actorFontSize':12, 'messageFontSize':12, 'noteFontSize':11, 'diagramMarginX':40, 'diagramMarginY':20, 'actorMargin':40, 'messageMargin':25}}}%%
+sequenceDiagram
+    actor User as Data Consumer
+    participant UI as Web UI
 
     Note over UI,User: Phase 5: UI Update After All Batches
 
+    activate UI
     UI->>UI: Process sensor data from all batches
     UI-->>User: Unlock sensor tabs
     UI-->>User: Display time-series charts
     UI-->>User: Enable "Verify History" button
-
     deactivate UI
 
-    Note over User,Sui: Total time: ~25 seconds for 10 batches
+    Note over User,UI: Total time: ~25 seconds for 10 batches
 ```
 
 ## Design Rationale
