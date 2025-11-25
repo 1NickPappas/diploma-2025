@@ -451,7 +451,16 @@ The DeviceHistory object persists on-chain, enabling subsequent batch submission
 ```{mermaid}
 %%| label: fig-seq-registration
 %%| fig-cap: "Sequence diagram for device registration with wallet signature and on-chain object creation"
-%%| fig-width: 7.5
+%%| fig-width: 6
+%%| config:
+%%|   sequence:
+%%|     actorFontSize: 12
+%%|     messageFontSize: 12
+%%|     noteFontSize: 11
+%%|     diagramMarginX: 40
+%%|     diagramMarginY: 20
+%%|     actorMargin: 40
+%%|     messageMargin: 25
 
 sequenceDiagram
     actor Provider as IoT Provider
@@ -571,7 +580,16 @@ The encrypted batch and cumulative root are now permanently stored on-chain, que
 ```{mermaid}
 %%| label: fig-seq-batch-submission
 %%| fig-cap: "Sequence diagram for IoT device batch submission with Merkle tree construction, SEAL encryption, and cumulative root chaining"
-%%| fig-width: 7.5
+%%| fig-width: 6
+%%| config:
+%%|   sequence:
+%%|     actorFontSize: 12
+%%|     messageFontSize: 12
+%%|     noteFontSize: 11
+%%|     diagramMarginX: 40
+%%|     diagramMarginY: 20
+%%|     actorMargin: 40
+%%|     messageMargin: 25
 
 sequenceDiagram
     box Device
@@ -696,7 +714,16 @@ This flow demonstrates blockchain-gated threshold decryption: neither smart cont
 ```{mermaid}
 %%| label: fig-seq-decryption
 %%| fig-cap: "Sequence diagram for threshold decryption with SessionKey creation, blockchain-gated access control, and SEAL 2-of-3 key server decryption"
-%%| fig-width: 8
+%%| fig-width: 6
+%%| config:
+%%|   sequence:
+%%|     actorFontSize: 12
+%%|     messageFontSize: 12
+%%|     noteFontSize: 11
+%%|     diagramMarginX: 40
+%%|     diagramMarginY: 20
+%%|     actorMargin: 40
+%%|     messageMargin: 25
 
 sequenceDiagram
     actor User as Data Consumer
