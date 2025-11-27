@@ -409,3 +409,81 @@ The system demonstrates cost-effective operation for IoT data management:
 - A device submitting hourly data costs ~$11.40 USD per month
 - The cost per individual sensor reading (6 per batch) is ~$0.0026 USD
 - Access control modifications are negligible at <$0.002 USD per operation
+
+## Security Analysis {#sec-eval-security}
+
+This section analyzes the security properties of the system against common threat models for IoT data marketplaces.
+
+### Threat Model
+
+The system considers the following adversary capabilities:
+
+| Threat Actor | Capabilities | Goals |
+|--------------|--------------|-------|
+| External Attacker | Network access, public blockchain data | Steal sensor data, impersonate devices |
+| Malicious Consumer | Valid wallet, may have partial access | Access unauthorized device data |
+| Compromised Key Server | Control of 1 SEAL key server | Decrypt data without authorization |
+| Blockchain Observer | Read all on-chain transactions | Link devices to owners, infer patterns |
+
+### Security Properties
+
+**Data Confidentiality:**
+
+| Attack Vector | Protection Mechanism | Result |
+|---------------|---------------------|--------|
+| Direct blockchain read | SEAL threshold encryption | Encrypted blobs only, no plaintext |
+| Single key server compromise | 2-of-2 threshold requirement | Cannot decrypt with 1 share |
+| Replay encrypted data | Unique key ID per batch (registry + device + timestamp) | Each batch has unique encryption |
+
+The system ensures data confidentiality through SEAL's identity-based threshold encryption. Sensor data is encrypted client-side before blockchain submission, and decryption requires threshold shares from multiple independent key servers. An attacker with access to only one key server cannot decrypt any data.
+
+**Access Control Integrity:**
+
+| Attack Vector | Protection Mechanism | Result |
+|---------------|---------------------|--------|
+| Unauthorized decryption attempt | On-chain `seal_approve` verification | Key servers reject non-whitelisted users |
+| Whitelist manipulation | Owner-only Move functions with capability checks | Only device owner can modify access |
+| Transaction spoofing | Ed25519 signature verification | Invalid signatures rejected by validators |
+
+Access control is enforced at two levels: (1) the smart contract verifies the caller is either the device owner or on the whitelist before approving SEAL decryption, and (2) key servers independently verify the on-chain approval before releasing decryption shares.
+
+**Data Integrity:**
+
+| Attack Vector | Protection Mechanism | Result |
+|---------------|---------------------|--------|
+| Batch tampering | Merkle tree root verification | Modified data fails proof verification |
+| Historical data deletion | Cumulative root chaining | Missing batches break chain verification |
+| Batch reordering | Sequential batch timestamps + chaining | Reordering changes cumulative root |
+| Batch insertion | Cumulative root includes all prior history | Inserted batches invalidate chain |
+
+The cumulative Merkle root chaining algorithm provides append-only guarantees. Each batch's root is chained with the previous cumulative root: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$. This ensures that any modification, deletion, insertion, or reordering of historical batches is detectable by recomputing the chain and comparing against the on-chain root.
+
+**Device Authentication:**
+
+| Attack Vector | Protection Mechanism | Result |
+|---------------|---------------------|--------|
+| Device impersonation | Device wallet private key | Only device can sign submissions |
+| Unauthorized data submission | Registry checks device address | Non-registered devices rejected |
+| Owner impersonation | Owner wallet private key | Only owner can modify device settings |
+
+Each IoT device possesses a unique Ed25519 keypair. The device address is registered in the smart contract, and only transactions signed by the device's private key can submit data to its DeviceHistory object.
+
+**Smart Contract Upgradability:**
+
+Sui's package upgrade mechanism [@sui_package_upgrade] provides an important security benefit: the ability to patch vulnerabilities and improve access control logic without redeploying the entire system. The UpgradeCap capability, held by the contract administrator, controls upgrade authorization. This enables:
+
+- Rapid response to discovered security vulnerabilities
+- Addition of new security features as threats evolve
+- Bug fixes without disrupting existing device registrations and data
+
+The upgrade policy can be configured with different restriction levels, from fully upgradable to permanently immutable, allowing administrators to balance flexibility with trust guarantees.
+
+### Security Limitations
+
+The current implementation has the following security considerations:
+
+1. **Key Server Trust**: While 2-of-2 threshold prevents single server compromise, users must trust that the two key servers do not collude. The SEAL testnet uses independently operated servers to mitigate this risk.
+
+2. **Device Key Storage**: The security of device authentication depends on secure storage of the device's private key. Physical device compromise could expose the key.
+
+3. **Metadata Visibility**: While sensor data is encrypted, metadata remains visible on-chain: device addresses, submission timestamps, batch sizes, and access control lists. This enables traffic analysis by blockchain observers.
