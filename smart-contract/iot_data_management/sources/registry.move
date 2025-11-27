@@ -1,11 +1,22 @@
 module iot_data_management::registry;
 
-use iot_data_management::device_data::{Self, DeviceData};
 use iot_data_management::device_history::{Self, DeviceHistory};
-use std::string::{Self, String};
+use std::string::String;
 use sui::derived_object;
 use sui::table::{Self, Table};
 use sui::vec_set::{Self, VecSet};
+
+// === DeviceData Struct (inlined from device_data.move) ===
+
+public struct DeviceData has drop, store {
+    last_index: u64,
+    current_owner: address,
+    name: String,
+    sensors: vector<String>,
+    allowed_users: VecSet<address>,
+}
+
+// === Registry Struct ===
 
 public struct Registry has key {
     id: UID,
@@ -21,7 +32,60 @@ const EDeviceNotRegistered: u64 = 2;
 const ENotDeviceOwner: u64 = 3;
 const ENoAccess: u64 = 4;
 
-// === Constructor ===
+// === DeviceData Constructor ===
+
+fun new_device_data(
+    last_index: u64,
+    current_owner: address,
+    name: String,
+    sensors: vector<String>
+): DeviceData {
+    DeviceData {
+        last_index,
+        current_owner,
+        name,
+        sensors,
+        allowed_users: vec_set::empty(),
+    }
+}
+
+// === DeviceData Getters ===
+
+fun device_data_last_index(device_data: &DeviceData): u64 {
+    device_data.last_index
+}
+
+fun device_data_current_owner(device_data: &DeviceData): address {
+    device_data.current_owner
+}
+
+fun device_data_name(device_data: &DeviceData): String {
+    device_data.name
+}
+
+fun device_data_sensors(device_data: &DeviceData): vector<String> {
+    device_data.sensors
+}
+
+fun device_data_is_user_allowed(device_data: &DeviceData, user: address): bool {
+    device_data.allowed_users.contains(&user)
+}
+
+// === DeviceData Setters ===
+
+fun device_data_increment_last_index(device_data: &mut DeviceData) {
+    device_data.last_index = device_data.last_index + 1;
+}
+
+fun device_data_grant_access(device_data: &mut DeviceData, user: address) {
+    device_data.allowed_users.insert(user);
+}
+
+fun device_data_revoke_access(device_data: &mut DeviceData, user: address) {
+    device_data.allowed_users.remove(&user);
+}
+
+// === Registry Constructor ===
 
 public(package) fun new(ctx: &mut TxContext): Registry {
     Registry {
@@ -32,7 +96,7 @@ public(package) fun new(ctx: &mut TxContext): Registry {
     }
 }
 
-// === Getters ===
+// === Registry Getters ===
 
 public fun version(registry: &Registry): u64 {
     registry.version
@@ -45,25 +109,25 @@ public fun is_device_registered(registry: &Registry, device_address: address): b
 public fun get_device_last_index(registry: &Registry, device_address: address): u64 {
     assert!(registry.devices.contains(device_address), EDeviceNotRegistered);
     let device_data = &registry.devices[device_address];
-    device_data::last_index(device_data)
+    device_data_last_index(device_data)
 }
 
 public fun get_device_owner(registry: &Registry, device_address: address): address {
     assert!(registry.devices.contains(device_address), EDeviceNotRegistered);
     let device_data = &registry.devices[device_address];
-    device_data::current_owner(device_data)
+    device_data_current_owner(device_data)
 }
 
 public fun get_device_name(registry: &Registry, device_address: address): String {
     assert!(registry.devices.contains(device_address), EDeviceNotRegistered);
     let device_data = &registry.devices[device_address];
-    device_data::name(device_data)
+    device_data_name(device_data)
 }
 
 public fun get_device_sensors(registry: &Registry, device_address: address): vector<String> {
     assert!(registry.devices.contains(device_address), EDeviceNotRegistered);
     let device_data = &registry.devices[device_address];
-    device_data::sensors(device_data)
+    device_data_sensors(device_data)
 }
 
 // === Device Management ===
@@ -78,7 +142,7 @@ public fun add_device(
     assert!(!self.devices.contains(device_address), EDeviceAlreadyRegistered);
 
     let caller = ctx.sender();
-    let device_data = device_data::new(0, caller, name, sensors);
+    let device_data = new_device_data(0, caller, name, sensors);
     self.devices.add(device_address, device_data);
 
     // Update owners table
@@ -98,8 +162,8 @@ public fun increment_device_index(self: &mut Registry, device_address: address):
     assert!(self.devices.contains(device_address), EDeviceNotRegistered);
 
     let device_data = &mut self.devices[device_address];
-    device_data::increment_last_index(device_data);
-    device_data::last_index(device_data)
+    device_data_increment_last_index(device_data);
+    device_data_last_index(device_data)
 }
 
 // === Access Control ===
@@ -116,9 +180,9 @@ public fun grant_device_access(
     let device_data = &mut self.devices[device_address];
 
     // Only device owner can grant access
-    assert!(device_data::current_owner(device_data) == caller, ENotDeviceOwner);
+    assert!(device_data_current_owner(device_data) == caller, ENotDeviceOwner);
 
-    device_data::grant_access(device_data, user);
+    device_data_grant_access(device_data, user);
 }
 
 public fun revoke_device_access(
@@ -133,9 +197,9 @@ public fun revoke_device_access(
     let device_data = &mut self.devices[device_address];
 
     // Only device owner can revoke access
-    assert!(device_data::current_owner(device_data) == caller, ENotDeviceOwner);
+    assert!(device_data_current_owner(device_data) == caller, ENotDeviceOwner);
 
-    device_data::revoke_access(device_data, user);
+    device_data_revoke_access(device_data, user);
 }
 
 public fun check_device_access(self: &Registry, device_address: address, user: address): bool {
@@ -144,7 +208,7 @@ public fun check_device_access(self: &Registry, device_address: address, user: a
     };
 
     let device_data = &self.devices[device_address];
-    device_data::is_user_allowed(device_data, user)
+    device_data_is_user_allowed(device_data, user)
 }
 
 // === Data Management ===
@@ -186,7 +250,6 @@ public fun submit_device_data(
 //////////////////////////////////////////////////////////
 /// Access control
 /// key format: [pkg id][whitelist id][random nonce]
-/// (Alternative key format: [pkg id][creator address][random nonce] - see private_data.move)
 
 /// All whitelisted addresses can access all IDs with the prefix of the whitelist
 fun check_policy(caller: address, device: address, id: vector<u8>, registry: &Registry): bool {
@@ -222,7 +285,8 @@ public(package) fun share(registry: Registry) {
 #[test_only]
 public fun destroy_for_testing(self: Registry) {
     let Registry { id, devices, owners, version: _ } = self;
-    devices.destroy_empty();
-    owners.destroy_empty();
+    // Drop the tables (Table has drop ability when K and V have drop)
+    devices.drop();
+    owners.drop();
     id.delete();
 }

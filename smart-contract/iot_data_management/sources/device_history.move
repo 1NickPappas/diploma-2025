@@ -1,8 +1,3 @@
-module iot_data_management::device_history;
-
-use sui::derived_object;
-use sui::dynamic_field as df;
-
 /// DeviceHistory: Shared object per device that stores Merkle roots for data verification
 ///
 /// Each IoT device gets one DeviceHistory object that tracks:
@@ -15,6 +10,10 @@ use sui::dynamic_field as df;
 ///
 /// Uses derived objects: The DeviceHistory UID is derived from Registry ID + device address
 /// This enables deterministic object discovery and parallel access.
+module iot_data_management::device_history;
+
+use sui::derived_object;
+use sui::dynamic_field as df;
 
 // === Error Codes ===
 
@@ -144,7 +143,36 @@ public(package) fun share(device_history: DeviceHistory) {
     transfer::share_object(device_history);
 }
 
+// === Test-only Functions ===
+
 #[test_only]
-public fun init_for_testing(ctx: &mut TxContext) {
-    // Test helper function
+public fun new_for_testing(
+    registry_id: &mut UID,
+    device_address: address,
+): DeviceHistory {
+    new(registry_id, device_address)
+}
+
+#[test_only]
+public fun update_merkle_root_for_testing(
+    self: &mut DeviceHistory,
+    new_merkle_root: vector<u8>,
+    ctx: &TxContext,
+) {
+    update_merkle_root(self, new_merkle_root, ctx);
+}
+
+#[test_only]
+public fun add_encrypted_data_for_testing(
+    self: &mut DeviceHistory,
+    timestamp: u64,
+    encrypted_data: vector<u8>,
+) {
+    add_encrypted_data(self, timestamp, encrypted_data);
+}
+
+#[test_only]
+public fun destroy_for_testing(self: DeviceHistory) {
+    let DeviceHistory { id, device_address: _, merkle_root: _, last_update_timestamp: _, batch_index: _ } = self;
+    id.delete();
 }
