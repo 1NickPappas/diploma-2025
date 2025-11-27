@@ -466,3 +466,176 @@ fun test_e2e_get_device_owner_not_registered() {
 
     ts::end(scenario);
 }
+
+// === Additional Coverage Tests ===
+
+#[test]
+#[expected_failure(abort_code = registry::ENoAccess)]
+fun test_e2e_seal_approve_wrong_prefix() {
+    let mut scenario = ts::begin(OWNER);
+
+    // Initialize package
+    init::init_for_testing(ts::ctx(&mut scenario));
+
+    // Add device as OWNER
+    scenario.next_tx(OWNER);
+    {
+        let mut registry = scenario.take_shared<Registry>();
+        let name = string::utf8(b"Health Monitor");
+        let sensors = vector[string::utf8(b"heart_rate")];
+        registry.add_device(DEVICE, name, sensors, ts::ctx(&mut scenario));
+        ts::return_shared(registry);
+    };
+
+    // Owner tries seal_approve with wrong prefix - should fail (check_policy returns false)
+    scenario.next_tx(OWNER);
+    {
+        let registry = scenario.take_shared<Registry>();
+
+        // Create an ID with WRONG prefix (not registry.id)
+        let wrong_prefix_id = x"deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef";
+
+        registry::seal_approve(wrong_prefix_id, DEVICE, &registry, ts::ctx(&mut scenario));
+
+        ts::return_shared(registry);
+    };
+
+    ts::end(scenario);
+}
+
+#[test]
+#[expected_failure(abort_code = registry::EDeviceNotRegistered)]
+fun test_e2e_revoke_access_device_not_registered() {
+    let mut scenario = ts::begin(OWNER);
+
+    // Initialize package
+    init::init_for_testing(ts::ctx(&mut scenario));
+
+    // Try to revoke access for unregistered device - should fail
+    scenario.next_tx(OWNER);
+    {
+        let mut registry = scenario.take_shared<Registry>();
+        registry.revoke_device_access(DEVICE, USER, ts::ctx(&mut scenario));
+        ts::return_shared(registry);
+    };
+
+    ts::end(scenario);
+}
+
+#[test]
+fun test_e2e_increment_device_index() {
+    let mut scenario = ts::begin(OWNER);
+
+    // Initialize package
+    init::init_for_testing(ts::ctx(&mut scenario));
+
+    // Add device
+    scenario.next_tx(OWNER);
+    {
+        let mut registry = scenario.take_shared<Registry>();
+        let name = string::utf8(b"Health Monitor");
+        let sensors = vector[string::utf8(b"heart_rate")];
+        registry.add_device(DEVICE, name, sensors, ts::ctx(&mut scenario));
+        ts::return_shared(registry);
+    };
+
+    // Increment device index and verify
+    scenario.next_tx(OWNER);
+    {
+        let mut registry = scenario.take_shared<Registry>();
+
+        // Initial index should be 0
+        assert!(registry.get_device_last_index(DEVICE) == 0, 0);
+
+        // Increment and verify return value
+        let new_index = registry.increment_device_index(DEVICE);
+        assert!(new_index == 1, 1);
+
+        // Verify get_device_last_index returns updated value
+        assert!(registry.get_device_last_index(DEVICE) == 1, 2);
+
+        // Increment again
+        let new_index2 = registry.increment_device_index(DEVICE);
+        assert!(new_index2 == 2, 3);
+
+        ts::return_shared(registry);
+    };
+
+    ts::end(scenario);
+}
+
+#[test]
+#[expected_failure(abort_code = registry::EDeviceNotRegistered)]
+fun test_e2e_increment_device_index_not_registered() {
+    let mut scenario = ts::begin(OWNER);
+
+    // Initialize package
+    init::init_for_testing(ts::ctx(&mut scenario));
+
+    // Try to increment index for unregistered device - should fail
+    scenario.next_tx(OWNER);
+    {
+        let mut registry = scenario.take_shared<Registry>();
+        let _ = registry.increment_device_index(DEVICE);
+        ts::return_shared(registry);
+    };
+
+    ts::end(scenario);
+}
+
+#[test]
+#[expected_failure(abort_code = registry::EDeviceNotRegistered)]
+fun test_e2e_get_device_name_not_registered() {
+    let mut scenario = ts::begin(OWNER);
+
+    // Initialize package
+    init::init_for_testing(ts::ctx(&mut scenario));
+
+    // Try to get name for unregistered device - should fail
+    scenario.next_tx(OWNER);
+    {
+        let registry = scenario.take_shared<Registry>();
+        let _ = registry.get_device_name(DEVICE);
+        ts::return_shared(registry);
+    };
+
+    ts::end(scenario);
+}
+
+#[test]
+#[expected_failure(abort_code = registry::EDeviceNotRegistered)]
+fun test_e2e_get_device_sensors_not_registered() {
+    let mut scenario = ts::begin(OWNER);
+
+    // Initialize package
+    init::init_for_testing(ts::ctx(&mut scenario));
+
+    // Try to get sensors for unregistered device - should fail
+    scenario.next_tx(OWNER);
+    {
+        let registry = scenario.take_shared<Registry>();
+        let _ = registry.get_device_sensors(DEVICE);
+        ts::return_shared(registry);
+    };
+
+    ts::end(scenario);
+}
+
+#[test]
+#[expected_failure(abort_code = registry::EDeviceNotRegistered)]
+fun test_e2e_get_device_last_index_not_registered() {
+    let mut scenario = ts::begin(OWNER);
+
+    // Initialize package
+    init::init_for_testing(ts::ctx(&mut scenario));
+
+    // Try to get last index for unregistered device - should fail
+    scenario.next_tx(OWNER);
+    {
+        let registry = scenario.take_shared<Registry>();
+        let _ = registry.get_device_last_index(DEVICE);
+        ts::return_shared(registry);
+    };
+
+    ts::end(scenario);
+}
