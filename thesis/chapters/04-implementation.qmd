@@ -1,0 +1,697 @@
+# Implementation {#sec-implementation}
+
+This chapter presents the technical implementation of the privacy-preserving IoT data marketplace. The system comprises three main components: Move smart contracts deployed on the Sui blockchain, TypeScript utility libraries for client-side cryptographic operations, and a Next.js frontend application providing the user interface.
+
+## Overview
+
+The implementation follows the architectural design presented in @sec-architecture, translating the C4 diagrams and sequence flows into working code. The technology stack includes:
+
+- **Smart Contracts**: Move language (2024 Edition) deployed on Sui testnet
+- **TypeScript Utilities**: Client-side libraries for Merkle trees and SEAL encryption, designed for copy-paste integration into frontend applications
+- **Frontend**: Next.js 14 with React, TailwindCSS, and Sui SDK integration
+- **Testing**: Move unit tests and Jest test suite with 92% coverage
+- **Automation**: Bash scripts for build, test, and publish workflows
+
+A key architectural decision is the absence of a traditional backend server. All business logic executes either client-side in the browser (JavaScript/TypeScript) or on-chain through Move smart contracts. This serverless Web3 approach reduces operational complexity, minimizes attack surface, and enhances decentralization by eliminating central points of failure.
+
+The following sections detail each component, including code structure, key algorithms, testing strategies, and deployment automation.
+
+## Smart Contract Implementation {#sec-impl-contracts}
+
+The smart contract layer consists of three Move modules that implement device registration, data management, and access control. All modules use Move 2024 Edition features and follow Sui's object-centric programming model.
+
+### Module Architecture
+
+The `iot_data_management` package contains the following modules:
+
+```
+smart-contract/iot_data_management/sources/
+|-- init.move           # Package initialization
+|-- registry.move       # Device registration and access control
++-- device_history.move # Device state and batch management
+```
+
+### Initialization Module
+
+The `init` module handles one-time package initialization during deployment, creating the shared Registry object and setting up SEAL integration:
+
+```move
+module iot_data_management::init;
+
+use iot_data_management::private_data;
+use iot_data_management::registry;
+use sui::package;
+
+/// One Time Witness for package initialization.
+public struct INIT has drop {}
+
+/// Package initialization function.
+fun init(otw: INIT, ctx: &mut TxContext) {
+    let registry = registry::new(ctx);
+    registry.share();
+
+    private_data::init_der_ref(ctx);
+
+    let publisher = package::claim(otw, ctx);
+    transfer::public_transfer(publisher, ctx.sender());
+}
+```
+
+The initialization uses Sui's One-Time Witness (OTW) pattern to ensure the logic executes exactly once during package publication. It creates a shared `Registry` object as the central state container for all device registrations.
+
+### Registry Module
+
+The registry module manages device registration, ownership tracking, and access control. It maintains two primary tables:
+
+```move
+public struct Registry has key {
+    id: UID,
+    devices: Table<address, DeviceData>,
+    owners: Table<address, VecSet<address>>,
+    version: u64,
+}
+```
+
+**Device Registration**: The `add_device` function creates a new device entry and its associated `DeviceHistory` object:
+
+```move
+public fun add_device(
+    self: &mut Registry,
+    device_address: address,
+    name: String,
+    sensors: vector<String>,
+    ctx: &mut TxContext,
+) {
+    assert!(!self.devices.contains(device_address), EDeviceAlreadyRegistered);
+
+    let caller = ctx.sender();
+    let device_data = device_data::new(0, caller, name, sensors);
+    self.devices.add(device_address, device_data);
+
+    // Update owners table
+    if (!self.owners.contains(caller)) {
+        self.owners.add(caller, vec_set::empty());
+    };
+    let owner_devices = &mut self.owners[caller];
+    owner_devices.insert(device_address);
+
+    // Create and share DeviceHistory (derived from Registry ID + device address)
+    let device_history = device_history::new(&mut self.id, device_address);
+    device_history::share(device_history);
+}
+```
+
+**Access Control**: The whitelist-based access control integrates with SEAL's policy verification:
+
+```move
+public fun grant_device_access(
+    self: &mut Registry,
+    device_address: address,
+    user: address,
+    ctx: &mut TxContext,
+) {
+    assert!(self.devices.contains(device_address), EDeviceNotRegistered);
+
+    let caller = ctx.sender();
+    let device_data = &mut self.devices[device_address];
+
+    // Only device owner can grant access
+    assert!(device_data::current_owner(device_data) == caller, ENotDeviceOwner);
+
+    device_data::grant_access(device_data, user);
+}
+```
+
+**SEAL Policy Check**: The `seal_approve` entry function is called by SEAL key servers to verify decryption authorization:
+
+```move
+entry fun seal_approve(
+    id: vector<u8>,
+    device: address,
+    registry: &Registry,
+    ctx: &TxContext
+) {
+    assert!(check_policy(ctx.sender(), device, id, registry), ENoAccess);
+}
+
+fun check_policy(
+    caller: address,
+    device: address,
+    id: vector<u8>,
+    registry: &Registry
+): bool {
+    // Check if the id has the right prefix
+    let prefix = registry.id.to_bytes();
+    let mut i = 0;
+    if (prefix.length() > id.length()) {
+        return false
+    };
+    while (i < prefix.length()) {
+        if (prefix[i] != id[i]) {
+            return false
+        };
+        i = i + 1;
+    };
+
+    // Check if user is owner or in whitelist
+    (registry.get_device_owner(device) == caller) ||
+        registry.check_device_access(device, caller)
+}
+```
+
+### Device History Module
+
+The `DeviceHistory` module stores Merkle roots and encrypted batch data for each device:
+
+```move
+public struct DeviceHistory has key {
+    id: UID,
+    device_address: address,
+    merkle_root: vector<u8>,        // 32-byte Merkle root hash
+    last_update_timestamp: u64,     // Unix timestamp of last update
+    batch_index: u64,               // Sequential batch number
+}
+```
+
+**Derived Object Pattern**: The `DeviceHistory` UID is derived from the Registry ID and device address, enabling deterministic object discovery:
+
+```move
+public(package) fun new(
+    registry_id: &mut UID,
+    device_address: address,
+): DeviceHistory {
+    DeviceHistory {
+        id: derived_object::claim(registry_id, device_address),
+        device_address,
+        merkle_root: vector::empty(),
+        last_update_timestamp: 0,
+        batch_index: 0,
+    }
+}
+```
+
+**Merkle Root Updates**: Each batch submission updates the cumulative Merkle root:
+
+```move
+public(package) fun update_merkle_root(
+    self: &mut DeviceHistory,
+    new_merkle_root: vector<u8>,
+    ctx: &TxContext,
+) {
+    // Verify Merkle root is exactly 32 bytes (SHA-256 hash)
+    assert!(new_merkle_root.length() == 32, EInvalidMerkleRoot);
+
+    self.merkle_root = new_merkle_root;
+    self.last_update_timestamp = ctx.epoch_timestamp_ms();
+    self.batch_index = self.batch_index + 1;
+}
+```
+
+**Encrypted Data Storage**: Batch data is stored as dynamic fields keyed by timestamp:
+
+```move
+public(package) fun add_encrypted_data(
+    self: &mut DeviceHistory,
+    timestamp: u64,
+    encrypted_data: vector<u8>,
+) {
+    df::add(&mut self.id, timestamp, encrypted_data);
+}
+
+public fun borrow_encrypted_data(
+    self: &DeviceHistory,
+    timestamp: u64
+): &vector<u8> {
+    df::borrow<u64, vector<u8>>(&self.id, timestamp)
+}
+```
+
+### Automated Publishing and Wallet Setup
+
+The `publish.sh` script automates the entire deployment workflow for development and testing. The script performs the following operations:
+
+1. **Dependency Verification**: Checks that required tools (`jq`, `curl`, `sui`) are installed
+2. **Wallet Creation**: Automatically creates three test wallets if they don't exist:
+   - `iot-admin`: The contract publisher and administrator
+   - `iot-user`: A data consumer for testing access control
+   - `iot-device-1`: Simulates an IoT device submitting batches
+3. **Faucet Requests**: Requests testnet SUI tokens for each wallet to cover gas fees
+4. **Contract Publication**: Publishes the Move package to the active network (localnet, devnet, or testnet)
+5. **Environment Export**: Extracts and saves all necessary identifiers to a `.env` file including the package ID, registry object ID, and private keys for all test wallets
+
+This automation enables rapid iteration during development—a single command sets up the complete testing environment with funded wallets and a deployed contract.
+
+## TypeScript Utilities {#sec-impl-typescript}
+
+The `typescript-integrations` package provides client-side cryptographic utilities designed for copy-paste integration into frontend applications. These utilities execute entirely in the browser, enabling verification without trusting external services.
+
+### Package Structure
+
+```
+typescript-integrations/src/utils/
+|-- crypto.ts           # SHA-256 hashing with domain separation
+|-- merkle-tree.ts      # Merkle tree construction and proofs
+|-- device-processor.ts # Batch collection pipeline
+|-- seal-encryption.ts  # SEAL SDK integration
++-- index.ts            # Public exports
+```
+
+### Cryptographic Utilities
+
+The `crypto.ts` module implements SHA-256 hashing with prefix bytes to prevent second preimage attacks:
+
+```typescript
+const LEAF_PREFIX = '0x00'    // Prefix for leaf nodes
+const INTERNAL_PREFIX = '0x01' // Prefix for internal nodes
+
+export function sha256(data: string): string {
+  return createHash('sha256').update(data).digest('hex')
+}
+
+export function hashLeaf(reading: SensorReading): string {
+  const serialized = serializeReading(reading)
+  return sha256(LEAF_PREFIX + serialized)
+}
+
+export function hashInternal(left: string, right: string): string {
+  const sortedHashes = [left, right].sort()
+  return sha256(INTERNAL_PREFIX + sortedHashes[0] + sortedHashes[1])
+}
+```
+
+The `chainMerkleRoots` function implements cumulative root computation for historical verification:
+
+```typescript
+export function chainMerkleRoots(
+  previousRoot: string,
+  newBatchRoot: string
+): string {
+  return sha256(previousRoot + newBatchRoot)
+}
+```
+
+### Merkle Tree Implementation
+
+The `MerkleTree` class provides complete tree construction, proof generation, and verification:
+
+```typescript
+export class MerkleTree {
+  private root: MerkleNode | null = null
+  private leaves: MerkleNode[] = []
+
+  constructor(readings: SensorReading[]) {
+    if (readings.length === 0) {
+      throw new Error('Cannot create Merkle tree with empty readings array')
+    }
+    this.buildTree(readings)
+  }
+
+  getRootHash(): string {
+    if (!this.root) {
+      throw new Error('Tree not properly initialized')
+    }
+    return this.root.hash
+  }
+
+  generateProof(reading: SensorReading): MerkleProof {
+    const leafHash = hashLeaf(reading)
+    const leafIndex = this.leaves.findIndex(leaf => leaf.hash === leafHash)
+
+    if (leafIndex === -1) {
+      throw new Error('Reading not found in tree')
+    }
+
+    const proofPath: MerkleProof['proofPath'] = []
+    let currentIndex = leafIndex
+    let currentLevelNodes = [...this.leaves]
+
+    while (currentLevelNodes.length > 1) {
+      const isRightNode = currentIndex % 2 === 1
+      const siblingIndex = isRightNode ? currentIndex - 1 : currentIndex + 1
+
+      if (siblingIndex < currentLevelNodes.length) {
+        proofPath.push({
+          hash: currentLevelNodes[siblingIndex].hash,
+          direction: isRightNode ? 'left' : 'right'
+        })
+      }
+
+      currentLevelNodes = this.buildNextLevel(currentLevelNodes)
+      currentIndex = Math.floor(currentIndex / 2)
+    }
+
+    return { leaf: leafHash, proofPath, root: this.getRootHash() }
+  }
+
+  static verifyProof(reading: SensorReading, proof: MerkleProof): VerificationResult {
+    const expectedLeafHash = hashLeaf(reading)
+
+    if (proof.leaf !== expectedLeafHash) {
+      return { isValid: false, error: 'Leaf hash mismatch' }
+    }
+
+    let computedHash = proof.leaf
+    for (const step of proof.proofPath) {
+      if (step.direction === 'left') {
+        computedHash = hashInternal(step.hash, computedHash)
+      } else {
+        computedHash = hashInternal(computedHash, step.hash)
+      }
+    }
+
+    return {
+      isValid: computedHash === proof.root,
+      computedRoot: computedHash
+    }
+  }
+}
+```
+
+### Device Processor
+
+The `DeviceProcessor` class manages sensor data collection with configurable intervals:
+
+```typescript
+export class DeviceProcessor {
+  private deviceConfig: DeviceConfig
+  private currentBatch: SensorReading[] = []
+  private completedBatches: Map<string, { tree: MerkleTree; metadata: DeviceBatchMetadata }> = new Map()
+
+  constructor(
+    deviceConfig: DeviceConfig,
+    private readonly onBatchReady?: (metadata: DeviceBatchMetadata) => void
+  ) {
+    this.deviceConfig = {
+      ...deviceConfig,
+      readingIntervalMs: deviceConfig.readingIntervalMs || 10000,  // 10 seconds
+      batchIntervalMs: deviceConfig.batchIntervalMs || 600000,     // 10 minutes
+    }
+  }
+
+  processBatch(): DeviceBatchMetadata | null {
+    if (this.currentBatch.length === 0) return null
+
+    const tree = new MerkleTree([...this.currentBatch])
+    const timestamp = Date.now()
+
+    const metadata: DeviceBatchMetadata = {
+      batchId: generateDeviceBatchId(this.deviceConfig.deviceId, timestamp, this.currentBatch.length),
+      deviceId: this.deviceConfig.deviceId,
+      timestamp,
+      readingCount: this.currentBatch.length,
+      merkleRoot: tree.getRootHash(),
+    }
+
+    this.completedBatches.set(metadata.batchId, { tree, metadata })
+    this.currentBatch = []
+    this.onBatchReady?.(metadata)
+
+    return metadata
+  }
+}
+```
+
+### SEAL Encryption Integration
+
+The `seal-encryption.ts` module integrates with the SEAL SDK for threshold encryption:
+
+```typescript
+export function initializeSealClient(config?: Partial<SealConfig>): SealClient {
+  const serverObjectIds = config?.serverObjectIds || DEFAULT_SERVER_OBJECT_IDS
+
+  const suiClient = new SuiClient({ url: getFullnodeUrl('testnet') })
+
+  return new SealClient({
+    suiClient,
+    serverConfigs: serverObjectIds.map(id => ({
+      objectId: id,
+      weight: 1,
+    })),
+    verifyKeyServers: config?.verifyKeyServers ?? false,
+  })
+}
+
+export async function encryptSensorData(
+  sensorData: SensorData,
+  packageId: string,
+  objectId: string,
+  threshold: number = 2,
+  sealClient?: SealClient
+): Promise<{ encryptedBytes: Uint8Array; backupKey: Uint8Array }> {
+  const client = sealClient || initializeSealClient()
+
+  const dataString = JSON.stringify(sensorData)
+  const data = new TextEncoder().encode(dataString)
+
+  const { encryptedObject: encryptedBytes, key: backupKey } =
+    await client.encrypt({
+      threshold,
+      packageId,
+      id: objectId,
+      data,
+    })
+
+  return { encryptedBytes, backupKey }
+}
+```
+
+## Frontend Application {#sec-impl-frontend}
+
+The frontend is a Next.js 14 application providing the user interface for IoT providers and data consumers. This section presents the key UI components with screenshots demonstrating the implementation.
+
+### Technology Stack
+
+The frontend leverages modern Web3 technologies:
+
+- **Framework**: Next.js 14 with App Router
+- **UI Components**: TailwindCSS, shadcn/ui
+- **Blockchain SDK**: @mysten/sui, @mysten/dapp-kit
+- **Encryption**: @mysten/seal
+- **Charts**: Recharts for sensor data visualization
+
+### Homepage and Wallet Connection
+
+The application homepage introduces the platform and prompts users to connect their Sui wallet.
+
+![Homepage displaying the Trustless IoT Data Management platform with feature highlights and wallet connection button](../images/implementation/01-homepage.png){#fig-impl-homepage width=90%}
+
+@fig-impl-homepage shows the landing page with three key feature cards: Privacy-First (SEAL encryption), Sui Blockchain (parallel execution), and Tamper-Proof (cryptographic integrity). Users must connect a Sui wallet to access the platform.
+
+![Wallet connection modal showing available Sui wallet options](../images/implementation/02-wallet-connect.png){#fig-impl-wallet width=70%}
+
+The wallet connection (@fig-impl-wallet) uses the `@mysten/dapp-kit` ConnectButton component, supporting multiple wallet providers including Sui Wallet, Suiet, and Ethos.
+
+### Dashboard Interface
+
+After authentication, users access the main dashboard displaying their registered devices.
+
+![Dashboard view showing registered IoT devices with status indicators](../images/implementation/03-dashboard.png){#fig-impl-dashboard width=100%}
+
+The dashboard (@fig-impl-dashboard) presents device cards with key information: device name, sensor types, owner address, and last update timestamp. The interface provides role-based tabs for IoT Providers and Data Consumers.
+
+### Device Registration
+
+IoT providers register new devices through a modal dialog that captures device metadata.
+
+![Device registration dialog with form fields for device address, name, and sensor selection](../images/implementation/04-device-registration.png){#fig-impl-registration width=85%}
+
+The registration form (@fig-impl-registration) collects:
+
+- **Device Address**: The Sui address representing the IoT device
+- **Device Name**: Human-readable identifier
+- **Sensors**: Selectable sensor types (temp, oxyg, co2, humidity)
+
+Upon submission, the frontend constructs a Programmable Transaction Block (PTB) calling the `add_device` function in the registry module.
+
+### Device Detail View
+
+Clicking a device card navigates to the detail page with comprehensive device information.
+
+![Device detail page showing device metadata, batch history, and action buttons](../images/implementation/05-device-detail.png){#fig-impl-detail width=100%}
+
+The detail view (@fig-impl-detail) displays device metadata (name, owner, sensors), provides decrypt and verify buttons, and shows the batch history with sensor tabs for visualizing decrypted data.
+
+### Batch History Display
+
+The batch history tab shows all submitted data batches with their cryptographic information.
+
+![Batch history table displaying encrypted batches with timestamps and Merkle roots](../images/implementation/06-batch-history.png){#fig-impl-batches width=90%}
+
+Each batch entry (@fig-impl-batches) includes the batch timestamp, encrypted data status, and the cumulative Merkle root hash stored on-chain.
+
+### Access Management
+
+Device owners manage data consumer permissions through the access management interface.
+
+![Access management dialog showing whitelist controls for granting and revoking access](../images/implementation/07-access-management.png){#fig-impl-access width=85%}
+
+The access management dialog (@fig-impl-access) provides:
+
+- **Grant Access**: Input field for adding user addresses to the whitelist
+- **Allowed Users**: List of currently authorized addresses with revoke buttons
+- **Copy Function**: Quick copy of addresses to clipboard
+
+Changes to the whitelist trigger blockchain transactions that modify the on-chain access control list, immediately affecting SEAL decryption authorization.
+
+### SEAL Decryption Process
+
+Authorized users can decrypt batch data through the SEAL threshold decryption system.
+
+![Decryption progress indicator showing SEAL key server communication](../images/implementation/08-decryption-progress.png){#fig-impl-decryption width=80%}
+
+The decryption flow (@fig-impl-decryption) involves:
+
+1. User clicks "Decrypt Data" button
+2. Frontend requests signature from connected wallet
+3. SEAL SDK contacts key servers in parallel
+4. Key servers verify whitelist via `seal_approve` on-chain
+5. Partial decryptions are combined (2-of-3 threshold)
+6. Plaintext batch data is returned and displayed
+
+### Sensor Data Visualization
+
+After successful decryption, sensor readings are displayed in interactive charts.
+
+![Sensor data visualization showing time-series charts for temperature and other sensor readings](../images/implementation/09-sensor-charts.png){#fig-impl-sensors width=100%}
+
+The visualization (@fig-impl-sensors) uses Recharts to render time-series data with:
+
+- Responsive container adapting to screen size
+- Tooltips showing exact values on hover
+- Color-coded lines for each sensor type
+- Axis labels with appropriate units (°C, %, ppm)
+
+### Merkle Verification
+
+Users can verify data integrity by comparing computed Merkle roots with on-chain values.
+
+![Merkle verification interface showing computed root comparison with blockchain](../images/implementation/10-merkle-verification.png){#fig-impl-merkle width=85%}
+
+The verification process (@fig-impl-merkle):
+
+1. Reconstructs Merkle tree from decrypted batch data
+2. Computes cumulative root using the chaining algorithm
+3. Fetches on-chain root from DeviceHistory object
+4. Compares computed vs. stored roots
+5. Displays verification result with visual indicator (green checkmark for valid)
+
+### Transaction Feedback
+
+All blockchain interactions provide immediate feedback with transaction details.
+
+![Transaction success notification showing transaction hash and status](../images/implementation/11-transaction-success.png){#fig-impl-transaction width=75%}
+
+Transaction feedback (@fig-impl-transaction) includes success/failure status, transaction digest for blockchain explorer lookup, and confirmation of the operation completed.
+
+## Testing and Deployment {#sec-impl-testing}
+
+This section describes the testing strategies and deployment procedures for the system components.
+
+### Smart Contract Testing
+
+Move unit tests verify contract logic before deployment. The tests are executed using the Sui CLI:
+
+```bash
+cd smart-contract/iot_data_management
+sui move test
+```
+
+Key test scenarios include:
+
+- Device registration creates correct object structure with derived DeviceHistory
+- Batch submission updates Merkle root and increments batch index
+- Access control enforces owner-only modifications for grant/revoke operations
+- Whitelist operations correctly add and remove addresses
+- SEAL policy check returns correct authorization based on ownership and whitelist
+
+The test module includes helper functions for setting up test scenarios:
+
+```move
+#[test_only]
+public fun init_for_testing(ctx: &mut TxContext) {
+    init(INIT {}, ctx);
+}
+```
+
+### TypeScript Testing
+
+The TypeScript utilities maintain comprehensive test coverage using Jest:
+
+```bash
+cd typescript-integrations
+pnpm install
+pnpm test              # Run all 57 tests
+pnpm test:coverage     # Generate coverage report (92%)
+pnpm check-all         # Run typecheck + build + test + coverage
+```
+
+Test categories include:
+
+- **Crypto tests**: Hash function correctness, prefix application for domain separation
+- **Merkle tree tests**: Tree construction, proof generation, verification roundtrip
+- **Device processor tests**: Batch accumulation, metadata generation, callback invocation
+- **SEAL tests**: Client initialization, encryption parameter handling
+
+Example test structure:
+
+```typescript
+describe('MerkleTree', () => {
+  it('should generate valid proof for leaf', () => {
+    const readings = generateTestReadings(4)
+    const tree = new MerkleTree(readings)
+    const proof = tree.generateProof(readings[0])
+    const result = MerkleTree.verifyProof(readings[0], proof)
+    expect(result.isValid).toBe(true)
+  })
+})
+```
+
+### Deployment Workflow
+
+**Smart Contract Deployment**:
+
+The automated `publish.sh` script handles the complete deployment workflow:
+
+```bash
+cd typescript-integrations
+./publish.sh
+```
+
+This script creates test wallets, requests faucet tokens, publishes the contract, and exports environment variables to `.env` for subsequent testing.
+
+**Manual Deployment**:
+
+For production deployment, use the Sui CLI directly:
+
+```bash
+# Ensure correct network
+sui client switch --env testnet
+
+# Publish package
+sui client publish --gas-budget 100000000
+
+# Note the package ID and registry object ID from output
+```
+
+**Frontend Deployment**:
+
+The Next.js application deploys to Vercel:
+
+```bash
+cd vercel-app
+pnpm install
+pnpm build
+# Deploy via Vercel CLI or GitHub integration
+```
+
+Required environment variables for the frontend:
+
+- `NEXT_PUBLIC_PACKAGE_ID`: Deployed Move package address
+- `NEXT_PUBLIC_REGISTRY_ID`: Shared Registry object ID
+- `NEXT_PUBLIC_SUI_NETWORK`: Network identifier (testnet/mainnet)
+
+## Summary
+
+This chapter presented the complete implementation of the privacy-preserving IoT data marketplace. The Move smart contracts implement device registration using derived objects, batch management with dynamic field storage, and SEAL-integrated access control through the `seal_approve` entry function. TypeScript utilities provide client-side Merkle tree operations and SEAL encryption with 92% test coverage. The Next.js frontend delivers an intuitive interface for device management, data decryption, and integrity verification.
+
+The implementation demonstrates the feasibility of combining Sui's object-centric blockchain model with SEAL threshold encryption to create a practical, privacy-preserving IoT data sharing solution without requiring a traditional backend server.
