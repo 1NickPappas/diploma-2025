@@ -102,6 +102,10 @@ public fun version(registry: &Registry): u64 {
     registry.version
 }
 
+public fun id(registry: &Registry): &UID {
+    &registry.id
+}
+
 public fun is_device_registered(registry: &Registry, device_address: address): bool {
     registry.devices.contains(device_address)
 }
