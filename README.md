@@ -17,7 +17,9 @@ This system enables secure IoT device data sharing through:
 ```
 iot_health_sui/
 ├── smart-contract/           # Sui Move smart contracts
-│   └── iot_data_management/  # Core contract (registry, encryption, batches)
+│   └── iot_data_management/  # Core contract (35 tests, 95.90% coverage)
+│       ├── sources/          # init, registry, device_history modules
+│       └── tests/            # Unit & E2E tests
 ├── typescript-integrations/  # Merkle tree & SEAL utilities
 │   ├── src/
 │   │   ├── utils/            # Crypto, Merkle tree, device processor
@@ -31,6 +33,11 @@ iot_health_sui/
 │   │   ├── helpers/          # Sui & Merkle helpers
 │   │   └── utils/            # Crypto & Merkle tree utilities
 │   └── package.json
+├── thesis/                   # Master's thesis documentation
+│   ├── chapters/             # Thesis chapters (Quarto markdown)
+│   ├── images/               # Figures and diagrams
+│   ├── _quarto.yml           # Quarto configuration
+│   └── references.bib        # BibTeX references
 └── diagrams/                 # C4 architecture diagrams
 ```
 
@@ -75,7 +82,32 @@ pnpm check-all         # All checks (typecheck + build + test + coverage)
 cd smart-contract/iot_data_management
 sui move build
 sui move test
+sui move coverage summary
 ```
+
+### Thesis Document
+
+The thesis is written in [Quarto](https://quarto.org/) markdown and rendered to PDF with academic formatting (IEEE citations, LaTeX output).
+
+```bash
+cd thesis
+
+# Render full thesis to PDF
+quarto render
+
+# Render single chapter
+quarto render chapters/05-evaluation.qmd
+
+# Preview with live reload
+quarto preview
+```
+
+**Output**: `thesis/_output/Privacy-Preserving-IoT-Data-Marketplace.pdf`
+
+**Requirements**:
+- [Quarto CLI](https://quarto.org/docs/get-started/) (v1.4+)
+- LaTeX distribution (TeX Live, MiKTeX, or TinyTeX)
+- Mermaid for diagram rendering
 
 ## Key Features
 
@@ -91,7 +123,8 @@ sui move test
 - **Encryption**: SEAL (Sui Encryption And Listing) with threshold encryption
 - **Frontend**: Next.js 15, React 19, TailwindCSS
 - **Wallet**: Sui dApp Kit
-- **Testing**: Jest (TypeScript integrations)
+- **Testing**: Jest (TypeScript), Move test framework (smart contracts)
+- **Documentation**: Quarto with LaTeX/PDF output
 - **Package Manager**: pnpm (integrations), npm (vercel-app)
 
 ## License
