@@ -1,6 +1,6 @@
-# IoT Health Sui
+# Decentralized IoT Data Management
 
-Privacy-preserving IoT health data marketplace built on Sui blockchain with SEAL encryption and Merkle tree verification.
+Privacy-preserving IoT data marketplace built on Sui blockchain with SEAL threshold encryption and Merkle tree verification.
 
 > **Master's Thesis Project** - Diploma thesis on blockchain-based IoT data management with cryptographic privacy guarantees.
 
@@ -133,4 +133,4 @@ MIT License - See [LICENSE](LICENSE) file for details
 
 ---
 
-*Master's Thesis Project - Building privacy-preserving IoT infrastructure on blockchain*
+*Master's Thesis Project - Decentralized IoT data management with privacy-preserving blockchain infrastructure*
