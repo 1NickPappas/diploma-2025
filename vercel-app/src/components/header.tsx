@@ -14,7 +14,7 @@ export function Header() {
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center space-x-2">
             <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-blue-600 to-cyan-600" />
-            <span className="font-bold text-xl">IoT Health Sui</span>
+            <span className="font-bold text-xl">Trustless IoT</span>
           </Link>
 
           {currentAccount && (
