@@ -30,7 +30,7 @@ However, for systems with **extremely large sensor data** (high-resolution image
 
 ## Future Work
 
-Four specific extensions would significantly enhance the system's capabilities and applicability to commercial IoT data marketplaces while achieving full decentralization:
+Six specific extensions would significantly enhance the system's capabilities and applicability to commercial IoT data marketplaces while achieving full decentralization:
 
 ### Walrus Integration for Large Sensor Data
 
@@ -116,11 +116,41 @@ The current implementation uses Next.js deployed on Vercel, a centralized hostin
 
 Achieving full decentralization from hosting to storage to key management creates a truly resilient IoT data marketplace that cannot be shut down by any single party, aligning the implementation with Web3's vision of permissionless, censorship-resistant applications.
 
+### Transaction Batching with Programmable Transaction Blocks
+
+The current implementation submits each device data batch as a separate transaction. Sui's Programmable Transaction Blocks (PTBs) support up to 1,024 commands per transaction, a capability not fully exploited in the current design. Investigating transaction batching strategies could significantly reduce gas costs through amortization of computation overhead across multiple operations.
+
+**Potential batching strategies**:
+
+- **Multi-device batching**: When a platform manages multiple IoT devices, batch submissions from several devices into a single PTB. For example, 10 devices could submit their hourly batches in one transaction, reducing computation costs by approximately 90% (one computation cost shared across 10 submissions).
+
+- **Multi-batch aggregation**: For devices with high-frequency data collection, aggregate multiple batches before submission. Instead of submitting 6 batches individually over an hour, submit all 6 in a single PTB, paying computation costs once.
+
+**Implementation considerations**: The current architecture does not approach PTB limits—a typical data submission uses only 1-2 commands. Investigation should determine optimal batch sizes balancing gas savings against transaction latency (larger batches require waiting for more data) and failure atomicity (one failed operation aborts the entire PTB).
+
+### Storage Rebate Optimization Through Data Lifecycle Management
+
+Sui's storage model provides rebates when on-chain data is deleted, returning a portion of the original storage deposit to the transaction sender [@sui_gas_tokenomics]. The current implementation stores all historical data indefinitely, forfeiting potential rebate recovery. Implementing data lifecycle management strategies could reduce long-term operational costs.
+
+**Storage rebate mechanism**: When objects or dynamic fields are deleted, Sui returns the storage rebate to the transaction sender. As documented in Sui's tokenomics [@sui_gas_tokenomics], this creates an economic incentive for users to delete data they no longer need, reducing on-chain storage bloat while recovering costs.
+
+**Potential optimization strategies**:
+
+- **Time-based data expiration**: Implement configurable retention policies where encrypted batches older than a specified period (e.g., 90 days, 1 year) are automatically eligible for deletion. The Merkle root chain remains intact for historical verification, but raw encrypted data is removed, recovering storage rebates.
+
+- **Consumer-initiated cleanup**: After data consumers have downloaded and verified historical batches, they could trigger deletion of specific batches, receiving a portion of the storage rebate as an incentive for helping reduce on-chain storage.
+
+- **Tiered storage lifecycle**: Implement a multi-tier approach where recent data (last 30 days) remains on-chain for immediate access, older data migrates to Walrus (with blob IDs stored on-chain), and the original on-chain storage is deleted to claim rebates.
+
+- **Batch consolidation**: Periodically consolidate multiple small batches into larger archival batches stored on Walrus, deleting the individual on-chain entries and recovering their storage rebates while maintaining a single on-chain reference to the consolidated archive.
+
+**Implementation considerations**: The smart contract would need additional functions for authorized data deletion, potentially restricted to device owners or time-locked automated processes. The cumulative Merkle root chain must be preserved even when underlying data is deleted, ensuring historical integrity verification remains possible through the root chain alone.
+
 ## Closing Remarks
 
 The convergence of blockchain technology, threshold cryptography, and IoT devices creates new possibilities for decentralized data economies. This thesis demonstrated that object-centric blockchain architectures like Sui, when combined with threshold encryption frameworks like SEAL and novel integrity verification techniques like cumulative Merkle root chaining, enable privacy-preserving IoT data marketplaces that operate without trusted intermediaries.
 
-The serverless Web3 architecture simplifies deployment, reduces operational complexity, and aligns with the decentralization philosophy of blockchain systems. The four proposed extensions—Walrus integration for large data, NFT-gated access control with Kiosk, payment integration with regulated coins, and fully decentralized frontend hosting with Walrus Sites—provide a clear roadmap for transforming this research prototype into a production-ready, fully decentralized commercial platform.
+The serverless Web3 architecture simplifies deployment, reduces operational complexity, and aligns with the decentralization philosophy of blockchain systems. The six proposed extensions—Walrus integration for large data, NFT-gated access control with Kiosk, payment integration with regulated coins, fully decentralized frontend hosting with Walrus Sites, transaction batching optimization, and storage rebate lifecycle management—provide a clear roadmap for transforming this research prototype into a production-ready, fully decentralized commercial platform.
 
 The Sui blockchain's storage model excels for the implemented moderate-scale use case, with no competitor offering comparable performance, security, and cost-effectiveness. For scenarios requiring extremely large sensor data storage or complete decentralization including frontend hosting, the architecture's design enables seamless transitions to hybrid storage and hosting models using Walrus without compromising security properties.
 

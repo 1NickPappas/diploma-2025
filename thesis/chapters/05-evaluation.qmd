@@ -229,3 +229,183 @@ The batch submission test validates the complete data flow:
 4. Submit encrypted data and Merkle root to blockchain
 5. Fetch DeviceHistory and verify stored Merkle root matches
 6. Retrieve dynamic field and confirm encrypted data stored correctly
+
+## Gas Cost Analysis {#sec-eval-gas}
+
+This section analyzes the transaction costs for smart contract operations on Sui testnet and provides mainnet cost projections. All costs are measured in MIST (1 SUI = 1,000,000,000 MIST).
+
+### Transaction Gas Costs
+
+The following table presents the gas costs for each operation type recorded during test execution:
+
+| Operation | Computation | Storage | Rebate | Total (MIST) | Total (SUI) |
+|-----------|-------------|---------|--------|--------------|-------------|
+| Add Device | 1,000,000 | 12,084,000 | 2,941,884 | 10,171,832 | 0.0102 |
+| Grant Access | 1,000,000 | 5,829,200 | 5,530,140 | 1,354,920 | 0.0014 |
+| Revoke Access | 1,000,000 | 5,829,200 | 6,011,676 | 878,248 | 0.0009 |
+| SEAL Approve | 1,000,000 | 988,000 | 978,120 | 1,019,760 | 0.0010 |
+| Submit Data Batch | 1,000,000 | 12,707,200 | 2,731,212 | 11,003,576 | 0.0110 |
+
+### Gas Cost Distribution
+
+@fig-eval-gas-pie shows the distribution of gas costs across different operation categories.
+
+```{mermaid}
+%%| label: fig-eval-gas-pie
+%%| fig-cap: "Gas cost distribution by operation type"
+%%| fig-width: 6
+pie showData
+    title Gas Cost by Operation Type (MIST)
+    "Device Registration" : 42700000
+    "Access Control" : 5484400
+    "SEAL Policy" : 2372400
+    "Data Submission" : 11003576
+```
+
+### Cost Breakdown Analysis
+
+**Device Registration Operations:**
+
+Device registration is the most expensive operation category, accounting for approximately 69% of total gas costs. This includes:
+
+- Creating the DeviceHistory object with dynamic field storage
+- Updating the Registry's device table
+- Storing device metadata (name, sensors, owner)
+
+| Registration Type | Gas Cost (MIST) | Gas Cost (SUI) |
+|-------------------|-----------------|----------------|
+| Basic device (2 sensors) | 10,171,832 | 0.0102 |
+| Device with 3 sensors | 8,393,584 | 0.0084 |
+| Average | 8,316,424 | 0.0083 |
+
+**Access Control Operations:**
+
+Access control operations are significantly cheaper due to minimal storage changes:
+
+| Operation | Gas Cost (MIST) | Gas Cost (SUI) |
+|-----------|-----------------|----------------|
+| Grant access | 1,354,920 | 0.0014 |
+| Revoke access | 878,248 | 0.0009 |
+
+The revoke operation costs less because it removes data from storage, receiving a larger rebate.
+
+**SEAL Policy Operations:**
+
+SEAL approval is the cheapest on-chain operation as it only validates access without modifying storage:
+
+| Operation | Gas Cost (MIST) | Gas Cost (SUI) |
+|-----------|-----------------|----------------|
+| seal_approve | 1,019,760 | 0.0010 |
+
+**Data Submission:**
+
+Submitting encrypted sensor data batches is the second most expensive operation:
+
+| Batch Size | Encrypted Size | Gas Cost (MIST) | Gas Cost (SUI) |
+|------------|----------------|-----------------|----------------|
+| 6 readings | ~1.2 KB | 11,003,576 | 0.0110 |
+
+### Summary Statistics
+
+The complete test run executed 14 successful transactions with the following totals:
+
+| Metric | Value |
+|--------|-------|
+| Total Transactions | 14 |
+| Successful | 14 (100%) |
+| Failed | 0 |
+| Total Gas Cost | 77,761,112 MIST |
+| Total Gas Cost | 0.0778 SUI |
+| Average per Transaction | 5,554,365 MIST |
+| Average per Transaction | 0.0056 SUI |
+
+### Mainnet Cost Estimation {#sec-eval-mainnet-costs}
+
+The testnet uses a reference gas price of 1000 MIST per unit, while Sui mainnet typically operates at a reference gas price of 500 MIST per unit. This results in 50% lower computation costs on mainnet. Storage costs remain unchanged as they are determined by byte size rather than gas price.
+
+**Mainnet Cost Calculation:**
+
+For each transaction, the mainnet cost is calculated as:
+
+$$\text{Mainnet Cost} = \frac{\text{Computation Cost}}{2} + \text{Storage Cost} - \text{Storage Rebate} + \text{Non-Refundable Fee}$$
+
+The following table compares testnet and mainnet costs, with USD estimates based on 1 SUI = $1.50:
+
+| Operation | Testnet (SUI) | Mainnet (SUI) | Mainnet (USD) |
+|-----------|---------------|---------------|---------------|
+| Add Device | 0.0102 | 0.0097 | $0.0146 |
+| Grant Access | 0.0014 | 0.0009 | $0.0014 |
+| Revoke Access | 0.0009 | 0.0004 | $0.0006 |
+| SEAL Approve | 0.0010 | 0.0005 | $0.0008 |
+| Submit Data Batch | 0.0110 | 0.0105 | $0.0158 |
+
+**Key Observations:**
+
+- Mainnet costs are approximately 5-50% lower than testnet depending on the operation type
+- Storage-heavy operations (device registration, data submission) see minimal reduction (~5%)
+- Computation-heavy operations (SEAL approve, access control) see larger reductions (~50%)
+
+### Production Cost Projections
+
+Based on mainnet estimates (reference gas price: 500, SUI price: $1.50), the following projections estimate operational costs for various IoT deployment scenarios. Note that each blockchain submission can contain up to 12 batches of sensor data, allowing devices to aggregate readings before committing to the chain for additional cost optimization.
+
+**Daily Costs by Number of Devices (Hourly Batches):**
+
+@fig-eval-daily-cost shows how daily operational costs scale with the number of deployed devices, assuming each device submits one data batch per hour.
+
+```{mermaid}
+%%| label: fig-eval-daily-cost
+%%| fig-cap: "Daily operational cost scaling by device count (hourly batches)"
+%%| fig-width: 5
+xychart-beta
+    title "Daily Cost vs Number of Devices"
+    x-axis "Devices" [1, 10, 50, 100, 500, 1000]
+    y-axis "Daily Cost (USD)" 0 --> 400
+    bar [0.38, 3.78, 18.9, 37.8, 189, 378]
+    line [0.38, 3.78, 18.9, 37.8, 189, 378]
+```
+
+**Monthly Costs by Submission Frequency (Single Device):**
+
+@fig-eval-monthly-freq illustrates how submission frequency affects monthly costs for a single IoT device.
+
+```{mermaid}
+%%| label: fig-eval-monthly-freq
+%%| fig-cap: "Monthly cost by submission frequency for single device"
+%%| fig-width: 5
+xychart-beta
+    title "Monthly Cost vs Submission Frequency"
+    x-axis "Batches per Day" [1, 6, 12, 24, 48, 144]
+    y-axis "Monthly Cost (USD)" 0 --> 70
+    bar [0.47, 2.84, 5.68, 11.4, 22.7, 68.0]
+    line [0.47, 2.84, 5.68, 11.4, 22.7, 68.0]
+```
+
+**Cost Projection Table:**
+
+| Scenario | Operations/Day | Daily (SUI) | Daily (USD) | Monthly (USD) |
+|----------|----------------|-------------|-------------|---------------|
+| 1 device, hourly batches | 24 | 0.252 | $0.38 | $11.40 |
+| 1 device, per-minute | 1,440 | 15.12 | $22.68 | $680.40 |
+| 10 devices, hourly | 240 | 2.52 | $3.78 | $113.40 |
+| 100 devices, hourly | 2,400 | 25.20 | $37.80 | $1,134.00 |
+| 1000 devices, hourly | 24,000 | 252.00 | $378.00 | $11,340.00 |
+
+**One-Time Setup Costs:**
+
+| Setup Operation | Per Device (SUI) | Per Device (USD) |
+|-----------------|------------------|------------------|
+| Device Registration | 0.0097 | $0.0146 |
+| Initial Access Grant | 0.0009 | $0.0014 |
+| **Total Setup** | **0.0106** | **$0.016** |
+
+For a deployment of 1,000 IoT devices, the one-time setup cost would be approximately 10.6 SUI ($15.90 USD).
+
+**Cost Efficiency Analysis:**
+
+The system demonstrates cost-effective operation for IoT data management:
+
+- Each data batch submission costs approximately $0.016 USD
+- A device submitting hourly data costs ~$11.40 USD per month
+- The cost per individual sensor reading (6 per batch) is ~$0.0026 USD
+- Access control modifications are negligible at <$0.002 USD per operation

@@ -25,6 +25,8 @@ import { fromHex, deriveObjectID } from "@mysten/sui/utils";
 import { bcs } from "@mysten/sui/bcs";
 import { SealClient, SessionKey } from "@mysten/seal";
 import { MerkleTree } from "../utils/merkle-tree";
+import * as fs from "fs";
+import * as path from "path";
 
 // Environment variables (from .env file)
 const FULLNODE_URL = process.env.FULLNODE_URL || "https://fullnode.testnet.sui.io:443";
@@ -33,6 +35,53 @@ const REGISTRY_ID = process.env.REGISTRY;
 const ADMIN_PRIVATE_KEY = process.env.ADMIN_PRIVATE_KEY;
 const USER_PRIVATE_KEY = process.env.USER_SK;
 const IOT_DEVICE_SK = process.env.IOT_DEVICE_SK;
+
+// =============================================================================
+// GAS COST TRACKING
+// =============================================================================
+
+/**
+ * Gas cost breakdown for a transaction
+ */
+interface GasCost {
+    computationCost: string;
+    storageCost: string;
+    storageRebate: string;
+    nonRefundableStorageFee: string;
+    totalGasCost: string;
+}
+
+/**
+ * Transaction result with gas costs
+ */
+interface TransactionResult {
+    testName: string;
+    digest: string;
+    status: string;
+    timestamp: string;
+    gasCost: GasCost;
+}
+
+/**
+ * Complete test results for JSON export
+ */
+interface TestResults {
+    testRunTimestamp: string;
+    network: string;
+    packageId: string;
+    registryId: string;
+    transactions: TransactionResult[];
+    summary: {
+        totalTransactions: number;
+        successfulTransactions: number;
+        failedTransactions: number;
+        totalGasCost: string;
+        averageGasCost: string;
+    };
+}
+
+// Global array to collect all transaction results
+const transactionResults: TransactionResult[] = [];
 
 // =============================================================================
 // HELPER FUNCTIONS (Same as vercel-app/src/helpers/sui/)
@@ -259,11 +308,43 @@ function createIotDeviceKeypair(): Ed25519Keypair {
     return Ed25519Keypair.fromSecretKey(secretKey);
 }
 
-// Helper to sign and execute transaction
+/**
+ * Extracts gas cost from transaction effects
+ */
+function extractGasCost(effects: any): GasCost {
+    const gasUsed = effects?.gasUsed || {};
+    const computationCost = BigInt(gasUsed.computationCost || "0");
+    const storageCost = BigInt(gasUsed.storageCost || "0");
+    const storageRebate = BigInt(gasUsed.storageRebate || "0");
+    const nonRefundableStorageFee = BigInt(gasUsed.nonRefundableStorageFee || "0");
+
+    // Total = computation + storage - rebate + nonRefundable
+    const totalGasCost = computationCost + storageCost - storageRebate + nonRefundableStorageFee;
+
+    return {
+        computationCost: computationCost.toString(),
+        storageCost: storageCost.toString(),
+        storageRebate: storageRebate.toString(),
+        nonRefundableStorageFee: nonRefundableStorageFee.toString(),
+        totalGasCost: totalGasCost.toString(),
+    };
+}
+
+/**
+ * Converts MIST to SUI for display (1 SUI = 1,000,000,000 MIST)
+ */
+function mistToSui(mist: string): string {
+    const mistBigInt = BigInt(mist);
+    const sui = Number(mistBigInt) / 1_000_000_000;
+    return sui.toFixed(9);
+}
+
+// Helper to sign and execute transaction with gas tracking
 async function signAndExecuteTransaction(
     client: SuiClient,
     keypair: Ed25519Keypair,
-    tx: Transaction
+    tx: Transaction,
+    testName?: string
 ) {
     const result = await client.signAndExecuteTransaction({
         signer: keypair,
@@ -279,6 +360,25 @@ async function signAndExecuteTransaction(
         digest: result.digest,
         options: { showEffects: true },
     });
+
+    // Extract and record gas costs if test name provided
+    if (testName && result.effects) {
+        const gasCost = extractGasCost(result.effects);
+        const txResult: TransactionResult = {
+            testName,
+            digest: result.digest,
+            status: result.effects.status?.status || "unknown",
+            timestamp: new Date().toISOString(),
+            gasCost,
+        };
+        transactionResults.push(txResult);
+
+        // Log gas cost to console
+        console.log(`  Gas Cost: ${mistToSui(gasCost.totalGasCost)} SUI`);
+        console.log(`    - Computation: ${mistToSui(gasCost.computationCost)} SUI`);
+        console.log(`    - Storage: ${mistToSui(gasCost.storageCost)} SUI`);
+        console.log(`    - Rebate: ${mistToSui(gasCost.storageRebate)} SUI`);
+    }
 
     return result;
 }
@@ -321,7 +421,9 @@ describe("Smart Contract Integration Tests", () => {
 
                 // Use the same helper function as vercel-app
                 const tx = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
-                const result = await signAndExecuteTransaction(client, adminKeypair, tx);
+                const result = await signAndExecuteTransaction(
+                    client, adminKeypair, tx, "add_device"
+                );
 
                 expect(result.effects?.status.status).toBe("success");
                 console.log("Device added:", deviceAddress);
@@ -351,7 +453,9 @@ describe("Smart Contract Integration Tests", () => {
 
                 // First registration should succeed
                 const tx1 = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
-                await signAndExecuteTransaction(client, adminKeypair, tx1);
+                await signAndExecuteTransaction(
+                    client, adminKeypair, tx1, "add_device_first"
+                );
 
                 // Second registration should fail
                 const tx2 = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
@@ -368,14 +472,20 @@ describe("Smart Contract Integration Tests", () => {
             beforeAll(async () => {
                 // Register a device for access control tests
                 testDeviceAddress = generateRandomAddress();
-                const tx = createAddDeviceTransaction(testDeviceAddress, "Access Control Test Device", ["temp", "oxyg"]);
-                await signAndExecuteTransaction(client, adminKeypair, tx);
+                const tx = createAddDeviceTransaction(
+                    testDeviceAddress, "Access Control Test Device", ["temp", "oxyg"]
+                );
+                await signAndExecuteTransaction(
+                    client, adminKeypair, tx, "add_device_for_access_control"
+                );
                 console.log("Test device for access control:", testDeviceAddress);
             }, 30000);
 
             it("should grant device access using createGrantAccessTransaction", async () => {
                 const tx = createGrantAccessTransaction(testDeviceAddress, testUserAddress);
-                const result = await signAndExecuteTransaction(client, adminKeypair, tx);
+                const result = await signAndExecuteTransaction(
+                    client, adminKeypair, tx, "grant_device_access"
+                );
                 expect(result.effects?.status.status).toBe("success");
                 console.log("Access granted to:", testUserAddress);
             }, 30000);
@@ -384,11 +494,15 @@ describe("Smart Contract Integration Tests", () => {
                 // First grant access to a new user
                 const userToRevoke = generateRandomAddress();
                 const grantTx = createGrantAccessTransaction(testDeviceAddress, userToRevoke);
-                await signAndExecuteTransaction(client, adminKeypair, grantTx);
+                await signAndExecuteTransaction(
+                    client, adminKeypair, grantTx, "grant_access_before_revoke"
+                );
 
                 // Then revoke access
                 const revokeTx = createRevokeAccessTransaction(testDeviceAddress, userToRevoke);
-                const result = await signAndExecuteTransaction(client, adminKeypair, revokeTx);
+                const result = await signAndExecuteTransaction(
+                    client, adminKeypair, revokeTx, "revoke_device_access"
+                );
                 expect(result.effects?.status.status).toBe("success");
                 console.log("Access revoked from:", userToRevoke);
             }, 60000);
@@ -410,7 +524,9 @@ describe("Smart Contract Integration Tests", () => {
                 const sensors = ["temp", "co2"];
 
                 const tx = createAddDeviceTransaction(deviceAddress, deviceName, sensors);
-                await signAndExecuteTransaction(client, adminKeypair, tx);
+                await signAndExecuteTransaction(
+                    client, adminKeypair, tx, "add_device_for_query"
+                );
 
                 // Use the helper function to get metadata
                 const metadata = await getDeviceMetadata(client, deviceAddress);
@@ -457,7 +573,9 @@ describe("Smart Contract Integration Tests", () => {
                     ],
                 });
 
-                await signAndExecuteTransaction(client, adminKeypair, tx);
+                await signAndExecuteTransaction(
+                    client, adminKeypair, tx, "add_device_for_seal_policy"
+                );
             }, 30000);
 
             it("should approve seal access for device owner", async () => {
@@ -477,7 +595,9 @@ describe("Smart Contract Integration Tests", () => {
                     ],
                 });
 
-                const result = await signAndExecuteTransaction(client, adminKeypair, tx);
+                const result = await signAndExecuteTransaction(
+                    client, adminKeypair, tx, "seal_approve_owner"
+                );
                 expect(result.effects?.status.status).toBe("success");
                 console.log("SEAL access approved for owner");
             }, 30000);
@@ -501,9 +621,7 @@ describe("Smart Contract Integration Tests", () => {
                 });
 
                 const grantResult = await signAndExecuteTransaction(
-                    client,
-                    adminKeypair,
-                    grantTx
+                    client, adminKeypair, grantTx, "grant_access_for_seal"
                 );
                 expect(grantResult.effects?.status.status).toBe("success");
 
@@ -556,8 +674,12 @@ describe("Smart Contract Integration Tests", () => {
             beforeAll(async () => {
                 // Register a device for SEAL encryption tests
                 sealDeviceAddress = generateRandomAddress();
-                const tx = createAddDeviceTransaction(sealDeviceAddress, "SEAL Encryption Device", ["temp", "co2"]);
-                await signAndExecuteTransaction(client, adminKeypair, tx);
+                const tx = createAddDeviceTransaction(
+                    sealDeviceAddress, "SEAL Encryption Device", ["temp", "co2"]
+                );
+                await signAndExecuteTransaction(
+                    client, adminKeypair, tx, "add_device_for_seal_encryption"
+                );
                 console.log("SEAL test device registered:", sealDeviceAddress);
             }, 30000);
 
@@ -689,13 +811,17 @@ describe("Smart Contract Integration Tests", () => {
                 const deviceName = "Real IoT Device from .env";
                 const sensors = ["heart_rate", "temperature", "oxygen"];
                 const registerTx = createAddDeviceTransaction(iotDeviceAddress, deviceName, sensors);
-                const registerResult = await signAndExecuteTransaction(client, adminKeypair, registerTx);
+                const registerResult = await signAndExecuteTransaction(
+                    client, adminKeypair, registerTx, "add_iot_device"
+                );
                 expect(registerResult.effects?.status.status).toBe("success");
                 console.log("Device registered successfully");
 
                 // Grant access to admin for SEAL decryption testing
                 const grantTx = createGrantAccessTransaction(iotDeviceAddress, adminAddress);
-                const grantResult = await signAndExecuteTransaction(client, adminKeypair, grantTx);
+                const grantResult = await signAndExecuteTransaction(
+                    client, adminKeypair, grantTx, "grant_admin_access_to_device"
+                );
                 expect(grantResult.effects?.status.status).toBe("success");
                 console.log("Admin granted access to device");
 
@@ -933,7 +1059,9 @@ describe("Smart Contract Integration Tests", () => {
                     merkleRoot
                 );
 
-                const result = await signAndExecuteTransaction(client, iotDeviceKeypair, submitTx);
+                const result = await signAndExecuteTransaction(
+                    client, iotDeviceKeypair, submitTx, "submit_device_data_batch"
+                );
                 expect(result.effects?.status.status).toBe("success");
 
                 console.log(`✓ Batch submitted in single transaction: ${result.digest.slice(0, 16)}...`);
@@ -1009,5 +1137,65 @@ describe("Smart Contract Integration Tests", () => {
             expect(chainId).toBeDefined();
             console.log("Connected to Sui testnet, chain ID:", chainId);
         });
+    });
+
+    // Export results to JSON after all tests complete
+    afterAll(() => {
+        if (transactionResults.length === 0) {
+            console.log("\nNo transactions recorded for gas cost export.");
+            return;
+        }
+
+        // Calculate summary statistics
+        const successfulTx = transactionResults.filter(tx => tx.status === "success");
+        const totalGas = transactionResults.reduce(
+            (sum, tx) => sum + BigInt(tx.gasCost.totalGasCost),
+            BigInt(0)
+        );
+        const avgGas = transactionResults.length > 0
+            ? totalGas / BigInt(transactionResults.length)
+            : BigInt(0);
+
+        const testResults: TestResults = {
+            testRunTimestamp: new Date().toISOString(),
+            network: FULLNODE_URL,
+            packageId: PACKAGE_ID || "",
+            registryId: REGISTRY_ID || "",
+            transactions: transactionResults,
+            summary: {
+                totalTransactions: transactionResults.length,
+                successfulTransactions: successfulTx.length,
+                failedTransactions: transactionResults.length - successfulTx.length,
+                totalGasCost: totalGas.toString(),
+                averageGasCost: avgGas.toString(),
+            },
+        };
+
+        // Write to JSON file
+        const outputDir = path.join(__dirname, "..", "..", "test-results");
+        if (!fs.existsSync(outputDir)) {
+            fs.mkdirSync(outputDir, { recursive: true });
+        }
+
+        const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+        const outputFile = path.join(outputDir, `gas-costs-${timestamp}.json`);
+        fs.writeFileSync(outputFile, JSON.stringify(testResults, null, 2));
+
+        // Also write to a latest file for easy access
+        const latestFile = path.join(outputDir, "gas-costs-latest.json");
+        fs.writeFileSync(latestFile, JSON.stringify(testResults, null, 2));
+
+        console.log("\n========================================");
+        console.log("GAS COST SUMMARY");
+        console.log("========================================");
+        console.log(`Total Transactions: ${testResults.summary.totalTransactions}`);
+        console.log(`Successful: ${testResults.summary.successfulTransactions}`);
+        console.log(`Failed: ${testResults.summary.failedTransactions}`);
+        console.log(`Total Gas Cost: ${mistToSui(testResults.summary.totalGasCost)} SUI`);
+        console.log(`Average Gas Cost: ${mistToSui(testResults.summary.averageGasCost)} SUI`);
+        console.log("========================================");
+        console.log(`Results exported to: ${outputFile}`);
+        console.log(`Latest results: ${latestFile}`);
+        console.log("========================================\n");
     });
 });
