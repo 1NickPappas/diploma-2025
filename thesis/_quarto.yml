@@ -14,6 +14,7 @@ book:
     - chapters/02-related-work.qmd
     - chapters/03-system-architecture.qmd
     - chapters/04-implementation.qmd
+    - chapters/05-evaluation.qmd
     - chapters/06-conclusion.qmd
     - references.qmd
 
