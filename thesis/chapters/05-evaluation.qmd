@@ -130,22 +130,53 @@ This section presents the results of the automated test suites, covering both Mo
 
 ### Move Unit Tests
 
-Move unit tests for the smart contract modules are planned for future implementation. The test framework will use Sui's built-in test infrastructure with `#[test]` attributes and `test_scenario` for simulating multi-transaction workflows.
+The Move programming language provides a built-in testing framework that enables comprehensive verification of smart contract logic before deployment. Unit testing is a critical security practice in blockchain development—smart contracts are immutable once deployed, making pre-deployment verification essential. Move's test infrastructure supports both isolated unit tests with `#[test]` attributes and multi-transaction simulations using `test_scenario`, allowing developers to verify both individual functions and complex workflows.
 
-**Planned Test Coverage:**
+The test suite achieves **95.90% code coverage** across all smart contract modules, with the `init` module reaching 100% coverage. This high coverage ensures that nearly all code paths, including error conditions and edge cases, have been verified. @fig-eval-move-tests shows the complete test output.
 
-- Device registration and DeviceHistory creation
-- Access control (grant/revoke whitelist operations)
-- Merkle root updates and batch index increments
-- SEAL policy approval logic
-- Error conditions and abort codes
+![Move unit test suite output showing all 35 tests passing with 95.90% code coverage](../images/evaluation/move-test-output.png){#fig-eval-move-tests width=100%}
 
-**Execution Command:**
+**Test Execution:**
 
 ```bash
 cd smart-contract/iot_data_management
 sui move test
+sui move coverage summary
 ```
+
+**Test Coverage Summary:**
+
+| Module | Coverage | Tests |
+|--------|----------|-------|
+| `init` | 100.00% | 2 |
+| `registry` | 95.83% | 9 |
+| `device_history` | 95.70% | 5 |
+| **E2E Tests** | — | 19 |
+| **Total** | **95.90%** | **35** |
+
+**Test Categories:**
+
+The 35 tests are organized into four test modules:
+
+1. **Init Tests (2 tests):** Verify package initialization creates Registry and Publisher objects correctly.
+
+2. **Registry Tests (9 tests):** Cover device registration, access control operations, and getter functions with both success and error paths.
+
+3. **Device History Tests (5 tests):** Validate Merkle root operations, encrypted data storage, and batch index management.
+
+4. **E2E Tests (19 tests):** Simulate complete multi-transaction workflows using `test_scenario`, testing the full device lifecycle from registration through data submission and SEAL policy approval.
+
+**Error Condition Coverage:**
+
+All abort codes are tested with `#[expected_failure]` annotations:
+
+| Error Code | Constant | Tests Covering |
+|------------|----------|----------------|
+| 1 | `EDeviceAlreadyRegistered` | 2 |
+| 2 | `EDeviceNotRegistered` | 8 |
+| 3 | `ENotDeviceOwner` | 4 |
+| 4 | `ENoAccess` | 2 |
+| 1 | `EInvalidMerkleRoot` | 2 |
 
 ### Jest Integration Tests
 
