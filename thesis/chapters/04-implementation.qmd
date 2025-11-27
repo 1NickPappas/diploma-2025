@@ -82,7 +82,10 @@ public fun add_device(
     sensors: vector<String>,
     ctx: &mut TxContext,
 ) {
-    assert!(!self.devices.contains(device_address), EDeviceAlreadyRegistered);
+    assert!(
+        !self.devices.contains(device_address),
+        EDeviceAlreadyRegistered
+    );
 
     let caller = ctx.sender();
     let device_data = device_data::new(0, caller, name, sensors);
@@ -95,8 +98,11 @@ public fun add_device(
     let owner_devices = &mut self.owners[caller];
     owner_devices.insert(device_address);
 
-    // Create and share DeviceHistory (derived from Registry ID + device address)
-    let device_history = device_history::new(&mut self.id, device_address);
+    // Create and share DeviceHistory
+    let device_history = device_history::new(
+        &mut self.id,
+        device_address
+    );
     device_history::share(device_history);
 }
 ```
@@ -110,13 +116,19 @@ public fun grant_device_access(
     user: address,
     ctx: &mut TxContext,
 ) {
-    assert!(self.devices.contains(device_address), EDeviceNotRegistered);
+    assert!(
+        self.devices.contains(device_address),
+        EDeviceNotRegistered
+    );
 
     let caller = ctx.sender();
     let device_data = &mut self.devices[device_address];
 
     // Only device owner can grant access
-    assert!(device_data::current_owner(device_data) == caller, ENotDeviceOwner);
+    assert!(
+        device_data::current_owner(device_data) == caller,
+        ENotDeviceOwner
+    );
 
     device_data::grant_access(device_data, user);
 }
@@ -131,7 +143,10 @@ entry fun seal_approve(
     registry: &Registry,
     ctx: &TxContext
 ) {
-    assert!(check_policy(ctx.sender(), device, id, registry), ENoAccess);
+    assert!(
+        check_policy(ctx.sender(), device, id, registry),
+        ENoAccess
+    );
 }
 
 fun check_policy(
@@ -143,19 +158,16 @@ fun check_policy(
     // Check if the id has the right prefix
     let prefix = registry.id.to_bytes();
     let mut i = 0;
-    if (prefix.length() > id.length()) {
-        return false
-    };
+    if (prefix.length() > id.length()) { return false };
     while (i < prefix.length()) {
-        if (prefix[i] != id[i]) {
-            return false
-        };
+        if (prefix[i] != id[i]) { return false };
         i = i + 1;
     };
 
     // Check if user is owner or in whitelist
-    (registry.get_device_owner(device) == caller) ||
-        registry.check_device_access(device, caller)
+    let is_owner = registry.get_device_owner(device) == caller;
+    let has_access = registry.check_device_access(device, caller);
+    is_owner || has_access
 }
 ```
 
@@ -167,9 +179,9 @@ The `DeviceHistory` module stores Merkle roots and encrypted batch data for each
 public struct DeviceHistory has key {
     id: UID,
     device_address: address,
-    merkle_root: vector<u8>,        // 32-byte Merkle root hash
-    last_update_timestamp: u64,     // Unix timestamp of last update
-    batch_index: u64,               // Sequential batch number
+    merkle_root: vector<u8>,      // 32-byte hash
+    last_update_timestamp: u64,   // Unix timestamp
+    batch_index: u64,             // Sequential number
 }
 ```
 
@@ -180,8 +192,12 @@ public(package) fun new(
     registry_id: &mut UID,
     device_address: address,
 ): DeviceHistory {
+    let id = derived_object::claim(
+        registry_id,
+        device_address
+    );
     DeviceHistory {
-        id: derived_object::claim(registry_id, device_address),
+        id,
         device_address,
         merkle_root: vector::empty(),
         last_update_timestamp: 0,
@@ -198,8 +214,11 @@ public(package) fun update_merkle_root(
     new_merkle_root: vector<u8>,
     ctx: &TxContext,
 ) {
-    // Verify Merkle root is exactly 32 bytes (SHA-256 hash)
-    assert!(new_merkle_root.length() == 32, EInvalidMerkleRoot);
+    // Verify root is exactly 32 bytes (SHA-256)
+    assert!(
+        new_merkle_root.length() == 32,
+        EInvalidMerkleRoot
+    );
 
     self.merkle_root = new_merkle_root;
     self.last_update_timestamp = ctx.epoch_timestamp_ms();
@@ -261,8 +280,8 @@ typescript-integrations/src/utils/
 The `crypto.ts` module implements SHA-256 hashing with prefix bytes to prevent second preimage attacks:
 
 ```typescript
-const LEAF_PREFIX = '0x00'    // Prefix for leaf nodes
-const INTERNAL_PREFIX = '0x01' // Prefix for internal nodes
+const LEAF_PREFIX = '0x00'
+const INTERNAL_PREFIX = '0x01'
 
 export function sha256(data: string): string {
   return createHash('sha256').update(data).digest('hex')
@@ -273,9 +292,13 @@ export function hashLeaf(reading: SensorReading): string {
   return sha256(LEAF_PREFIX + serialized)
 }
 
-export function hashInternal(left: string, right: string): string {
+export function hashInternal(
+  left: string,
+  right: string
+): string {
   const sortedHashes = [left, right].sort()
-  return sha256(INTERNAL_PREFIX + sortedHashes[0] + sortedHashes[1])
+  const combined = sortedHashes[0] + sortedHashes[1]
+  return sha256(INTERNAL_PREFIX + combined)
 }
 ```
 
@@ -301,24 +324,23 @@ export class MerkleTree {
 
   constructor(readings: SensorReading[]) {
     if (readings.length === 0) {
-      throw new Error('Cannot create Merkle tree with empty readings array')
+      throw new Error('Cannot create empty tree')
     }
     this.buildTree(readings)
   }
 
   getRootHash(): string {
-    if (!this.root) {
-      throw new Error('Tree not properly initialized')
-    }
+    if (!this.root) throw new Error('Not initialized')
     return this.root.hash
   }
 
   generateProof(reading: SensorReading): MerkleProof {
     const leafHash = hashLeaf(reading)
-    const leafIndex = this.leaves.findIndex(leaf => leaf.hash === leafHash)
-
+    const leafIndex = this.leaves.findIndex(
+      leaf => leaf.hash === leafHash
+    )
     if (leafIndex === -1) {
-      throw new Error('Reading not found in tree')
+      throw new Error('Reading not found')
     }
 
     const proofPath: MerkleProof['proofPath'] = []
@@ -327,11 +349,13 @@ export class MerkleTree {
 
     while (currentLevelNodes.length > 1) {
       const isRightNode = currentIndex % 2 === 1
-      const siblingIndex = isRightNode ? currentIndex - 1 : currentIndex + 1
+      const siblingIdx = isRightNode
+        ? currentIndex - 1
+        : currentIndex + 1
 
-      if (siblingIndex < currentLevelNodes.length) {
+      if (siblingIdx < currentLevelNodes.length) {
         proofPath.push({
-          hash: currentLevelNodes[siblingIndex].hash,
+          hash: currentLevelNodes[siblingIdx].hash,
           direction: isRightNode ? 'left' : 'right'
         })
       }
@@ -340,23 +364,28 @@ export class MerkleTree {
       currentIndex = Math.floor(currentIndex / 2)
     }
 
-    return { leaf: leafHash, proofPath, root: this.getRootHash() }
+    return {
+      leaf: leafHash,
+      proofPath,
+      root: this.getRootHash()
+    }
   }
 
-  static verifyProof(reading: SensorReading, proof: MerkleProof): VerificationResult {
+  static verifyProof(
+    reading: SensorReading,
+    proof: MerkleProof
+  ): VerificationResult {
     const expectedLeafHash = hashLeaf(reading)
 
     if (proof.leaf !== expectedLeafHash) {
-      return { isValid: false, error: 'Leaf hash mismatch' }
+      return { isValid: false, error: 'Leaf mismatch' }
     }
 
     let computedHash = proof.leaf
     for (const step of proof.proofPath) {
-      if (step.direction === 'left') {
-        computedHash = hashInternal(step.hash, computedHash)
-      } else {
-        computedHash = hashInternal(computedHash, step.hash)
-      }
+      computedHash = step.direction === 'left'
+        ? hashInternal(step.hash, computedHash)
+        : hashInternal(computedHash, step.hash)
     }
 
     return {
@@ -375,16 +404,16 @@ The `DeviceProcessor` class manages sensor data collection with configurable int
 export class DeviceProcessor {
   private deviceConfig: DeviceConfig
   private currentBatch: SensorReading[] = []
-  private completedBatches: Map<string, { tree: MerkleTree; metadata: DeviceBatchMetadata }> = new Map()
+  private completedBatches: Map<string, BatchData> = new Map()
 
   constructor(
     deviceConfig: DeviceConfig,
-    private readonly onBatchReady?: (metadata: DeviceBatchMetadata) => void
+    private readonly onBatchReady?: BatchCallback
   ) {
     this.deviceConfig = {
       ...deviceConfig,
-      readingIntervalMs: deviceConfig.readingIntervalMs || 10000,  // 10 seconds
-      batchIntervalMs: deviceConfig.batchIntervalMs || 600000,     // 10 minutes
+      readingIntervalMs: deviceConfig.readingIntervalMs || 10000,
+      batchIntervalMs: deviceConfig.batchIntervalMs || 600000,
     }
   }
 
@@ -395,14 +424,21 @@ export class DeviceProcessor {
     const timestamp = Date.now()
 
     const metadata: DeviceBatchMetadata = {
-      batchId: generateDeviceBatchId(this.deviceConfig.deviceId, timestamp, this.currentBatch.length),
+      batchId: generateDeviceBatchId(
+        this.deviceConfig.deviceId,
+        timestamp,
+        this.currentBatch.length
+      ),
       deviceId: this.deviceConfig.deviceId,
       timestamp,
       readingCount: this.currentBatch.length,
       merkleRoot: tree.getRootHash(),
     }
 
-    this.completedBatches.set(metadata.batchId, { tree, metadata })
+    this.completedBatches.set(
+      metadata.batchId,
+      { tree, metadata }
+    )
     this.currentBatch = []
     this.onBatchReady?.(metadata)
 
@@ -416,14 +452,19 @@ export class DeviceProcessor {
 The `seal-encryption.ts` module integrates with the SEAL SDK for threshold encryption:
 
 ```typescript
-export function initializeSealClient(config?: Partial<SealConfig>): SealClient {
-  const serverObjectIds = config?.serverObjectIds || DEFAULT_SERVER_OBJECT_IDS
+export function initializeSealClient(
+  config?: Partial<SealConfig>
+): SealClient {
+  const serverIds = config?.serverObjectIds
+    || DEFAULT_SERVER_OBJECT_IDS
 
-  const suiClient = new SuiClient({ url: getFullnodeUrl('testnet') })
+  const suiClient = new SuiClient({
+    url: getFullnodeUrl('testnet')
+  })
 
   return new SealClient({
     suiClient,
-    serverConfigs: serverObjectIds.map(id => ({
+    serverConfigs: serverIds.map(id => ({
       objectId: id,
       weight: 1,
     })),
@@ -437,21 +478,20 @@ export async function encryptSensorData(
   objectId: string,
   threshold: number = 2,
   sealClient?: SealClient
-): Promise<{ encryptedBytes: Uint8Array; backupKey: Uint8Array }> {
+): Promise<EncryptionResult> {
   const client = sealClient || initializeSealClient()
 
   const dataString = JSON.stringify(sensorData)
   const data = new TextEncoder().encode(dataString)
 
-  const { encryptedObject: encryptedBytes, key: backupKey } =
-    await client.encrypt({
-      threshold,
-      packageId,
-      id: objectId,
-      data,
-    })
+  const { encryptedObject, key } = await client.encrypt({
+    threshold,
+    packageId,
+    id: objectId,
+    data,
+  })
 
-  return { encryptedBytes, backupKey }
+  return { encryptedBytes: encryptedObject, backupKey: key }
 }
 ```
 

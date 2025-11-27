@@ -53,6 +53,7 @@ format:
     highlight-style: github
     code-block-bg: true
     code-block-border-left: "#31BAE9"
+    code-block-font-size: \scriptsize
 
     # PDF engine
     pdf-engine: pdflatex
