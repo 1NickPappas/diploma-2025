@@ -56,8 +56,13 @@ format:
     code-block-border-left: "#31BAE9"
     code-block-font-size: \scriptsize
 
-    # PDF engine
-    pdf-engine: pdflatex
+    # PDF engine - xelatex for Unicode (Greek) support
+    pdf-engine: xelatex
     keep-tex: false
+
+    # Font configuration for Greek support
+    mainfont: "Times New Roman"
+    sansfont: "Arial"
+    monofont: "Courier New"
 
 bibliography: references.bib
