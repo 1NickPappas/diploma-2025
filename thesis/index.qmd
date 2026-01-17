@@ -96,6 +96,4 @@ The architecture has been fully implemented and documented through comprehensive
 
 ## Acknowledgments {.unnumbered}
 
-I would like to express my sincere gratitude to my thesis supervisor for their guidance and support throughout this research. Special thanks to the Sui Foundation and Mysten Labs for providing the blockchain infrastructure and SEAL encryption framework that made this work possible.
-
-This research was conducted as part of the Diploma Thesis in Electrical and Computer Engineering at University of Patras, during the academic year 2025-2026.
+I would like to thank my supervisor, Mr. Denazis Spyridon, for the assignment of this topic and his guidance throughout the process of completing this thesis. Finally, I would like to thank my family for their continuous support and encouragement during my academic journey.
