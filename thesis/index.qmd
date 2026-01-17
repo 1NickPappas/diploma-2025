@@ -4,27 +4,9 @@ This thesis presents a novel privacy-preserving IoT data marketplace architectur
 
 ## Abstract {.unnumbered}
 
-The proliferation of Internet of Things (IoT) devices has created unprecedented opportunities for data-driven applications in healthcare, smart cities, and industrial monitoring. However, existing IoT data marketplaces face critical challenges in balancing data privacy, integrity verification, and decentralized access control. Traditional centralized architectures introduce single points of failure and trust, while existing blockchain solutions often lack practical privacy-preserving mechanisms for sensitive IoT data.
+This thesis explores the development of a privacy-preserving IoT data marketplace that integrates Sui blockchain technology with SEAL threshold encryption for secure, decentralized data sharing. After establishing the significance of IoT data privacy challenges and the objectives of the research, a comprehensive literature review examines existing blockchain-based data management systems and threshold cryptography approaches. The theoretical foundations of identity-based encryption, Merkle trees, and the Sui blockchain architecture are then presented. Next, the system architecture is described, illustrating the technical design and implementation of key components including Move smart contracts for access control, SEAL key servers for threshold decryption, and a serverless Next.js frontend for user interaction. The implementation details cover the cumulative Merkle root chaining algorithm for data integrity verification and the blockchain-gated decryption mechanism. Functional evaluation demonstrates the system's privacy guarantees, performance characteristics, and economic viability through test coverage analysis and transaction cost assessment. The thesis concludes with a reflection on the achieved objectives along with recommendations for future research including decentralized blob storage integration and NFT-gated access control.
 
-This thesis introduces **an IoT Data dApp**, a serverless Web3 decentralized application that leverages the **Sui blockchain** as both a storage layer for encrypted data and a verification mechanism for access control. The approach addresses these challenges through three key innovations:
-
-1. **Sui Blockchain as Storage and Verification Layer**: The Sui blockchain serves as the immutable storage layer for encrypted IoT batches and cumulative Merkle roots, while Move smart contracts enforce programmable access control policies. All encrypted data resides on-chain as Move objects with dynamic fields, and the `seal_approve` smart contract function validates user permissions before SEAL key servers release decryption shares, ensuring that only whitelisted users can access sensitive data.
-
-2. **SEAL Threshold Encryption with Blockchain-Gated Decryption**: Identity-based encryption (IBE) with 2-of-3 threshold key servers enables decentralized key management without single points of failure. Devices encrypt data locally using Boneh-Franklin IBE, while authorized users decrypt only after blockchain verification confirms their presence in the on-chain whitelist through the `seal_approve` policy check.
-
-3. **Cumulative Merkle Root Chaining**: A novel approach to data integrity verification where Merkle roots are sequentially chained (`Hash(prev_root + batch_root)`) and stored on the Sui blockchain to create a tamper-evident append-only audit trail. This enables efficient verification of historical data completeness and chronological ordering through comparison with on-chain roots.
-
-The system implements a 6-reading batch architecture where IoT devices collect multi-sensor snapshots every 10 seconds and submit encrypted batches directly to the Sui blockchain every 60 seconds. Smart contracts written in Move 2024 Edition manage device registration, whitelist-based access control, and encrypted batch storage on-chain. Data consumers interact through a serverless Next.js frontend that leverages the Sui TypeScript SDK for direct blockchain queries, the Sui dApp Kit for wallet integration, and the SEAL SDK for threshold decryption—eliminating the need for traditional backend APIs and databases by relying entirely on the Sui blockchain for persistent storage and verification.
-
-Experimental evaluation demonstrates that the system achieves:
-- **Privacy**: All on-chain data remains encrypted; only whitelisted users can decrypt
-- **Integrity**: Merkle verification completes in ~300ms for 10 batches with cryptographic guarantees
-- **Decentralization**: 2-of-3 threshold servers provide fault tolerance (system operates with 1 server offline)
-- **Performance**: Batch decryption achieves ~2-3 seconds per batch with parallel processing
-
-The architecture has been fully implemented and documented through comprehensive C4 diagrams, sequence diagrams, and user flows, demonstrating the feasibility of leveraging the Sui blockchain as a unified storage and verification layer combined with SEAL threshold encryption for practical privacy-preserving IoT data marketplaces.
-
-**Keywords**: IoT, Blockchain, Privacy-Preserving, Threshold Encryption, Merkle Trees, Sui, Move, SEAL, Web3, Decentralized Data Marketplace
+**Keywords**: Internet of Things (IoT), Blockchain, Privacy-Preserving, Threshold Encryption, Merkle Trees, Smart Contracts, Access Control, Decentralized Data Marketplace
 
 ## Εκτενής Περίληψη {.unnumbered}
 
