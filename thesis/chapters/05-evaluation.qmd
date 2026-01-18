@@ -28,16 +28,7 @@ All tests execute against the Sui testnet, providing a realistic blockchain envi
 
 ### Automated Wallet Setup
 
-The `publish.sh` script automates the creation of test wallets and contract deployment. The script performs:
-
-1. **Dependency Verification**: Ensures `jq`, `curl`, and `sui` CLI are installed
-2. **Wallet Creation**: Creates three distinct wallets for different roles:
-   - `iot-admin`: Contract deployer and device owner
-   - `iot-user`: Data consumer for access control testing
-   - `iot-device-1`: Simulated IoT device for data submission
-3. **Faucet Funding**: Requests testnet SUI tokens for each wallet
-4. **Contract Publication**: Deploys the Move package and captures object IDs
-5. **Environment Export**: Writes configuration to `.env` file for test consumption
+The test environment uses the `publish.sh` bash script described in @sec-impl-contracts to automate wallet creation and contract deployment. For evaluation purposes, this script creates three test wallets (`iot-admin`, `iot-user`, `iot-device-1`), funds them via the testnet faucet, and exports all configuration to a `.env` file consumed by the test suites.
 
 ### Test Execution Commands
 
