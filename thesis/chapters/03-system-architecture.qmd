@@ -220,9 +220,9 @@ The component level provides the finest-grained view of the system architecture,
 ```{mermaid}
 %%| label: fig-arch-webapp
 %%| fig-cap: "Component diagram for Web Application showing internal structure and external interactions"
-%%| fig-width: 5.5
+%%| fig-width: 5
 
-%%{init: {'c4': {'diagramMarginX': 10, 'diagramMarginY': 10, 'c4ShapeMargin': 30, 'c4ShapePadding': 10}}}%%
+%%{init: {'c4': {'diagramMarginX': 5, 'diagramMarginY': 5, 'c4ShapeMargin': 20, 'c4ShapePadding': 8}}}%%
 C4Component
     title Component diagram for Web Application
 
