@@ -54,29 +54,24 @@ The proposed system consists of four main components, as illustrated in @fig-sys
 
 ```{mermaid}
 %%| label: fig-system-context
-%%| fig-cap: "System Context Diagram showing the high-level architecture of the proposed IoT data marketplace with actors and external systems"
+%%| fig-cap: "System Architecture Diagram showing the high-level architecture of the proposed IoT data marketplace"
 %%| fig-width: 6.5
 
-C4Context
-    title System Context diagram for IoT Data Marketplace
+architecture-beta
+    group iot_layer(cloud)[IoT Layer]
+    group platform_layer(cloud)[Platform Layer]
+    group blockchain_layer(cloud)[Blockchain Layer]
+    group key_layer(cloud)[Key Management]
 
-    Person(iot_provider, "IoT Provider", "Owns devices, grants access")
-    Person(data_consumer, "Data Consumer", "Accesses IoT data")
+    service iot_device(server)[IoT Device] in iot_layer
+    service web_app(internet)[Web Application] in platform_layer
+    service sui_blockchain(database)[Sui Blockchain] in blockchain_layer
+    service seal_servers(server)[SEAL Key Servers] in key_layer
 
-    System(iot_sui_platform, "IoT Sui Platform", "Web3 dApp with blockchain integration")
-    System(iot_devices, "IoT Device", "Multi-sensor data collection")
-
-    System_Ext(sui_blockchain, "Sui Blockchain", "On-chain storage, Move contracts")
-    System_Ext(seal_key_servers, "SEAL Servers", "2-of-3 threshold decryption")
-
-    Rel(iot_provider, iot_sui_platform, "Registers, grants access", "Web UI")
-    Rel(data_consumer, iot_sui_platform, "Views, decrypts data", "Web UI")
-    Rel(iot_devices, sui_blockchain, "Submits encrypted batches", "JSON-RPC")
-    Rel(iot_sui_platform, sui_blockchain, "Queries, transactions", "SDK")
-    Rel(iot_sui_platform, seal_key_servers, "Decryption requests", "SDK")
-    Rel(seal_key_servers, sui_blockchain, "Validates access", "JSON-RPC")
-
-    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
+    iot_device:R --> L:sui_blockchain
+    web_app:B --> T:sui_blockchain
+    web_app:R --> L:seal_servers
+    seal_servers:B --> T:sui_blockchain
 ```
 
 As shown in @fig-system-context, the architecture consists of:
