@@ -1,14 +1,38 @@
 # Preface {.unnumbered}
 
-This thesis presents a novel privacy-preserving IoT data marketplace architecture that combines Sui blockchain technology with SEAL (Sui Encryption And Listing) threshold encryption to enable secure, decentralized data sharing with programmable access control.
+I would like to thank my supervisor, Mr. Denazis Spyridon, for the assignment of this topic and his guidance throughout the process of completing this thesis. Finally, I would like to thank my family for their continuous support and encouragement during my academic journey.
 
-## Abstract {.unnumbered}
+\newpage
+
+\
+
+\newpage
+
+# ABSTRACT {.unnumbered}
+
+**Privacy-Preserving IoT Data Marketplace with Blockchain and Threshold Encryption**
+
+::: {layout-ncol=2}
+NIKOLAOS PAPPAS
+
+DENAZIS SPYRIDON
+:::
 
 This thesis explores the development of a privacy-preserving IoT data marketplace that integrates Sui blockchain technology with SEAL threshold encryption for secure, decentralized data sharing. After establishing the significance of IoT data privacy challenges and the objectives of the research, a comprehensive literature review examines existing blockchain-based data management systems and threshold cryptography approaches. The theoretical foundations of identity-based encryption, Merkle trees, and the Sui blockchain architecture are then presented. Next, the system architecture is described, illustrating the technical design and implementation of key components including Move smart contracts for access control, SEAL key servers for threshold decryption, and a serverless Next.js frontend for user interaction. The implementation details cover the cumulative Merkle root chaining algorithm for data integrity verification and the blockchain-gated decryption mechanism. Functional evaluation demonstrates the system's privacy guarantees, performance characteristics, and economic viability through test coverage analysis and transaction cost assessment. The thesis concludes with a reflection on the achieved objectives along with recommendations for future research including decentralized blob storage integration and NFT-gated access control.
 
 **Keywords**: Internet of Things (IoT), Blockchain, Privacy-Preserving, Threshold Encryption, Merkle Trees, Smart Contracts, Access Control, Decentralized Data Marketplace
 
-## Εκτενής Περίληψη {.unnumbered}
+\newpage
+
+# ΕΚΤΕΤΑΜΕΝΗ ΕΛΛΗΝΙΚΗ ΠΕΡΙΛΗΨΗ {.unnumbered}
+
+**Privacy-Preserving IoT Data Marketplace with Blockchain and Threshold Encryption**
+
+::: {layout-ncol=2}
+NIKOLAOS PAPPAS
+
+DENAZIS SPYRIDON
+:::
 
 ### Εισαγωγή και Κίνητρα
 
@@ -75,7 +99,3 @@ This thesis explores the development of a privacy-preserving IoT data marketplac
 Η μελλοντική εργασία περιλαμβάνει την ενσωμάτωση του Walrus για δεδομένα μεγάλου όγκου, τον έλεγχο πρόσβασης με πύλη NFT και την ενσωμάτωση μοντέλων πληρωμής για εμπορική χρήση. Το προτεινόμενο σύστημα αποτελεί μια ισχυρή βάση για αξιόπιστες, αποκεντρωμένες ψηφιακές υποδομές δεδομένων IoT.
 
 **Λέξεις-Κλειδιά**: IoT, Blockchain, Διατήρηση Ιδιωτικότητας, Κρυπτογράφηση Κατωφλίου, Δέντρα Merkle, Sui, Move, SEAL, Web3, Αποκεντρωμένη Αγορά Δεδομένων
-
-## Acknowledgments {.unnumbered}
-
-I would like to thank my supervisor, Mr. Denazis Spyridon, for the assignment of this topic and his guidance throughout the process of completing this thesis. Finally, I would like to thank my family for their continuous support and encouragement during my academic journey.
