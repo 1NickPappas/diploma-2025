@@ -98,11 +98,13 @@ The Jest test suite covers multiple categories:
 
 | Category | Test File | Tests | Description |
 |----------|-----------|-------|-------------|
-| Cryptography | `crypto.test.ts` | 12 | Hash functions, domain separation |
-| Merkle Trees | `merkle-tree.test.ts` | 15 | Tree construction, proofs, verification |
-| Device Processor | `device-processor.test.ts` | 10 | Batch management, callbacks |
-| SEAL Encryption | `seal-encryption.test.ts` | 8 | Client init, encrypt/decrypt |
-| Smart Contract | `smart-contract.test.ts` | 12 | On-chain operations, SEAL policy |
+| Cryptography | `crypto` | 12 | Hash functions, domain separation |
+| Merkle Trees | `merkle-tree` | 15 | Tree construction, proofs, verification |
+| Device Processor | `device-processor` | 10 | Batch management, callbacks |
+| SEAL Encryption | `seal-encryption` | 8 | Client init, encrypt/decrypt |
+| Smart Contract | `smart-contract` | 12 | On-chain operations, SEAL policy |
+
+All test files use the `.test.ts` extension and are located in `src/__tests__/`.
 
 ### Environment Variables
 
