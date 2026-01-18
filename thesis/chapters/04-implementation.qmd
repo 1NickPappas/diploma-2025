@@ -252,7 +252,7 @@ public fun borrow_encrypted_data(
 
 ### Automated Publishing and Wallet Setup
 
-The `publish.sh` script automates the entire deployment workflow for development and testing. The script performs the following operations:
+The `publish.sh` bash script automates the entire deployment workflow for development and testing. The script performs the following operations:
 
 1. **Dependency Verification**: Checks that required tools (`jq`, `curl`, `sui`) are installed
 2. **Wallet Creation**: Automatically creates three test wallets if they don't exist:
@@ -267,7 +267,7 @@ This automation enables rapid iteration during development—a single command se
 
 ## TypeScript Utilities {#sec-impl-typescript}
 
-The `typescript-integrations` package provides client-side cryptographic utilities designed for integration into frontend applications. These utilities execute entirely in the browser, enabling verification without trusting external services.
+The `typescript-integrations` folder provides client-side cryptographic utilities designed for integration into frontend applications. These utilities execute entirely in the browser, enabling verification without trusting external services.
 
 ### Package Structure
 
@@ -700,7 +700,7 @@ describe('MerkleTree', () => {
 
 **Smart Contract Deployment**:
 
-The automated `publish.sh` script handles the complete deployment workflow:
+The automated `publish.sh` bash script handles the complete deployment workflow:
 
 ```bash
 cd typescript-integrations
