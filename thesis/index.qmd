@@ -1,4 +1,4 @@
-# Preface {.unnumbered}
+# Preface {.unnumbered .unlisted}
 
 I would like to thank my supervisor, Mr. Denazis Spyridon, for the assignment of this topic and his guidance throughout the process of completing this thesis. Finally, I would like to thank my family for their continuous support and encouragement during my academic journey.
 
@@ -8,15 +8,15 @@ I would like to thank my supervisor, Mr. Denazis Spyridon, for the assignment of
 
 \newpage
 
-# ABSTRACT {.unnumbered}
+# ABSTRACT {.unnumbered .unlisted}
 
-**Privacy-Preserving IoT Data Marketplace with Blockchain and Threshold Encryption**
+\begin{center}
+\textbf{Privacy-Preserving IoT Data Marketplace with Blockchain and Threshold Encryption}
 
-::: {layout-ncol=2}
-NIKOLAOS PAPPAS
+\vspace{0.5em}
 
-DENAZIS SPYRIDON
-:::
+NIKOLAOS PAPPAS \hfill DENAZIS SPYRIDON
+\end{center}
 
 This thesis explores the development of a privacy-preserving IoT data marketplace that integrates Sui blockchain technology with SEAL threshold encryption for secure, decentralized data sharing. After establishing the significance of IoT data privacy challenges and the objectives of the research, a comprehensive literature review examines existing blockchain-based data management systems and threshold cryptography approaches. The theoretical foundations of identity-based encryption, Merkle trees, and the Sui blockchain architecture are then presented. Next, the system architecture is described, illustrating the technical design and implementation of key components including Move smart contracts for access control, SEAL key servers for threshold decryption, and a serverless Next.js frontend for user interaction. The implementation details cover the cumulative Merkle root chaining algorithm for data integrity verification and the blockchain-gated decryption mechanism. Functional evaluation demonstrates the system's privacy guarantees, performance characteristics, and economic viability through test coverage analysis and transaction cost assessment. The thesis concludes with a reflection on the achieved objectives along with recommendations for future research including decentralized blob storage integration and NFT-gated access control.
 
@@ -24,17 +24,17 @@ This thesis explores the development of a privacy-preserving IoT data marketplac
 
 \newpage
 
-# ΕΚΤΕΤΑΜΕΝΗ ΕΛΛΗΝΙΚΗ ΠΕΡΙΛΗΨΗ {.unnumbered}
+# ΕΚΤΕΤΑΜΕΝΗ ΕΛΛΗΝΙΚΗ ΠΕΡΙΛΗΨΗ {.unnumbered .unlisted}
 
-**Privacy-Preserving IoT Data Marketplace with Blockchain and Threshold Encryption**
+\begin{center}
+\textbf{Privacy-Preserving IoT Data Marketplace with Blockchain and Threshold Encryption}
 
-::: {layout-ncol=2}
-NIKOLAOS PAPPAS
+\vspace{0.5em}
 
-DENAZIS SPYRIDON
-:::
+NIKOLAOS PAPPAS \hfill DENAZIS SPYRIDON
+\end{center}
 
-### Εισαγωγή και Κίνητρα
+### Εισαγωγή και Κίνητρα {.unnumbered .unlisted}
 
 Η ραγδαία εξάπλωση των συσκευών Διαδικτύου των Πραγμάτων (IoT) παράγει τεράστιους όγκους δεδομένων αισθητήρων με σημαντική αξία. Η αξιοποίηση αυτού του δυναμικού απαιτεί μηχανισμούς για ασφαλή ανταλλαγή δεδομένων που προστατεύουν την ιδιωτικότητα και επιτρέπουν ελεγχόμενη πρόσβαση.
 
@@ -42,7 +42,7 @@ DENAZIS SPYRIDON
 
 Η παρούσα διατριβή αντιμετωπίζει αυτό το κενό σχεδιάζοντας μια αγορά δεδομένων IoT που συνδυάζει: (1) Κρυπτογράφηση Κατωφλίου (Threshold Encryption) για αποκεντρωμένη διαχείριση κλειδιών, (2) Προγραμματιζόμενο Έλεγχο Πρόσβασης μέσω blockchain, και (3) Κρυπτογραφική Επαλήθευση της ακεραιότητας ροής δεδομένων μόνο για προσθήκη ($\text{append-only}$).
 
-### Ερευνητικοί Στόχοι
+### Ερευνητικοί Στόχοι {.unnumbered .unlisted}
 
 Πρωταρχικός στόχος είναι ο σχεδιασμός, η υλοποίηση και η αξιολόγηση μιας αγοράς δεδομένων IoT που διατηρεί την ιδιωτικότητα μεταξύ παρόχων και καταναλωτών, χωρίς έμπιστους μεσάζοντες. Οι ειδικοί στόχοι είναι:
 
@@ -51,13 +51,13 @@ DENAZIS SPYRIDON
 3. Υλοποίηση serverless Web3 αρχιτεκτονικής χωρίς παραδοσιακή υποδομή backend.
 4. Αξιολόγηση ασφάλειας, απόδοσης και οικονομικής βιωσιμότητας.
 
-### Θεωρητικό Υπόβαθρο
+### Θεωρητικό Υπόβαθρο {.unnumbered .unlisted}
 
 Το σύστημα βασίζεται στην Κρυπτογράφηση Βάσει Ταυτότητας (IBE) για απλοποιημένη διαχείριση κλειδιών, στην Κρυπτογραφία Κατωφλίου (Shamir's secret sharing) για εξάλειψη ενιαίων σημείων αστοχίας και στα δέντρα Merkle για αποτελεσματική επαλήθευση ακεραιότητας.
 
 Χρησιμοποιείται το blockchain Sui, μια πλατφόρμα επόμενης γενιάς με μοντέλο δεδομένων με επίκεντρο τα αντικείμενα ($\text{object-centric}$), που επιτρέπει παράλληλη επεξεργασία και υπο-δευτερόλεπτο χρόνο οριστικοποίησης μέσω του πρωτοκόλλου Mysticeti. Η γλώσσα Move του Sui παρέχει ισχυρές εγγυήσεις ασφάλειας.
 
-### Αρχιτεκτονική Συστήματος
+### Αρχιτεκτονική Συστήματος {.unnumbered .unlisted}
 
 Η αρχιτεκτονική περιλαμβάνει τέσσερα βασικά στοιχεία που λειτουργούν αποκεντρωμένα:
 
@@ -69,7 +69,7 @@ DENAZIS SPYRIDON
 
 **Web Application (Next.js)**: Serverless frontend που αλληλεπιδρά απευθείας με το Sui blockchain και το SEAL SDK για συντονισμό αποκρυπτογράφησης, εξαλείφοντας παραδοσιακά backends.
 
-### Καινοτόμες Συνεισφορές
+### Καινοτόμες Συνεισφορές {.unnumbered .unlisted}
 
 Η διατριβή πραγματοποιεί τέσσερις βασικές καινοτομίες:
 
@@ -81,7 +81,7 @@ DENAZIS SPYRIDON
 
 **4. Σχεδιασμός για Αποκεντρωμένη Αποθήκευση**: Οι ρίζες Merkle χρησιμεύουν ως κρυπτογραφικές δεσμεύσεις σε δεδομένα, επιτρέποντας μελλοντική απρόσκοπτη μετεγκατάσταση σε συστήματα αποκεντρωμένης αποθήκευσης blob (π.χ., Walrus) για σενάρια μεγάλου όγκου, διατηρώντας την επαληθευσιμότητα.
 
-### Υλοποίηση και Αποτελέσματα Αξιολόγησης
+### Υλοποίηση και Αποτελέσματα Αξιολόγησης {.unnumbered .unlisted}
 
 Η υλοποίηση περιλαμβάνει τρία μέρη: Έξυπνα Συμβόλαια Move (πάνω από 1.200 γραμμές κώδικα), Βοηθητικά Προγράμματα TypeScript (για Merkle trees και SEAL SDK) και το Next.js Frontend (για διαχείριση και απεικόνιση δεδομένων).
 
@@ -92,10 +92,18 @@ DENAZIS SPYRIDON
 - **Ισχυρή Ασφάλεια**: Εμπιστευτικότητα μέσω κρυπτογράφησης κατωφλίου (απαιτούνται $\ge 2$ διακομιστές), ακεραιότητα ελέγχου πρόσβασης στην αλυσίδα και ακεραιότητα δεδομένων μέσω αλυσοποίησης Merkle.
 - **Οικονομική Βιωσιμότητα**: Χαμηλό κόστος συναλλαγών στο Sui (π.χ., $\approx 0,017$ USD ανά υποβολή πακέτου), καθιστώντας το βιώσιμο για εμπορικές αναπτύξεις IoT.
 
-### Συμπεράσματα και Μελλοντική Εργασία
+### Συμπεράσματα και Μελλοντική Εργασία {.unnumbered .unlisted}
 
 Η διατριβή αποδεικνύει ότι οι αγορές δεδομένων IoT που διατηρούν την ιδιωτικότητα είναι τεχνικά εφικτές και οικονομικά βιώσιμες χρησιμοποιώντας την τεχνολογία blockchain Sui και την κρυπτογράφηση κατωφλίου. Ο συνδυασμός αυτών των τεχνολογιών δημιουργεί ένα σύστημα που λειτουργεί χωρίς έμπιστους μεσάζοντες, παρέχοντας ισχυρές εγγυήσεις ιδιωτικότητας και επαληθεύσιμη ακεραιότητα.
 
 Η μελλοντική εργασία περιλαμβάνει την ενσωμάτωση του Walrus για δεδομένα μεγάλου όγκου, τον έλεγχο πρόσβασης με πύλη NFT και την ενσωμάτωση μοντέλων πληρωμής για εμπορική χρήση. Το προτεινόμενο σύστημα αποτελεί μια ισχυρή βάση για αξιόπιστες, αποκεντρωμένες ψηφιακές υποδομές δεδομένων IoT.
 
-**Λέξεις-Κλειδιά**: IoT, Blockchain, Διατήρηση Ιδιωτικότητας, Κρυπτογράφηση Κατωφλίου, Δέντρα Merkle, Sui, Move, SEAL, Web3, Αποκεντρωμένη Αγορά Δεδομένων
+**Λέξεις-Κλειδιά**: Διαδίκτυο των Πραγμάτων (IoT), Αλυσίδα Συστοιχιών (Blockchain), Προστασία της Ιδιωτικότητας, Κρυπτογράφηση Κατωφλίου, Δέντρα Merkle, Έξυπνα Συμβόλαια, Έλεγχος Πρόσβασης, Αποκεντρωμένη Αγορά Δεδομένων
+
+\newpage
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+\listoftables
+\newpage

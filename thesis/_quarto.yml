@@ -35,12 +35,12 @@ format:
     mermaid:
       theme: default
 
-    # Table of contents
-    toc: true
+    # Table of contents - disabled for manual placement after front matter
+    toc: false
     toc-depth: 3
     number-sections: true
-    lof: true  # List of figures
-    lot: true  # List of tables
+    lof: false  # Added manually in index.qmd
+    lot: false  # Added manually in index.qmd
 
     # Citations
     cite-method: biblatex
