@@ -7,7 +7,7 @@ This chapter presents the technical implementation of the privacy-preserving IoT
 The implementation follows the architectural design presented in @sec-architecture, translating the C4 diagrams and sequence flows into working code. The technology stack includes:
 
 - **Smart Contracts**: Move language (2024 Edition) deployed on Sui testnet
-- **TypeScript Utilities**: Client-side libraries for Merkle trees and SEAL encryption, designed for copy-paste integration into frontend applications
+- **TypeScript Utilities**: Client-side libraries for Merkle trees and SEAL encryption, designed for seamless integration into frontend applications
 - **Frontend**: Next.js 14 with React, TailwindCSS, and Sui SDK integration
 - **Testing**: Move unit tests and Jest test suite with 92% coverage
 - **Automation**: Bash scripts for build, test, and publish workflows
@@ -264,7 +264,7 @@ This automation enables rapid iteration during development—a single command se
 
 ## TypeScript Utilities {#sec-impl-typescript}
 
-The `typescript-integrations` package provides client-side cryptographic utilities designed for copy-paste integration into frontend applications. These utilities execute entirely in the browser, enabling verification without trusting external services.
+The `typescript-integrations` package provides client-side cryptographic utilities designed for integration into frontend applications. These utilities execute entirely in the browser, enabling verification without trusting external services.
 
 ### Package Structure
 
