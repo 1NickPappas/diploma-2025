@@ -104,7 +104,7 @@ As shown in @fig-system-context, the architecture is organized into four layers:
 
 This thesis introduces three novel contributions:
 
-### 1. Cumulative Merkle Root Chaining
+### Cumulative Merkle Root Chaining
 
 Traditional Merkle trees verify individual batch integrity but cannot prove historical completeness. This work introduces cumulative root chaining:
 
@@ -122,7 +122,7 @@ This sequential chaining ensures:
 - **Sequential Integrity**: Tampering with any batch invalidates all subsequent roots
 - **Efficient Verification**: O(n) computation for n batches, entirely client-side
 
-### 2. Serverless Web3 Architecture
+### Serverless Web3 Architecture
 
 Unlike traditional blockchain applications that require backend APIs for data processing, this system embraces a pure Web3 architecture:
 
@@ -137,7 +137,7 @@ This simplification reduces:
 - Attack surface (no API servers to compromise)
 - Infrastructure costs (only blockchain transaction fees)
 
-### 3. Programmable SEAL Access Control
+### Programmable SEAL Access Control
 
 This work demonstrates the first practical integration of SEAL threshold encryption with IoT data sharing, featuring:
 
