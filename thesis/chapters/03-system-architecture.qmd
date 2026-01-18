@@ -122,20 +122,22 @@ C4Container
 
     Container_Boundary(c1, "IoT Sui Platform") {
         Container(web_app, "Web Application", "Next.js, React, Vercel", "Serverless Web3 dApp with SDK integration")
+        ContainerDb(smart_contract, "Smart Contract Package", "Move", "Access control, Merkle roots, encrypted batches")
     }
 
-    System_Ext(sui_blockchain, "Sui Blockchain Network", "On-chain storage")
+    System_Ext(sui_blockchain, "Sui Blockchain Network", "On-chain storage, consensus")
     System_Ext(seal_servers, "SEAL Key Servers", "Threshold decryption")
 
     Rel(provider, web_app, "Uses", "HTTPS")
     Rel(consumer, web_app, "Uses", "HTTPS")
     Rel(web_app, sui_blockchain, "SDK calls", "JSON-RPC")
     Rel(web_app, seal_servers, "Decrypts", "HTTPS")
+    Rel(smart_contract, sui_blockchain, "Deployed to", "Move bytecode")
 
     UpdateLayoutConfig($c4ShapeInRow="3")
 ```
 
-**Key Architectural Decision**: The platform contains only a **Web Application** container. There is no API Application or Database container, distinguishing this from traditional three-tier architectures. This serverless Web3 approach offers several advantages:
+**Key Architectural Decision**: The platform contains two containers: a **Web Application** and a **Move Smart Contract**. There is no API Application or Database container, distinguishing this from traditional three-tier architectures. This serverless Web3 approach offers several advantages:
 
 - **Reduced operational complexity**: No backend servers to deploy, scale, or maintain
 - **Minimized attack surface**: Fewer components that could be compromised
@@ -149,6 +151,13 @@ C4Container
 - **Sui dApp Kit** (`@mysten/dapp-kit`): Wallet connection, transaction signing
 - **SEAL SDK** (`@mysten/seal`): Threshold encryption and decryption client library
 - **Vercel**: Serverless deployment platform (future work: migrate to Walrus Sites for full decentralization)
+
+**Smart Contract Package**: Move smart contract deployed to Sui blockchain providing on-chain business logic:
+
+- `add_device()`: Creates DeviceHistory objects for new devices with owner metadata
+- `submit_device_data()`: Stores encrypted batches and updates cumulative Merkle roots
+- `grant_device_access()` / `revoke_device_access()`: Manages whitelist permissions
+- `seal_approve()`: Validates user access for SEAL key servers during decryption
 
 All business logic executes either client-side (JavaScript in browser) or on-chain (Move smart contracts). Data persistence uses blockchain storage exclusively.
 
@@ -196,56 +205,6 @@ Sensors collect readings every 10 seconds, creating a continuous data stream. Ea
 5. **Blockchain submission**: Creates and signs Sui transactions, submitting cumulative Merkle roots and encrypted batches to the Sui blockchain for immutable storage
 
 The processor manages a Sui wallet (private key stored securely on the device) for transaction signing.
-
-### Sui Blockchain Network
-
-@fig-arch-sui shows the container architecture of the Sui blockchain network, detailing how external systems interact with the blockchain infrastructure and smart contracts.
-
-```{mermaid}
-%%| label: fig-arch-sui
-%%| fig-cap: "Container diagram for Sui Blockchain Network showing infrastructure and smart contract interactions"
-%%| fig-width: 6.5
-
-C4Container
-    title Container diagram for Sui Blockchain Network
-
-    Container(web_app, "Web Application", "Next.js", "Serverless Web3 dApp")
-    Container(iot_device, "IoT Device", "Firmware", "Sensor data collection")
-    System_Ext(seal_servers, "SEAL Key Servers", "Threshold decryption")
-
-    System_Boundary(sui, "Sui Blockchain Network") {
-        Container(fullnode, "Sui Fullnode", "Rust", "Processes transactions, executes Move VM")
-        Container(validator, "Sui Validator", "Rust", "Mysticeti consensus protocol")
-        ContainerDb(smart_contract, "iot_data_management", "Move Package", "add_device, submit_data, grant/revoke_access, seal_approve")
-    }
-
-    Rel(web_app, fullnode, "JSON-RPC", "moveCall via SDK")
-    Rel(iot_device, fullnode, "JSON-RPC", "submit_device_data")
-    Rel(seal_servers, fullnode, "JSON-RPC", "seal_approve dry-run")
-    Rel(fullnode, smart_contract, "Execute", "Move VM")
-    Rel(fullnode, validator, "Propagate", "Transaction blocks")
-
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
-```
-
-**Sui Fullnode**: The JSON-RPC entry point for all blockchain interactions:
-
-- Processes incoming transactions from Web Application, IoT Device, and SEAL Key Servers
-- Executes Move smart contracts in the Move virtual machine
-- Provides query endpoints for reading on-chain state
-
-**Sui Validator**: Participates in the Mysticeti consensus protocol:
-
-- Validates transaction blocks received from Fullnodes
-- Achieves consensus with other validators (Byzantine fault tolerant)
-- Commits finalized transactions to the blockchain
-
-**iot_data_management Package**: The Move smart contract implementing the system's business logic:
-
-- `add_device()`: Creates DeviceHistory objects for new devices
-- `submit_device_data()`: Stores encrypted batches and updates cumulative Merkle roots
-- `grant_device_access()` / `revoke_device_access()`: Manages whitelist permissions
-- `seal_approve()`: Validates user access for SEAL key servers during decryption
 
 ## Component Architecture
 
