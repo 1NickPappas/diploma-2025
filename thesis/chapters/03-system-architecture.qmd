@@ -83,7 +83,7 @@ C4Context
 
 **SEAL Key Servers**: Three independent servers implement 2-of-3 threshold IBE. Before releasing decryption shares, servers:
 
-- Execute on-chain `seal_approve` function to verify requester is whitelisted
+- Dry run `seal_approve` function to verify requester is whitelisted
 - Provide partial decryptions that must be combined (any 2 of 3 servers suffice)
 - Operate independently, providing fault tolerance (system works with 1 server offline)
 
