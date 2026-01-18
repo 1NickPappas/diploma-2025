@@ -156,12 +156,12 @@ This thesis makes the following contributions:
 3. **SEAL Integration**: Practical demonstration of identity-based threshold encryption for IoT data sharing with programmable on-chain access control policies
 
 4. **Full Implementation**: A complete working system with:
-   - Move smart contracts (1,200+ lines of code)
+   - Move smart contracts with comprehensive unit test coverage to ensure correctness and facilitate future development
    - TypeScript utilities for Merkle trees and SEAL integration
    - Next.js frontend with Sui dApp Kit integration
    - Bash scripts for setting up the environment for testing
    - TypeScript Jest tests that verify functionality and allow for further improvements by maintaining the working state of the system
-   - Comprehensive documentation (C4 diagrams, sequence diagrams, user flows)
+   - Comprehensive documentation including C4 diagrams, sequence diagrams, and user flows
 
 5. **Evaluation**: Performance analysis demonstrating practical feasibility:
    - Batch decryption: ~2-3 seconds per batch
