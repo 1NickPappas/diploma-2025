@@ -381,7 +381,7 @@ Based on mainnet estimates (reference gas price: 500, SUI price: $1.50), the fol
 
 ```{mermaid}
 %%| label: fig-eval-daily-cost
-%%| fig-cap: "Daily operational cost scaling by device count (hourly batches)"
+%%| fig-cap: "Daily operational cost for selected device counts (categorical scale)"
 %%| fig-width: 5
 xychart-beta
     title "Daily Cost vs Number of Devices"
@@ -397,7 +397,7 @@ xychart-beta
 
 ```{mermaid}
 %%| label: fig-eval-monthly-freq
-%%| fig-cap: "Monthly cost by submission frequency for single device"
+%%| fig-cap: "Monthly cost for selected submission frequencies (categorical scale)"
 %%| fig-width: 5
 xychart-beta
     title "Monthly Cost vs Submission Frequency"
