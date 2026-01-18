@@ -52,7 +52,7 @@ The next section examines privacy-preserving technologies that complement blockc
 
 ## Privacy-Preserving Technologies for IoT
 
-While blockchain provides transparency and immutability, IoT applications often handle sensitive data requiring confidentiality. Healthcare monitoring devices collect private medical information, smart home sensors reveal occupancy patterns, and industrial IoT exposes proprietary manufacturing data. Privacy-preserving technologies enable secure data sharing where only authorized parties can access plaintext while the data remains encrypted for all others.
+While blockchain provides transparency and immutability, IoT applications often handle sensitive data requiring confidentiality. Personal monitoring devices collect private biometric information, smart home sensors reveal occupancy patterns, and industrial IoT exposes proprietary manufacturing data. Privacy-preserving technologies enable secure data sharing where only authorized parties can access plaintext while the data remains encrypted for all others.
 
 **Symmetric vs. Asymmetric Encryption.** Traditional symmetric encryption (AES, ChaCha20) offers high performance but requires secure key distribution between data providers and consumers. In IoT data marketplaces with dynamic access patterns, distributing and updating symmetric keys for each new authorized consumer becomes operationally complex. Asymmetric encryption (RSA, ECC) simplifies key distribution through public-key cryptography, where data is encrypted with a recipient's public key and decrypted with their private key. However, standard asymmetric encryption requires knowing each recipient's public key in advance, limiting flexibility for marketplace scenarios where access rights change frequently.
 

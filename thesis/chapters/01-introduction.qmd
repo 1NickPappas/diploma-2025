@@ -2,7 +2,7 @@
 
 ## Motivation
 
-The Internet of Things (IoT) has transformed how we collect, process, and utilize sensor data across various domains. In healthcare monitoring, smart cities, and industrial applications, IoT devices continuously generate valuable data streams that enable real-time decision-making and predictive analytics. However, the proliferation of IoT devices has introduced critical challenges in data privacy, integrity verification, and access control.
+The Internet of Things (IoT) has transformed how we collect, process, and utilize sensor data across various domains. In environmental monitoring, smart cities, and industrial applications, IoT devices continuously generate valuable data streams that enable real-time decision-making and predictive analytics. However, the proliferation of IoT devices has introduced critical challenges in data privacy, integrity verification, and access control.
 
 Traditional IoT data marketplaces rely on centralized architectures where data providers upload sensor readings to cloud platforms, and data consumers purchase access through these intermediaries [@weber2010iot]. This centralized approach introduces several fundamental problems:
 
