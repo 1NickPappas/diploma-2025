@@ -165,37 +165,35 @@ C4Container
     title Container diagram for IoT Device
 
     Container_Boundary(device, "IoT Device") {
-        Container(sensors, "Multi-Sensor Hardware", "Embedded sensors", "Temp, HR, SpO2, CO2 every 10s")
-        Container(buffer, "Reading Buffer", "In-memory", "6 readings over 60s")
-        Container(processor, "Device Processor", "Python/Firmware", "Merkle trees, SEAL encryption, blockchain submission")
+        Container(sensors, "Multi-Sensor Hardware", "Embedded sensors", "Collects temperature, SpO2, CO2 every 10s")
+        Container(processor, "Device Processor", "Firmware", "Buffers readings, builds Merkle trees, encrypts via SEAL, submits to blockchain")
     }
 
-    System_Ext(sui_blockchain, "Sui Blockchain", "Receives batches")
+    System_Ext(seal_servers, "SEAL Key Servers", "Threshold encryption")
+    System_Ext(sui_blockchain, "Sui Blockchain", "Receives encrypted batches")
 
-    Rel(sensors, buffer, "Writes", "Internal")
-    Rel(buffer, processor, "Provides batch", "Internal")
-    Rel(processor, sui_blockchain, "Submits", "JSON-RPC")
+    Rel(sensors, processor, "Sensor readings", "Every 10s")
+    Rel(processor, seal_servers, "Encrypts batch", "SEAL SDK")
+    Rel(processor, sui_blockchain, "Submits encrypted batch", "JSON-RPC")
 
-    UpdateLayoutConfig($c4ShapeInRow="3")
+    UpdateLayoutConfig($c4ShapeInRow="2")
 ```
 
 **Multi-Sensor Hardware**: The device includes multiple sensors operating continuously:
 
-- **Temperature sensor**: Measures body or ambient temperature
-- **Heart rate monitor**: Tracks pulse (for healthcare applications)
+- **Temperature sensor**: Measures ambient temperature
 - **SpO$_2$ sensor**: Measures blood oxygen saturation
 - **CO$_2$ sensor**: Monitors carbon dioxide levels
 
 Sensors collect readings every 10 seconds, creating a continuous data stream. Each reading includes a timestamp and sensor-specific measurements.
 
-**Reading Buffer**: An in-memory buffer accumulates 6 readings (60 seconds of data) before processing. The buffer operates as a circular queue, maintaining the most recent 6 snapshots. When full, the buffer triggers the batch processing pipeline.
-
 **Device Processor**: The core firmware component responsible for:
 
-1. **Merkle tree construction**: Hashing the 6 readings and building a binary Merkle tree
-2. **Cumulative root computation**: Chaining the current batch root with the previous cumulative root: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$
-3. **SEAL encryption**: Encrypting the batch using identity-based encryption with public parameters
-4. **Blockchain submission**: Creating and signing Sui transactions, submitting to the blockchain network
+1. **Reading buffering**: Accumulates 6 readings (60 seconds of data) in an internal buffer before processing
+2. **Merkle tree construction**: Hashes the 6 readings and builds a binary Merkle tree
+3. **Cumulative root computation**: Chains the current batch root with the previous cumulative root: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$
+4. **SEAL encryption**: Communicates with SEAL key servers to encrypt the batch using threshold identity-based encryption
+5. **Blockchain submission**: Creates and signs Sui transactions, submitting cumulative Merkle roots and encrypted batches to the Sui blockchain for immutable storage
 
 The processor manages a Sui wallet (private key stored securely on the device) for transaction signing.
 
