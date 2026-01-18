@@ -254,32 +254,33 @@ C4Component
 
 **React Components**: The user interface consists of four primary React components corresponding to core user workflows:
 
-1. **Device Management**: Enables IoT providers to register new devices by submitting transactions that create DeviceHistory objects on-chain. Displays a list of devices with metadata (name, location, sensor types, last update timestamp).
+1. **Add Device Dialog**: Enables IoT providers to register new devices by submitting transactions that create DeviceHistory objects on-chain. Includes sensor type selection and device metadata input.
 
-2. **Access Management**: Provides interface for device owners to grant or revoke whitelist permissions. Submits `grant_device_access` and `revoke_device_access` transactions, modifying the VecSet stored in dynamic fields.
+2. **Access Management Dialog**: Provides interface for device owners to grant or revoke whitelist permissions. Submits `grant_device_access` and `revoke_device_access` transactions, modifying the VecSet stored in dynamic fields.
 
-3. **Batch Data Display**: The main consumer interface for viewing decrypted IoT data. Retrieves encrypted batches from blockchain, requests SEAL decryption, and renders time-series charts showing sensor readings over time.
+3. **Batch Data Display**: The main consumer interface for viewing decrypted IoT data. Retrieves encrypted batches from blockchain, requests SEAL decryption, and displays batch metadata with decrypt functionality.
 
-4. **Merkle Verification**: Computes cumulative Merkle roots locally and compares against on-chain roots, displaying verification status with visual indicators (green checkmark for valid chains).
+4. **Device Detail Page**: Comprehensive device view combining Merkle verification with sensor data visualization. Computes cumulative Merkle roots locally, compares against on-chain roots, and renders time-series charts showing sensor readings over time.
 
-**SDK Integration Layer**: Three service components abstract blockchain and encryption interactions:
+**Helper Functions**: Three helper modules abstract blockchain and encryption interactions:
 
-1. **Blockchain Service** (`@mysten/sui`): Wraps Sui TypeScript SDK functionality including:
+1. **Sui Helpers**: Transaction builders and blockchain queries using `@mysten/sui` and `@mysten/dapp-kit`:
    - Querying device objects and dynamic fields
    - Constructing programmable transaction blocks (PTBs)
-   - Subscribing to on-chain events (batch submissions, access grants)
+   - Wallet connection and transaction signing
    - Managing object references and transaction effects
 
-2. **Wallet Service** (`@mysten/dapp-kit`): Manages Sui wallet connections:
-   - Detects installed wallets (Sui Wallet, Ethos, Suiet)
-   - Requests user signature for transactions
-   - Provides wallet address for identity
-
-3. **SEAL Service** (`@mysten/seal`): Coordinates threshold decryption:
+2. **SEAL Decrypt Helper**: Coordinates threshold decryption using `@mysten/seal`:
    - Requests SessionKey from user wallet (10-minute TTL)
    - Contacts multiple SEAL key servers in parallel
    - Combines partial decryptions (2-of-3 threshold)
    - Returns plaintext batches
+
+3. **Merkle Verify Helper**: Verifies device data integrity:
+   - Fetches all batches for a device from blockchain
+   - Reconstructs cumulative Merkle root chain
+   - Compares computed root against on-chain root
+   - Returns verification status
 
 **Local Utilities**: Two TypeScript utility modules provide cryptographic operations:
 
