@@ -42,7 +42,7 @@ Sui is a next-generation blockchain designed for high-throughput, low-latency ap
 
 ### SEAL Threshold Encryption
 
-SEAL (Sui Encryption And Listing) implements identity-based threshold encryption using Boneh-Franklin IBE on the BLS12-381 elliptic curve [@boneh2001ibe]. Key characteristics include:
+SEAL implements identity-based threshold encryption using Boneh-Franklin IBE on the BLS12-381 elliptic curve [@boneh2001ibe]. Key characteristics include:
 
 - **2-of-3 Threshold Architecture**: Decryption requires cooperation of 2 out of 3 independent key servers, providing fault tolerance
 - **Client-Side Encryption**: Devices encrypt locally using public parameters, eliminating need to transmit plaintext

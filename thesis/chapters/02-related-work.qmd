@@ -101,7 +101,7 @@ For example, in a $(2,3)$ threshold scheme, a secret is split into 3 shares wher
 
 **Threshold Identity-Based Encryption.** Extending IBE to the threshold setting addresses the vulnerability of centralized Private Key Generators. In standard IBE, the PKG is a single point of failure and trust—it can generate private keys for any identity, enabling it to decrypt all ciphertexts. Threshold IBE distributes the master secret key across $n$ key servers using secret sharing. Identity-based private key generation and decryption require cooperation of at least $k$ servers.
 
-The SEAL (Sui Encryption And Listing) framework employed in this thesis implements threshold IBE using the Boneh-Franklin scheme over the BLS12-381 elliptic curve. A $(2,3)$ threshold configuration means:
+The SEAL framework employed in this thesis implements threshold IBE using the Boneh-Franklin scheme over the BLS12-381 elliptic curve. A $(2,3)$ threshold configuration means:
 
 - 3 independent key servers each hold a share of the master secret key
 - Any 2 servers can cooperate to enable decryption
