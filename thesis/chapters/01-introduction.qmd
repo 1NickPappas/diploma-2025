@@ -164,9 +164,9 @@ This thesis makes the following contributions:
    - Comprehensive documentation including C4 diagrams, sequence diagrams, and user flows
 
 5. **Evaluation**: Performance analysis demonstrating practical feasibility:
-   - Batch decryption: ~2-3 seconds per batch
-   - Merkle verification: ~300ms for 10 batches
-   - Fault tolerance: System operates with 1 of 3 key servers offline
+   - End-to-end batch submission: ~3-4 seconds per batch
+   - Security analysis: data confidentiality, access control integrity, and data integrity
+   - Cost-effective operation: ~$0.016 USD per batch submission
 
 ## Thesis Structure
 
@@ -178,7 +178,7 @@ The remainder of this thesis is organized as follows:
 
 - **Chapter 4: Implementation** details the technical implementation, including the 6-reading batch system, cumulative Merkle root computation, SEAL encryption/decryption, and serverless Web3 frontend.
 
-- **Chapter 5: Evaluation** analyzes system performance (timing measurements, throughput analysis), security properties (privacy guarantees, integrity verification, access control), and fault tolerance characteristics.
+- **Chapter 5: Evaluation** analyzes system performance through functional testing and gas cost analysis, security properties including privacy guarantees, integrity verification, and access control mechanisms.
 
 - **Chapter 6: Conclusion** summarizes the contributions, discusses limitations, and outlines future research directions including scaling to multiple devices and cross-chain integration.
 
