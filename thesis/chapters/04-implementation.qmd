@@ -167,8 +167,11 @@ fun check_policy(
     };
 
     // Check if user is owner or in whitelist
-    let is_owner = registry.get_device_owner(device) == caller;
-    let has_access = registry.check_device_access(device, caller);
+    let is_owner = registry.get_device_owner(device)
+        == caller;
+    let has_access = registry.check_device_access(
+        device, caller
+    );
     is_owner || has_access
 }
 ```
