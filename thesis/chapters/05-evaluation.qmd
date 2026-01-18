@@ -347,7 +347,7 @@ The complete test run executed 14 successful transactions with the following tot
 
 ### Mainnet Cost Estimation {#sec-eval-mainnet-costs}
 
-The testnet uses a reference gas price of 1000 MIST per unit, while Sui mainnet typically operates at a reference gas price of 500 MIST per unit. This results in 50% lower computation costs on mainnet. Storage costs remain unchanged as they are determined by byte size rather than gas price.
+The testnet uses a reference gas price of 1000 MIST per unit. On mainnet, the reference gas price is determined through a validator survey mechanism: at the beginning of each epoch (~24 hours), validators submit their minimum acceptable gas price, and the protocol selects the 2/3 percentile by stake as the reference price. This market-driven approach ensures competitive pricing while maintaining network security. At the time of writing, the mainnet reference gas price is 500 MIST per unit, resulting in 50% lower computation costs compared to testnet. Storage costs remain unchanged as they are determined by byte size rather than gas price.
 
 **Mainnet Cost Calculation:**
 
