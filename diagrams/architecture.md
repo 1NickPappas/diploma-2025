@@ -15,6 +15,7 @@ architecture-beta
     service seal_servers(server)[SEAL Key Servers] in key_layer
 
     iot_device:R --> L:sui_blockchain
+    iot_device:B --> T:seal_servers
     web_app:B --> T:sui_blockchain
     web_app:R --> L:seal_servers
     seal_servers:B --> T:sui_blockchain

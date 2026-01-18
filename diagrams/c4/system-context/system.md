@@ -16,6 +16,7 @@ C4Context
     Rel(iot_provider, iot_sui_platform, "Registers devices, grants/revokes access", "Web UI with Sui Wallet")
     Rel(data_consumer, iot_sui_platform, "Views devices, decrypts data, verifies integrity", "Web UI with Sui Wallet")
     Rel(iot_devices, sui_blockchain, "Submits SEAL-encrypted batches with cumulative Merkle roots", "JSON-RPC/HTTPS")
+    Rel(iot_devices, seal_key_servers, "Encrypts data batches", "@mysten/seal SDK")
     Rel(iot_sui_platform, sui_blockchain, "Reads device data, submits transactions via @mysten/sui SDK", "JSON-RPC/HTTPS")
     Rel(iot_sui_platform, seal_key_servers, "Requests decryption with SessionKey", "@mysten/seal SDK")
     Rel(seal_key_servers, sui_blockchain, "Validates access via seal_approve policy", "JSON-RPC")
