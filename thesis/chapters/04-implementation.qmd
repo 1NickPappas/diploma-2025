@@ -88,7 +88,9 @@ public fun add_device(
     );
 
     let caller = ctx.sender();
-    let device_data = device_data::new(0, caller, name, sensors);
+    let device_data = device_data::new(
+        0, caller, name, sensors
+    );
     self.devices.add(device_address, device_data);
 
     // Update owners table
