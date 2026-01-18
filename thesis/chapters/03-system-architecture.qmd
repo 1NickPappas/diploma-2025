@@ -197,59 +197,6 @@ Sensors collect readings every 10 seconds, creating a continuous data stream. Ea
 
 The processor manages a Sui wallet (private key stored securely on the device) for transaction signing.
 
-### Sui Blockchain Network Containers
-
-@fig-arch-blockchain shows the Sui blockchain's internal structure, highlighting the separation between full nodes (query interfaces) and validators (consensus participants).
-
-```{mermaid}
-%%| label: fig-arch-blockchain
-%%| fig-cap: "Container diagram for Sui Blockchain Network"
-%%| fig-width: 6
-
-C4Container
-    title Container diagram for Sui Blockchain Network
-
-    Container_Boundary(sui_net, "Sui Blockchain Network") {
-        ContainerDb(fullnode, "Full Nodes", "Sui Node", "JSON-RPC API")
-        ContainerDb(validators, "Validator Network", "Sui Validator", "Mysticeti consensus, Move execution")
-        ContainerDb(storage, "On-Chain State", "RocksDB", "DeviceHistory, batches, roots")
-    }
-
-    System_Ext(web_app, "Web Application", "Frontend")
-    System_Ext(device, "IoT Device", "Data source")
-    System_Ext(seal, "SEAL Servers", "Key servers")
-
-    Rel(web_app, fullnode, "Queries & txs", "JSON-RPC")
-    Rel(device, fullnode, "Submits batches", "JSON-RPC")
-    Rel(seal, fullnode, "Validates", "JSON-RPC")
-    Rel(fullnode, validators, "Forwards", "Internal")
-    Rel(validators, storage, "Read/write", "Internal")
-
-    UpdateLayoutConfig($c4ShapeInRow="3")
-```
-
-**Full Nodes**: Provide JSON-RPC API endpoints for external clients. Full nodes:
-
-- Accept transaction submissions from devices and web applications
-- Serve queries for on-chain state (device metadata, batch data, Merkle roots)
-- Forward transactions to the validator network
-- Do not participate in consensus (read-only view of blockchain state)
-
-**Validator Network**: The consensus layer executing the Mysticeti protocol. Validators:
-
-- Reach Byzantine consensus on transaction ordering
-- Execute Move smart contracts (including `seal_approve` access control)
-- Maintain authoritative on-chain state
-- Process transactions in parallel when operating on independent objects
-
-**On-Chain State**: Persistent storage implemented in RocksDB. Stores:
-
-- **DeviceHistory objects**: Per-device Move objects containing metadata, current Merkle root, batch index
-- **Dynamic fields**: Whitelist (VecSet of authorized addresses), encrypted batches (keyed by timestamp)
-- **Smart contract bytecode**: Deployed Move modules defining access control logic
-
-The object-centric model enables parallel processing: transactions modifying different DeviceHistory objects execute concurrently without conflicts.
-
 ### Container Communication Patterns
 
 Three communication patterns emerge from the container architecture:
