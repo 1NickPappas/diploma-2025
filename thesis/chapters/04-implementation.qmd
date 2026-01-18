@@ -365,7 +365,9 @@ export class MerkleTree {
         })
       }
 
-      currentLevelNodes = this.buildNextLevel(currentLevelNodes)
+      currentLevelNodes = this.buildNextLevel(
+        currentLevelNodes
+      )
       currentIndex = Math.floor(currentIndex / 2)
     }
 
@@ -409,7 +411,8 @@ The `DeviceProcessor` class manages sensor data collection with configurable int
 export class DeviceProcessor {
   private deviceConfig: DeviceConfig
   private currentBatch: SensorReading[] = []
-  private completedBatches: Map<string, BatchData> = new Map()
+  private completedBatches: Map<string, BatchData> =
+    new Map()
 
   constructor(
     deviceConfig: DeviceConfig,
@@ -417,8 +420,10 @@ export class DeviceProcessor {
   ) {
     this.deviceConfig = {
       ...deviceConfig,
-      readingIntervalMs: deviceConfig.readingIntervalMs || 10000,
-      batchIntervalMs: deviceConfig.batchIntervalMs || 600000,
+      readingIntervalMs:
+        deviceConfig.readingIntervalMs || 10000,
+      batchIntervalMs:
+        deviceConfig.batchIntervalMs || 600000,
     }
   }
 
