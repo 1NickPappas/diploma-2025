@@ -50,7 +50,7 @@ SEAL implements identity-based threshold encryption using Boneh-Franklin IBE on 
 
 ## System Architecture Overview
 
-The proposed system consists of four main components, as illustrated in @fig-system-context:
+The proposed system consists of four layers, as illustrated in @fig-system-context:
 
 ```{mermaid}
 %%| label: fig-system-context
@@ -74,7 +74,7 @@ architecture-beta
     seal_servers:B --> T:sui_blockchain
 ```
 
-As shown in @fig-system-context, the architecture consists of:
+As shown in @fig-system-context, the architecture is organized into four layers:
 
 1. **IoT Devices**: Multi-sensor devices that collect health monitoring data (temperature, oxygen saturation, CO$_2$ levels, heart rate) every 10 seconds. After accumulating 6 readings (60 seconds), the device:
    - Builds a Merkle tree from the 6 snapshots
@@ -82,7 +82,7 @@ As shown in @fig-system-context, the architecture consists of:
    - Computes a cumulative Merkle root by chaining with the previous root
    - Submits the encrypted batch and cumulative root directly to the Sui blockchain
 
-2. **IoT Sui Platform**: A serverless Web3 decentralized application (Next.js frontend) that provides:
+2. **Web Application**: A serverless Web3 decentralized application (Next.js frontend) that provides:
    - Device registration and management for IoT providers
    - Whitelist-based access control (grant/revoke permissions)
    - Batch decryption for authorized data consumers
