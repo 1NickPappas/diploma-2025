@@ -197,6 +197,56 @@ Sensors collect readings every 10 seconds, creating a continuous data stream. Ea
 
 The processor manages a Sui wallet (private key stored securely on the device) for transaction signing.
 
+### Sui Blockchain Network
+
+@fig-arch-sui shows the container architecture of the Sui blockchain network, detailing how external systems interact with the blockchain infrastructure and smart contracts.
+
+```{mermaid}
+%%| label: fig-arch-sui
+%%| fig-cap: "Container diagram for Sui Blockchain Network showing infrastructure and smart contract interactions"
+%%| fig-width: 6.5
+
+C4Container
+    title Container diagram for Sui Blockchain Network
+
+    Container(web_app, "Web Application", "Next.js", "Serverless Web3 dApp")
+    Container(iot_device, "IoT Device", "Firmware", "Sensor data collection")
+    System_Ext(seal_servers, "SEAL Key Servers", "Threshold decryption")
+
+    System_Boundary(sui, "Sui Blockchain Network") {
+        Container(fullnode, "Sui Fullnode", "Rust", "Processes transactions, executes Move VM")
+        Container(validator, "Sui Validator", "Rust", "Mysticeti consensus protocol")
+        ContainerDb(smart_contract, "iot_data_management", "Move Package", "add_device, submit_data, grant/revoke_access, seal_approve")
+    }
+
+    Rel(web_app, fullnode, "JSON-RPC", "moveCall via SDK")
+    Rel(iot_device, fullnode, "JSON-RPC", "submit_device_data")
+    Rel(seal_servers, fullnode, "JSON-RPC", "seal_approve dry-run")
+    Rel(fullnode, smart_contract, "Execute", "Move VM")
+    Rel(fullnode, validator, "Propagate", "Transaction blocks")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+```
+
+**Sui Fullnode**: The JSON-RPC entry point for all blockchain interactions:
+
+- Processes incoming transactions from Web Application, IoT Device, and SEAL Key Servers
+- Executes Move smart contracts in the Move virtual machine
+- Provides query endpoints for reading on-chain state
+
+**Sui Validator**: Participates in the Mysticeti consensus protocol:
+
+- Validates transaction blocks received from Fullnodes
+- Achieves consensus with other validators (Byzantine fault tolerant)
+- Commits finalized transactions to the blockchain
+
+**iot_data_management Package**: The Move smart contract implementing the system's business logic:
+
+- `add_device()`: Creates DeviceHistory objects for new devices
+- `submit_device_data()`: Stores encrypted batches and updates cumulative Merkle roots
+- `grant_device_access()` / `revoke_device_access()`: Manages whitelist permissions
+- `seal_approve()`: Validates user access for SEAL key servers during decryption
+
 ## Component Architecture
 
 The component level provides the finest-grained view of the system architecture, detailing the internal structure of the web application and the Move smart contract modules on the blockchain.
