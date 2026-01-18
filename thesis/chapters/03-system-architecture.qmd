@@ -28,8 +28,9 @@ The following sections detail the architecture using C4 diagrams at increasing l
 ```{mermaid}
 %%| label: fig-arch-context
 %%| fig-cap: "System Context Diagram showing actors and external systems in the IoT data marketplace"
-%%| fig-width: 6.5
+%%| fig-width: 6
 
+%%{init: {'c4': {'diagramMarginX': 10, 'diagramMarginY': 10, 'c4ShapeMargin': 30, 'c4ShapePadding': 10}}}%%
 C4Context
     title System Context diagram for IoT Data Marketplace
 
@@ -112,8 +113,9 @@ The container level reveals the internal structure of the three main systems: th
 ```{mermaid}
 %%| label: fig-arch-platform
 %%| fig-cap: "Container diagram for IoT Sui Platform showing serverless Web3 architecture"
-%%| fig-width: 6.5
+%%| fig-width: 6
 
+%%{init: {'c4': {'diagramMarginX': 10, 'diagramMarginY': 10, 'c4ShapeMargin': 30, 'c4ShapePadding': 10}}}%%
 C4Container
     title Container diagram for IoT Sui Platform
 
@@ -170,6 +172,7 @@ All business logic executes either client-side (JavaScript in browser) or on-cha
 %%| fig-cap: "Container diagram for IoT Device showing multi-sensor architecture"
 %%| fig-width: 6
 
+%%{init: {'c4': {'diagramMarginX': 10, 'diagramMarginY': 10, 'c4ShapeMargin': 30, 'c4ShapePadding': 10}}}%%
 C4Container
     title Container diagram for IoT Device
 
@@ -217,8 +220,9 @@ The component level provides the finest-grained view of the system architecture,
 ```{mermaid}
 %%| label: fig-arch-webapp
 %%| fig-cap: "Component diagram for Web Application showing internal structure and external interactions"
-%%| fig-width: 6.5
+%%| fig-width: 5.5
 
+%%{init: {'c4': {'diagramMarginX': 10, 'diagramMarginY': 10, 'c4ShapeMargin': 30, 'c4ShapePadding': 10}}}%%
 C4Component
     title Component diagram for Web Application
 
@@ -310,8 +314,9 @@ These utilities execute entirely client-side in the browser, enabling verificati
 ```{mermaid}
 %%| label: fig-arch-contracts
 %%| fig-cap: "Component diagram for Smart Contract Package showing modules and external interactions"
-%%| fig-width: 6.5
+%%| fig-width: 6
 
+%%{init: {'c4': {'diagramMarginX': 10, 'diagramMarginY': 10, 'c4ShapeMargin': 30, 'c4ShapePadding': 10}}}%%
 C4Component
     title Component diagram for Smart Contract Package
 
