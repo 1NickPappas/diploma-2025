@@ -1,14 +1,16 @@
 # Evaluation {#sec-evaluation}
 
-This chapter presents the evaluation of the privacy-preserving IoT data marketplace. The evaluation covers the experimental setup, testing methodology, and verification of the system's core functionality including smart contract operations, SEAL encryption, and end-to-end data flow.
+This chapter presents a comprehensive evaluation of the privacy-preserving IoT data marketplace. The evaluation encompasses experimental setup, functional testing, gas cost analysis, and security assessment to validate the system's correctness, efficiency, and robustness.
 
 ## Overview
 
-The evaluation approach focuses on three key aspects:
+The evaluation approach focuses on five key aspects:
 
 1. **Functional Testing**: Verifying that all system components work correctly through automated test suites
 2. **Integration Testing**: Validating end-to-end workflows from device data submission to decryption
 3. **On-Chain Verification**: Confirming that blockchain state correctly reflects all operations
+4. **Gas Cost Analysis**: Measuring transaction costs for all smart contract operations
+5. **Security Analysis**: Assessing threat mitigation and trust assumptions
 
 The testing infrastructure leverages Sui testnet for realistic blockchain interactions, automated test wallets for reproducible scenarios, and comprehensive Jest test suites for TypeScript utilities.
 
