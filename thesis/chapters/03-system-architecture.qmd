@@ -305,87 +305,75 @@ These utilities execute entirely client-side in the browser, enabling verificati
 
 ### Move Smart Contract Components
 
-@fig-arch-contracts shows the Move module architecture on the Sui blockchain, detailing the smart contract components responsible for access control and state management.
+@fig-arch-contracts shows the component architecture of the Smart Contract Package, detailing the three Move modules and their interactions with external actors.
 
 ```{mermaid}
 %%| label: fig-arch-contracts
-%%| fig-cap: "Component diagram for Move Smart Contracts showing modules and on-chain objects"
-%%| fig-width: 6
+%%| fig-cap: "Component diagram for Smart Contract Package showing modules and external interactions"
+%%| fig-width: 6.5
 
 C4Component
-    title Component diagram for Move Smart Contracts (Sui Blockchain)
+    title Component diagram for Smart Contract Package
 
-    Container_Boundary(contracts, "Move Smart Contracts") {
-        Component(registry, "Registry Module", "Move", "register, get history")
-        Component(device_data, "Device Data Module", "Move", "submit data, get batch")
-        Component(access, "Access Control Module", "Move", "grant/revoke access")
-        Component(seal_policy, "SEAL Policy Module", "Move", "whitelist validation")
-        Component(private_data, "Private Data Module", "Move", "encrypted batch storage")
+    Person(iot_provider, "IoT Provider", "Device owner")
+    Person(data_consumer, "Data Consumer", "Data buyer")
+    Container(iot_device, "IoT Device", "Firmware", "Sensor data collection")
+    System_Ext(seal_servers, "SEAL Key Servers", "Threshold decryption")
+    System_Ext(sui_blockchain, "Sui Blockchain", "Runtime, consensus")
+
+    Container_Boundary(smart_contract, "Smart Contract Package [Move]") {
+        Component(init_module, "init", "Move Module", "Package initialization, creates Registry")
+        Component(registry_module, "registry", "Move Module", "Device management, access control, data submission")
+        Component(device_history_module, "device_history", "Move Module", "Merkle roots, encrypted batch storage")
     }
 
-    Container_Boundary(objects, "On-Chain Objects") {
-        ComponentDb(device_hist, "DeviceHistory", "Per-device", "root, index, timestamp")
-        ComponentDb(whitelist, "Whitelist", "Dynamic Field", "VecSet<address>")
-        ComponentDb(batches, "EncryptedBatch", "Dynamic Fields", "timestamp → data")
-    }
+    Rel(sui_blockchain, init_module, "Executes on publish")
+    Rel(init_module, registry_module, "Creates Registry")
+    Rel(registry_module, device_history_module, "Creates/updates DeviceHistory")
 
-    Rel(registry, device_hist, "Creates/reads", "")
-    Rel(device_data, device_hist, "Updates", "")
-    Rel(device_data, batches, "Stores", "")
-    Rel(access, whitelist, "Modifies", "")
-    Rel(seal_policy, whitelist, "Validates", "")
+    Rel(iot_provider, registry_module, "add_device, grant/revoke_access")
+    Rel(iot_device, registry_module, "submit_device_data")
+    Rel(seal_servers, registry_module, "seal_approve")
+    Rel(data_consumer, device_history_module, "Reads via RPC")
 
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
-**Move Modules**: The smart contract layer consists of five Move modules implementing the system's business logic:
+**Move Modules**: The smart contract layer consists of three Move modules implementing the system's business logic:
 
-1. **Registry Module**: Manages device registration and lookup:
-   - `register_device()`: Creates new DeviceHistory objects with initial metadata
-   - `get_device_history()`: Returns device object references for queries
-   - Maintains mapping from device IDs to on-chain objects
+1. **init Module**: Handles one-time package initialization during deployment:
+   - Creates the shared `Registry` object that stores all device metadata
+   - Shares the Registry on-chain for public access
+   - Executed automatically by Sui runtime during `sui client publish`
 
-2. **Device Data Module**: Handles batch submissions from IoT devices:
-   - `submit_device_data()`: Accepts encrypted batches and cumulative Merkle roots
-   - Updates DeviceHistory objects (increments batch_index, stores new root)
+2. **registry Module**: Central module containing all entry functions for device management and access control:
+   - `add_device()`: IoT Provider registers new device, creates associated DeviceHistory object
+   - `submit_device_data()`: IoT Device submits encrypted batch with cumulative Merkle root
+   - `grant_device_access()`: IoT Provider grants data consumer access to device whitelist
+   - `revoke_device_access()`: IoT Provider removes data consumer from whitelist
+   - `seal_approve()`: Entry function called by SEAL key servers to validate decryption requests
+   - Maintains `Registry` object with device-to-owner mappings and access control lists (`VecSet<address>`)
+
+3. **device_history Module**: Per-device data storage using Sui's derived object pattern:
+   - Stores cumulative Merkle roots (32-byte SHA-256 hashes)
    - Stores encrypted batches as dynamic fields keyed by timestamp
-   - `get_batch()`: Retrieves encrypted batches for decryption
+   - Provides read-only accessors for Data Consumers querying via RPC
+   - Uses deterministic addressing: `derive_address<address>(registry_id, device_address)`
 
-3. **Access Control Module**: Manages whitelist permissions:
-   - `grant_device_access()`: Adds address to whitelist VecSet (owner-only)
-   - `revoke_device_access()`: Removes address from whitelist (owner-only)
-   - Enforces device ownership checks before modifications
+**On-Chain Objects**: Two primary object types comprise the persistent state:
 
-4. **SEAL Policy Module**: Implements blockchain-gated decryption:
-   - `seal_approve()`: Entry function called by SEAL key servers
-   - Verifies requester address exists in device whitelist
-   - Returns boolean authorization result
-   - Executes on-chain before key servers release decryption shares
+1. **Registry** (shared object): Global registry containing:
+   - `devices: Table<address, DeviceData>`: Maps device addresses to metadata and whitelist
+   - `owners: Table<address, VecSet<address>>`: Reverse mapping from owner to their devices
+   - DeviceData includes: `name`, `sensors`, `allowed_users` (VecSet), `current_owner`
 
-5. **Private Data Module**: Abstracts encrypted data management:
-   - Defines structures for encrypted batches
-   - Handles serialization for dynamic field storage
-   - Provides type-safe interfaces for batch operations
-
-**On-Chain Objects**: Three primary object types comprise the persistent state:
-
-1. **DeviceHistory**: One object per registered device, containing:
+2. **DeviceHistory** (derived shared object): One per registered device, containing:
    - `merkle_root`: Current cumulative Merkle root (32 bytes)
    - `batch_index`: Number of batches submitted (monotonically increasing)
-   - `last_update`: Timestamp of most recent batch
-   - `owner`: Address of device owner (immutable after creation)
+   - `last_update_timestamp`: Unix timestamp of most recent batch
+   - Dynamic fields storing encrypted batches keyed by timestamp
 
-2. **Whitelist**: Dynamic field attached to DeviceHistory:
-   - Stores `VecSet<address>` of authorized consumers
-   - Supports efficient membership checks O(log n)
-   - Modified only by device owner
-
-3. **EncryptedBatch**: Dynamic fields keyed by timestamp:
-   - Contains encrypted sensor readings (SEAL ciphertext)
-   - Includes batch metadata (timestamp, sensor types)
-   - Stored as dynamic fields to avoid object count limits
-
-The Move module architecture enforces access control at the smart contract level, ensuring that only authorized operations modify on-chain state. SEAL key servers execute `seal_approve` on-chain before cooperating in decryption, creating a cryptographically enforced access control model.
+The consolidated module architecture simplifies the package structure while maintaining clear separation of concerns. SEAL key servers call `seal_approve` to validate whitelist membership before releasing decryption shares, creating a cryptographically enforced access control model.
 
 ## Data Flow and Interactions
 
