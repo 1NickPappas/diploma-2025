@@ -823,7 +823,9 @@ sequenceDiagram
 
 Several architectural decisions distinguish this system from alternative approaches. This section justifies key design choices.
 
-**Why Serverless Web3 Architecture?** Traditional blockchain applications use three-tier architectures: frontend, API backend, database. This introduces centralization and complexity. By eliminating the backend:
+### Why Serverless Web3 Architecture?
+
+Traditional blockchain applications use three-tier architectures: frontend, API backend, database. This introduces centralization and complexity. By eliminating the backend:
 
 - **Decentralization**: No central API server creating a single point of failure
 - **Simplicity**: Fewer components to develop, deploy, and maintain
@@ -832,7 +834,9 @@ Several architectural decisions distinguish this system from alternative approac
 
 The trade-off is increased client-side complexity and blockchain dependency, acceptable for Web3 applications prioritizing decentralization.
 
-**Why Object-Centric Blockchain (Sui)?** Ethereum's account-based model with global state forces sequential execution. Sui's object model enables:
+### Why Object-Centric Blockchain (Sui)?
+
+Ethereum's account-based model with global state forces sequential execution. Sui's object model enables:
 
 - **Parallel processing**: Multiple devices submit batches concurrently without conflicts
 - **Natural representation**: Each device is an independent object with dynamic fields
@@ -841,7 +845,9 @@ The trade-off is increased client-side complexity and blockchain dependency, acc
 
 The object-centric paradigm aligns naturally with IoT devices as independent entities.
 
-**Why Dynamic Fields for Storage?** Sui's dynamic fields enable attaching arbitrary key-value pairs to objects without redeploying contracts. Benefits:
+### Why Dynamic Fields for Storage?
+
+Sui's dynamic fields enable attaching arbitrary key-value pairs to objects without redeploying contracts. Benefits:
 
 - **Flexibility**: Store whitelist (VecSet) and batches (timestamped data) in same object
 - **Efficiency**: Avoid hitting object count limits (2048 objects per transaction)
@@ -849,7 +855,9 @@ The object-centric paradigm aligns naturally with IoT devices as independent ent
 
 Alternative approaches (nested mappings in Solidity, separate objects per batch) are less flexible or hit scaling limits.
 
-**Why Threshold Encryption (SEAL)?** Standard public-key encryption requires managing many keys (one per consumer). SEAL's identity-based encryption enables:
+### Why Threshold Encryption (SEAL)?
+
+Standard public-key encryption requires managing many keys (one per consumer). SEAL's identity-based encryption enables:
 
 - **Key management simplification**: Encrypt to blockchain addresses (identities)
 - **Threshold security**: 2-of-3 key servers provide fault tolerance and security
@@ -857,7 +865,9 @@ Alternative approaches (nested mappings in Solidity, separate objects per batch)
 
 Traditional IBE has a single PKG (Private Key Generator) vulnerability. SEAL's threshold approach eliminates this single point of failure.
 
-**Why Cumulative Merkle Root Chaining?** Standard Merkle trees verify individual batch integrity but cannot prove historical completeness. Cumulative chaining ensures:
+### Why Cumulative Merkle Root Chaining?
+
+Standard Merkle trees verify individual batch integrity but cannot prove historical completeness. Cumulative chaining ensures:
 
 - **Append-only verification**: Cannot insert historical batches without detection
 - **Sequential ordering**: Cannot reorder batches (root $n$ depends on root $n-1$)
@@ -865,7 +875,9 @@ Traditional IBE has a single PKG (Private Key Generator) vulnerability. SEAL's t
 
 This technique is inspired by Git's commit chaining but adapted for IoT data streams with on-chain verification.
 
-**Why Move Language?** Compared to Solidity (Ethereum's language):
+### Why Move Language?
+
+Compared to Solidity (Ethereum's language):
 
 - **Resource safety**: Linear types prevent accidental asset loss
 - **No reentrancy**: Module system eliminates entire vulnerability class
