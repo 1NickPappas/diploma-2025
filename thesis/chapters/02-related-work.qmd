@@ -192,7 +192,7 @@ This technique enables clients to detect if a device attempts to insert historic
 
 **Why Merkle Roots on Blockchain?** One might question whether using Merkle roots for data stored on-chain is redundant, since blockchain itself provides integrity guarantees. However, this design choice provides important **future scalability benefits**. Currently, the system stores encrypted data batches directly on the Sui blockchain as dynamic fields. For larger-scale deployments with higher data volumes, this becomes cost-prohibitive.
 
-By maintaining Merkle roots on-chain, the architecture can be extended to use **decentralized blob storage** like Walrus [@walrus2024], a protocol from Mysten Labs designed for efficient decentralized storage of large binary objects. Walrus uses a "Red Stuff" erasure coding scheme that provides data availability with only 4-5x replication factor, recovering data even if two-thirds of storage nodes fail. In a Walrus-integrated architecture:
+By maintaining Merkle roots on-chain, the architecture can be extended to use **decentralized blob storage** like Walrus [@walrus2024], a protocol designed for efficient decentralized storage of large binary objects. Walrus uses a "Red Stuff" erasure coding scheme that provides data availability with only 4-5x replication factor, recovering data even if two-thirds of storage nodes fail. In a Walrus-integrated architecture:
 
 1. IoT devices store encrypted batches in Walrus (decentralized blob storage)
 2. Merkle roots and batch metadata remain on Sui blockchain (immutable references)
