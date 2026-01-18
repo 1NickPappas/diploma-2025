@@ -197,18 +197,6 @@ Sensors collect readings every 10 seconds, creating a continuous data stream. Ea
 
 The processor manages a Sui wallet (private key stored securely on the device) for transaction signing.
 
-### Container Communication Patterns
-
-Three communication patterns emerge from the container architecture:
-
-1. **Direct Device-to-Blockchain**: Devices communicate directly with Sui full nodes, eliminating intermediary application servers. This requires devices to implement blockchain client libraries and manage wallets.
-
-2. **Client-Side Web Logic**: The web application executes all business logic in JavaScript (browser) rather than server-side APIs. Merkle tree verification, SEAL decryption coordination, and state management occur client-side.
-
-3. **On-Chain Policy Enforcement**: Access control logic executes on-chain through Move smart contracts. SEAL key servers query the blockchain to validate policies rather than trusting application-provided access tokens.
-
-The next section details the internal component structure of the web application and smart contract layer.
-
 ## Component Architecture
 
 The component level provides the finest-grained view of the system architecture, detailing the internal structure of the web application and the Move smart contract modules on the blockchain.
