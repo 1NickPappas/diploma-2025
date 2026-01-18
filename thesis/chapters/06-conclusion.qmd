@@ -6,11 +6,11 @@ This thesis presented a privacy-preserving IoT data marketplace that combines Su
 
 This research addressed the challenge of building decentralized IoT data marketplaces that provide strong privacy guarantees, verifiable data integrity, and flexible access control without relying on trusted intermediaries. Through analysis of existing solutions (Chapter 2), we identified critical gaps in current approaches: lack of integrated threshold encryption with blockchain access control, absence of cumulative verification mechanisms for IoT data streams, and underutilization of object-centric blockchain architectures for IoT applications.
 
-The thesis made four novel contributions:
+The thesis made four key contributions:
 
 **1. Blockchain-Gated Threshold Decryption.** We demonstrated the first practical integration of SEAL's 2-of-3 threshold identity-based encryption with Sui smart contracts for IoT data marketplaces. Key servers execute on-chain `seal_approve` functions to verify access permissions before releasing decryption shares, creating a programmable access control model where neither smart contracts nor key servers can unilaterally grant access. This approach eliminates the single-point-of-failure vulnerability of centralized Private Key Generators while maintaining the flexibility of identity-based encryption for dynamic marketplace scenarios.
 
-**2. Cumulative Merkle Root Chaining Algorithm.** We introduced a novel technique for verifiable append-only IoT data streams where Merkle roots are sequentially chained: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$. This combines intra-batch integrity verification (standard Merkle proofs) with inter-batch completeness verification (cumulative chaining), enabling detection of insertion, deletion, and reordering attacks that traditional Merkle trees alone cannot prevent. The technique draws inspiration from Git's commit chaining architecture but applies it specifically to IoT data with on-chain storage for decentralized verification.
+**2. Cumulative Merkle Root Chaining Algorithm.** We introduced a technique for verifiable append-only IoT data streams where Merkle roots are sequentially chained: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$. This combines intra-batch integrity verification (standard Merkle proofs) with inter-batch completeness verification (cumulative chaining), enabling detection of insertion, deletion, and reordering attacks that traditional Merkle trees alone cannot prevent. The technique draws inspiration from Git's commit chaining architecture but applies it specifically to IoT data with on-chain storage for decentralized verification.
 
 **3. Serverless Web3 IoT Architecture on Sui.** We demonstrated a complete system eliminating traditional backend infrastructure through direct blockchain integration. The Next.js frontend interacts with Sui via TypeScript SDK for queries and transactions, with SEAL SDK for threshold decryption. All persistent data—encrypted batches, Merkle roots, and access control whitelists—resides on-chain as Move objects with dynamic fields. This architecture reduces operational complexity, minimizes attack surface, and eliminates infrastructure costs compared to hybrid blockchain-database solutions common in existing IoT-blockchain projects.
 
@@ -34,7 +34,7 @@ Six specific extensions would significantly enhance the system's capabilities an
 
 ### Walrus Integration for Large Sensor Data
 
-For applications with extremely large sensor data that exceed reasonable on-chain storage costs, the system should integrate Walrus decentralized blob storage [@walrus2024]. Walrus uses a novel "Red Stuff" erasure coding scheme achieving data availability with only 4-5x replication factor while maintaining security even if two-thirds of storage nodes fail.
+For applications with extremely large sensor data that exceed reasonable on-chain storage costs, the system should integrate Walrus decentralized blob storage [@walrus2024]. Walrus uses a "Red Stuff" erasure coding scheme achieving data availability with only 4-5x replication factor while maintaining security even if two-thirds of storage nodes fail.
 
 The integration pattern would involve:
 
@@ -148,7 +148,7 @@ Sui's storage model provides rebates when on-chain data is deleted, returning a 
 
 ## Closing Remarks
 
-The convergence of blockchain technology, threshold cryptography, and IoT devices creates new possibilities for decentralized data economies. This thesis demonstrated that object-centric blockchain architectures like Sui, when combined with threshold encryption frameworks like SEAL and novel integrity verification techniques like cumulative Merkle root chaining, enable privacy-preserving IoT data marketplaces that operate without trusted intermediaries.
+The convergence of blockchain technology, threshold cryptography, and IoT devices creates new possibilities for decentralized data economies. This thesis demonstrated that object-centric blockchain architectures like Sui, when combined with threshold encryption frameworks like SEAL and integrity verification techniques like cumulative Merkle root chaining, enable privacy-preserving IoT data marketplaces that operate without trusted intermediaries.
 
 The serverless Web3 architecture simplifies deployment, reduces operational complexity, and aligns with the decentralization philosophy of blockchain systems. The six proposed extensions—Walrus integration for large data, NFT-gated access control with Kiosk, payment integration with regulated coins, fully decentralized frontend hosting with Walrus Sites, transaction batching optimization, and storage rebate lifecycle management—provide a clear roadmap for transforming this research prototype into a production-ready, fully decentralized commercial platform.
 

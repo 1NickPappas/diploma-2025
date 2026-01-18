@@ -102,7 +102,7 @@ As shown in @fig-system-context, the architecture is organized into four layers:
 
 ## Key Innovations
 
-This thesis introduces three novel contributions:
+This thesis introduces three key contributions:
 
 ### Cumulative Merkle Root Chaining
 
@@ -149,7 +149,7 @@ This work demonstrates the first practical integration of SEAL threshold encrypt
 
 This thesis makes the following contributions:
 
-1. **Architecture Design**: A novel serverless Web3 architecture for privacy-preserving IoT data marketplaces that eliminates backend complexity while providing strong security guarantees
+1. **Architecture Design**: A serverless Web3 architecture for privacy-preserving IoT data marketplaces that eliminates backend complexity while providing strong security guarantees
 
 2. **Cumulative Merkle Chaining**: A new approach to verifiable data integrity that proves historical completeness and chronological ordering beyond individual batch verification
 

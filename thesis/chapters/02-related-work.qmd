@@ -38,7 +38,7 @@ Smart contracts—self-executing programs deployed on blockchains—enable **pro
 
 A comprehensive survey by Mathur et al. [-@mathur2023survey] examines blockchain applications across healthcare IoT, smart cities, supply chain, and industrial IoT. The survey identifies a common pattern: using blockchain as an immutable audit log while keeping actual data off-chain due to storage costs and throughput limitations. Many solutions store only data hashes or metadata on-chain, with encrypted data residing in separate storage systems (IPFS, cloud storage, or local databases). This hybrid approach, while pragmatic, reintroduces trust assumptions about the off-chain storage layer.
 
-**Scalability and Performance Challenges.** Integrating blockchain with IoT introduces several technical challenges. First, **transaction throughput** becomes a bottleneck. Early blockchain platforms like Bitcoin (7 TPS) and Ethereum (15 TPS) cannot support high-frequency sensor data submissions from numerous devices. Second, **transaction costs** (gas fees) make frequent small transactions economically infeasible, particularly during network congestion when fees can exceed tens of dollars per transaction. Third, **latency** is problematic for real-time applications; Ethereum's 12-second block time and 15-minute probabilistic finality make it unsuitable for time-sensitive IoT control systems.
+**Scalability and Performance Challenges.** Integrating blockchain with IoT introduces several technical challenges. First, **transaction throughput** becomes a bottleneck. Early blockchain platforms like Bitcoin (7 TPS) and Ethereum (15-30 TPS) cannot support high-frequency sensor data submissions from numerous devices. Second, **transaction costs** (gas fees) make frequent small transactions economically infeasible, particularly during network congestion when fees can exceed tens of dollars per transaction. Third, **latency** is problematic for real-time applications; Ethereum's 12-second block time and 12-13 minute probabilistic finality make it unsuitable for time-sensitive IoT control systems.
 
 Fourth, **storage constraints** present challenges. Storing raw IoT sensor data directly on-chain is prohibitively expensive. For example, storing 1 MB on Ethereum costs thousands of dollars in gas fees. This economic reality forces most blockchain-IoT solutions to store data off-chain, diminishing the security benefits of blockchain's immutability. Fifth, **resource limitations** on IoT devices themselves mean that devices typically cannot run full blockchain nodes or perform complex cryptographic operations required for consensus participation.
 
@@ -192,7 +192,7 @@ This technique enables clients to detect if a device attempts to insert historic
 
 **Why Merkle Roots on Blockchain?** One might question whether using Merkle roots for data stored on-chain is redundant, since blockchain itself provides integrity guarantees. However, this design choice provides important **future scalability benefits**. Currently, the system stores encrypted data batches directly on the Sui blockchain as dynamic fields. For larger-scale deployments with higher data volumes, this becomes cost-prohibitive.
 
-By maintaining Merkle roots on-chain, the architecture can be extended to use **decentralized blob storage** like Walrus [@walrus2024], a protocol from Mysten Labs designed for efficient decentralized storage of large binary objects. Walrus uses a novel "Red Stuff" erasure coding scheme that provides data availability with only 4-5x replication factor, recovering data even if two-thirds of storage nodes fail. In a Walrus-integrated architecture:
+By maintaining Merkle roots on-chain, the architecture can be extended to use **decentralized blob storage** like Walrus [@walrus2024], a protocol from Mysten Labs designed for efficient decentralized storage of large binary objects. Walrus uses a "Red Stuff" erasure coding scheme that provides data availability with only 4-5x replication factor, recovering data even if two-thirds of storage nodes fail. In a Walrus-integrated architecture:
 
 1. IoT devices store encrypted batches in Walrus (decentralized blob storage)
 2. Merkle roots and batch metadata remain on Sui blockchain (immutable references)
@@ -219,7 +219,7 @@ Ethereum [@wood2014ethereum] pioneered general-purpose smart contract platforms 
 
 **Storage Model Limitations.** Solidity's storage model uses mappings and arrays as primary data structures. Storing nested data (such as a device's whitelist of authorized users plus a collection of timestamped encrypted batches) requires complex workarounds. Developers typically use nested mappings like `mapping(address => mapping(uint256 => Batch))`, which lack native iteration support and complicate data retrieval patterns common in IoT applications.
 
-**Latency and Finality.** Ethereum's block time averages 12 seconds, with probabilistic finality requiring approximately 15 minutes (64-95 epochs) under the Gasper consensus protocol [@buterin2020gasper]. While this latency is acceptable for financial transactions, it creates delays for IoT applications where access control changes or data submissions need confirmation before proceeding to subsequent operations.
+**Latency and Finality.** Ethereum's block time averages 12 seconds, with probabilistic finality requiring approximately 12-13 minutes (64-95 epochs) under the Gasper consensus protocol [@buterin2020gasper]. While this latency is acceptable for financial transactions, it creates delays for IoT applications where access control changes or data submissions need confirmation before proceeding to subsequent operations.
 
 **EVM Constraints.** The EVM imposes constraints including stack depth limits (1024), gas limits per transaction, and the lack of native support for advanced cryptographic operations (such as BLS signatures or pairing-based cryptography used in IBE). While possible through precompiled contracts or libraries, these operations incur significant gas costs that make them impractical for frequent use.
 
@@ -257,7 +257,7 @@ Move's module system and generics enable expressive contract design without sacr
 |---------|----------|-----|-----------|
 | Data Model | Account-based | Object-centric | Sui |
 | Throughput | 15-30 TPS | 100,000+ TPS | Sui |
-| Finality | 15 minutes | 400ms | Sui |
+| Finality | 12-13 minutes | 400ms | Sui |
 | Gas Cost | Variable ($0.50-$50+) | Fixed Low (~$0.001) | Sui |
 | Parallel TX | No | Yes | Sui |
 | Storage | Nested mappings | Dynamic fields | Sui |
@@ -281,7 +281,7 @@ Move's module system and generics enable expressive contract design without sacr
 
 6. **Fast finality supports responsive applications:** 400ms finality enables real-time user interface updates when access permissions change or new data arrives, improving user experience compared to Ethereum's 15-minute wait times.
 
-**Trade-offs Acknowledged.** The primary trade-off is ecosystem maturity. Ethereum benefits from extensive tooling, libraries, developer documentation, and a large community. Sui, being newer, has a smaller ecosystem. However, for research exploring novel architectures, the technical advantages outweigh ecosystem maturity concerns. Furthermore, Sui's growing adoption and Mysten Labs' active development provide confidence in long-term platform viability.
+**Trade-offs Acknowledged.** The primary trade-off is ecosystem maturity. Ethereum benefits from extensive tooling, libraries, developer documentation, and a large community. Sui, being newer, has a smaller ecosystem. However, for research exploring new architectures, the technical advantages outweigh ecosystem maturity concerns. Furthermore, Sui's growing adoption and Mysten Labs' active development provide confidence in long-term platform viability.
 
 The next section examines related IoT-blockchain-encryption solutions, comparing their architectures with the approach presented in this thesis.
 
@@ -332,11 +332,11 @@ This chapter surveyed existing technologies and solutions for IoT data marketpla
 
 1. **Lack of Integrated Threshold Encryption with Blockchain Access Control.** While threshold cryptography (Section 2.4) and blockchain smart contracts (Sections 2.2 and 2.6) exist independently, no IoT platform integrates threshold IBE with blockchain-gated decryption policies. Existing solutions either: (a) use blockchain without encryption (IOTA, IoTeX), (b) use encryption without decentralized key management (Ocean, Streamr), or (c) rely on trusted hardware instead of cryptographic threshold schemes (Oasis). This thesis demonstrates the first practical integration of SEAL threshold encryption with Sui smart contracts for programmable access control.
 
-2. **Absence of Cumulative Merkle Chaining for IoT Data Streams.** While Merkle trees verify individual batch integrity (Section 2.5), and blockchain provides immutability, no existing work chains Merkle roots sequentially for verifiable historical completeness in IoT contexts. Certificate Transparency chains Merkle trees but relies on centralized log operators. Bitcoin chains block headers (containing Merkle roots) but does not chain roots directly. Git chains commits referencing trees, but operates in a centralized version control context. This thesis introduces cumulative Merkle root chaining as a novel technique enabling decentralized verification of append-only IoT data streams without trusted intermediaries.
+2. **Absence of Cumulative Merkle Chaining for IoT Data Streams.** While Merkle trees verify individual batch integrity (Section 2.5), and blockchain provides immutability, no existing work chains Merkle roots sequentially for verifiable historical completeness in IoT contexts. Certificate Transparency chains Merkle trees but relies on centralized log operators. Bitcoin chains block headers (containing Merkle roots) but does not chain roots directly. Git chains commits referencing trees, but operates in a centralized version control context. This thesis introduces cumulative Merkle root chaining as a technique enabling decentralized verification of append-only IoT data streams without trusted intermediaries.
 
 3. **Object-Centric Blockchain Architecture Underutilized for IoT.** Section 2.6 established that Sui's object-centric model naturally represents IoT devices as independent Move objects, enabling parallel processing and dynamic field storage. However, no prior work demonstrates a complete IoT data marketplace leveraging these architectural advantages. Existing blockchain-IoT solutions use account-based models (Ethereum, IoTeX) or DAG architectures without smart contract programmability (IOTA). This thesis shows how Sui's object model, Move language, and Mysticeti consensus combine to create a serverless Web3 architecture specifically optimized for IoT data marketplaces.
 
-**Novel Contributions of This Thesis.** Building on the foundation established in this chapter, this thesis makes four unique contributions:
+**Contributions of This Thesis.** Building on the foundation established in this chapter, this thesis makes four unique contributions:
 
 1. **Blockchain-Gated Threshold Decryption:** Integrates SEAL's 2-of-3 threshold IBE with Sui smart contracts, where key servers execute on-chain `seal_approve` functions before releasing decryption shares. This creates a programmable, decentralized access control model where neither smart contracts alone nor key servers alone can grant access—both layers must cooperate, verified cryptographically and on-chain.
 

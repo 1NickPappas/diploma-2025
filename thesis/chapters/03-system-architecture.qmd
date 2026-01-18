@@ -937,7 +937,7 @@ Traditional IBE has a single PKG (Private Key Generator) vulnerability. SEAL's t
 - **Sequential ordering**: Cannot reorder batches (root $n$ depends on root $n-1$)
 - **Efficient verification**: O(n) computation for n batches, entirely client-side
 
-This technique is novel, inspired by Git's commit chaining but adapted for IoT data streams with on-chain verification.
+This technique is inspired by Git's commit chaining but adapted for IoT data streams with on-chain verification.
 
 **Why Move Language?** Compared to Solidity (Ethereum's language):
 
