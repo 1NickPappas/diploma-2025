@@ -318,7 +318,7 @@ Streamr excels at low-latency data distribution and has demonstrated real-world 
 | IoTeX | Yes (EVM) | No | No | Yes | No |
 | Oasis | Yes | No (TEE instead) | No | No | No |
 | Streamr | Partial | No | No | Yes | No |
-| **This Work** | **Yes (Sui)** | **Yes (SEAL)** | **Yes (Novel)** | **Yes** | **Yes** |
+| **This Work** | **Yes (Sui)** | **Yes (SEAL)** | **Yes** | **Yes** | **Yes** |
 
 : Comparison of Related IoT-Blockchain Solutions {#tbl-related-solutions}
 
