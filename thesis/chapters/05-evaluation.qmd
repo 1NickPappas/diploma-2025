@@ -477,10 +477,10 @@ Access control is enforced at two levels: (1) the smart contract verifies the ca
 
 | Attack Vector | Protection Mechanism | Result |
 |---------------|---------------------|--------|
-| Batch tampering | Merkle tree root verification | Modified data fails proof verification |
-| Historical data deletion | Cumulative root chaining | Missing batches break chain verification |
-| Batch reordering | Sequential batch timestamps + chaining | Reordering changes cumulative root |
-| Batch insertion | Cumulative root includes all prior history | Inserted batches invalidate chain |
+| Batch tampering | On-chain Merkle root verification | Modified data fails proof verification |
+| Historical data deletion | Immutable blockchain cumulative root chaining | Missing batches break chain verification |
+| Batch reordering | On-chain sequential timestamps + chaining | Reordering changes cumulative root |
+| Batch insertion | Blockchain-stored cumulative root includes all prior history | Inserted batches invalidate chain |
 
 The cumulative Merkle root chaining algorithm provides append-only guarantees. Each batch's root is chained with the previous cumulative root: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$. This ensures that any modification, deletion, insertion, or reordering of historical batches is detectable by recomputing the chain and comparing against the on-chain root.
 
@@ -489,7 +489,7 @@ The cumulative Merkle root chaining algorithm provides append-only guarantees. E
 | Attack Vector | Protection Mechanism | Result |
 |---------------|---------------------|--------|
 | Device impersonation | Device wallet private key | Only device can sign submissions |
-| Unauthorized data submission | Registry checks device address | Non-registered devices rejected |
+| Unauthorized data submission | Smart contract registry checks device address | Non-registered devices rejected |
 | Owner impersonation | Owner wallet private key | Only owner can modify device settings |
 
 Each IoT device possesses a unique Ed25519 keypair. The device address is registered in the smart contract, and only transactions signed by the device's private key can submit data to its DeviceHistory object.
