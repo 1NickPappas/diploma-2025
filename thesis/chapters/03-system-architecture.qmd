@@ -203,63 +203,53 @@ The component level provides the finest-grained view of the system architecture,
 
 ### Web Application Components
 
-@fig-arch-webapp-ui and @fig-arch-webapp-sdk show the component structure of the Next.js web application, organized into React UI components and SDK integration layers.
+@fig-arch-webapp shows the component structure of the Next.js web application, including React UI components, helper functions, and external system integrations.
 
 ```{mermaid}
-%%| label: fig-arch-webapp-ui
-%%| fig-cap: "Web Application UI components showing React presentation layer"
-%%| fig-width: 6
+%%| label: fig-arch-webapp
+%%| fig-cap: "Component diagram for Web Application showing internal structure and external interactions"
+%%| fig-width: 6.5
 
 C4Component
-    title React UI Components Layer
+    title Component diagram for Web Application
 
-    Container_Boundary(ui, "React UI Components") {
-        Component(device_mgmt, "Device Management", "React", "Register devices, view list")
-        Component(access_mgmt, "Access Management", "React", "Grant/revoke whitelist")
-        Component(batch_display, "Batch Display", "React", "Decrypt batches, charts")
-        Component(merkle_verify, "Merkle Verification", "React", "Verify roots")
+    Person(iot_provider, "IoT Provider", "Device owner")
+    Person(data_consumer, "Data Consumer", "Data buyer")
+
+    Container_Boundary(webapp, "Web Application [Next.js, React]") {
+        Component(add_device, "Add Device Dialog", "React", "Register new IoT devices")
+        Component(access_dialog, "Access Management Dialog", "React", "Grant/revoke whitelist")
+        Component(batch_display, "Batch Data Display", "React", "Decrypt and display sensor data")
+        Component(device_detail, "Device Detail Page", "React", "Merkle verification, sensor charts")
+
+        Component(sui_helpers, "Sui Helpers", "TypeScript", "Transaction builders, queries")
+        Component(seal_decrypt, "SEAL Decrypt Helper", "TypeScript", "Batch decryption with SessionKey")
+        Component(merkle_verify, "Merkle Verify Helper", "TypeScript", "Cumulative root verification")
+        Component(merkle_util, "Merkle Tree Utility", "TypeScript", "Build trees, compute roots")
+        Component(crypto_util, "Crypto Utility", "TypeScript", "SHA-256 with prefixes")
     }
 
-    Container_Boundary(services, "SDK Service Layer") {
-        Component(sui_client, "Blockchain Service", "@mysten/sui", "Query state, transactions")
-        Component(seal_client, "SEAL Service", "@mysten/seal", "Threshold decryption")
-        Component(merkle_util, "Merkle Utility", "TypeScript", "Build trees, proofs")
-    }
+    System_Ext(sui_blockchain, "Sui Blockchain Network", "On-chain storage")
+    System_Ext(seal_servers, "SEAL Key Servers", "Threshold decryption")
 
-    Rel(device_mgmt, sui_client, "Uses")
-    Rel(access_mgmt, sui_client, "Uses")
-    Rel(batch_display, sui_client, "Uses")
-    Rel(batch_display, seal_client, "Uses")
-    Rel(merkle_verify, merkle_util, "Uses")
+    Rel(iot_provider, add_device, "Registers devices")
+    Rel(iot_provider, access_dialog, "Manages whitelist")
+    Rel(data_consumer, batch_display, "Views sensor data")
+    Rel(data_consumer, device_detail, "Verifies integrity")
 
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
-```
+    Rel(add_device, sui_helpers, "Creates transaction")
+    Rel(access_dialog, sui_helpers, "Creates transaction")
+    Rel(batch_display, sui_helpers, "Fetches batches")
+    Rel(batch_display, seal_decrypt, "Decrypts data")
+    Rel(device_detail, sui_helpers, "Fetches device data")
+    Rel(device_detail, merkle_verify, "Verifies history")
+    Rel(merkle_verify, merkle_util, "Computes roots")
+    Rel(merkle_util, crypto_util, "SHA-256 hashing")
 
-```{mermaid}
-%%| label: fig-arch-webapp-sdk
-%%| fig-cap: "Web Application SDK services showing external system integration"
-%%| fig-width: 5.5
+    Rel(sui_helpers, sui_blockchain, "JSON-RPC")
+    Rel(seal_decrypt, seal_servers, "HTTPS")
 
-C4Component
-    title SDK Integration & External Systems
-
-    Container_Boundary(services, "SDK Services") {
-        Component(sui_client, "Blockchain Service", "@mysten/sui", "State queries, transactions")
-        Component(dapp_kit, "Wallet Service", "@mysten/dapp-kit", "Connect wallets, sign")
-        Component(seal_client, "SEAL Service", "@mysten/seal", "SessionKey, decryption")
-        Component(merkle_util, "Merkle Utility", "TypeScript", "Trees, proofs")
-        Component(crypto_util, "Crypto Utility", "TypeScript", "SHA-256")
-    }
-
-    System_Ext(sui_blockchain, "Sui Blockchain", "On-chain data")
-    System_Ext(seal_servers, "SEAL Servers", "Decryption")
-
-    Rel(sui_client, dapp_kit, "Uses")
-    Rel(sui_client, sui_blockchain, "Queries", "JSON-RPC")
-    Rel(seal_client, seal_servers, "Requests", "HTTPS")
-    Rel(merkle_util, crypto_util, "Uses")
-
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+    UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
 ```
 
 **React Components**: The user interface consists of four primary React components corresponding to core user workflows:
