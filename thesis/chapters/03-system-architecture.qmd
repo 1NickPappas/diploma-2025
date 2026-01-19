@@ -10,7 +10,7 @@ The proposed IoT data marketplace architecture comprises four primary actors and
 
 1. **IoT Providers**: Device owners who register IoT devices, grant access permissions to data consumers, and manage device lifecycle
 2. **Data Consumers**: Users who request access to IoT data, decrypt authorized batches, and verify data integrity
-3. **IoT Devices**: Multi-sensor devices that collect health monitoring data, encrypt batches locally using SEAL, compute cumulative Merkle roots, and submit data directly to the blockchain
+3. **IoT Devices**: Multi-sensor devices that collect sensor data, encrypt batches locally using SEAL, compute cumulative Merkle roots, and submit data directly to the blockchain
 4. **Supporting Infrastructure**: Sui blockchain network for immutable storage and consensus, SEAL key servers for threshold decryption
 
 The architecture eliminates centralized intermediaries through three design principles:

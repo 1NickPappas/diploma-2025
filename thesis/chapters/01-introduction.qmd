@@ -77,7 +77,7 @@ architecture-beta
 
 As shown in @fig-system-context, the architecture is organized into four layers:
 
-1. **IoT Devices**: Multi-sensor devices that collect health monitoring data (temperature, oxygen saturation, CO$_2$ levels, heart rate) every 10 seconds. After accumulating 6 readings (60 seconds), the device:
+1. **IoT Devices**: Multi-sensor devices that collect sensor data (temperature, oxygen saturation, CO$_2$ levels, heart rate) every 10 seconds. After accumulating 6 readings (60 seconds), the device:
    - Builds a Merkle tree from the 6 snapshots
    - Encrypts the batch locally using SEAL IBE
    - Computes a cumulative Merkle root by chaining with the previous root
