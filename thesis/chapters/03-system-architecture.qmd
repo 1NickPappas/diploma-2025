@@ -1,6 +1,8 @@
 # System Architecture {#sec-architecture}
 
-This chapter presents the system architecture of the privacy-preserving IoT data marketplace using the C4 model (Context, Containers, Components, Code). The architecture emphasizes decentralization, eliminating traditional backend infrastructure in favor of direct blockchain integration. We describe the system from multiple levels of abstraction, starting with the high-level system context and progressively detailing the internal structure of key components.
+This chapter presents the system architecture of the privacy-preserving IoT data marketplace using the C4 model [@brown2022c4]. Developed by Simon Brown, the C4 model is a hierarchical approach to software architecture visualization that organizes diagrams into four levels of abstraction: System Context (highest level showing the system and its actors), Containers (deployable units), Components (building blocks within containers), and Code (lowest level). This progressive zoom approach enables both stakeholders and developers to understand the architecture at their appropriate level of detail.
+
+The architecture emphasizes decentralization, eliminating traditional backend infrastructure in favor of direct blockchain integration. We describe the system from multiple levels of abstraction, starting with the high-level system context and progressively detailing the internal structure of key components.
 
 ## Overview
 
