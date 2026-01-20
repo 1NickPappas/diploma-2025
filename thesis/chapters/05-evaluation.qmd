@@ -24,7 +24,7 @@ All tests execute against the Sui testnet, providing a realistic blockchain envi
 
 - **Network**: Sui Testnet
 - **Fullnode URL**: `https://fullnode.testnet.sui.io:443`
-- **SEAL Key Servers**: Two testnet key servers with 2-of-2 threshold configuration
+- **SEAL Key Servers**: Two testnet key servers with 2-of-2 threshold configuration (the architecture supports 2-of-3 threshold for production deployments with higher fault tolerance; the testnet currently provides only two key servers)
 
 ### Automated Wallet Setup
 
