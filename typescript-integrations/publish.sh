@@ -4,8 +4,9 @@
 # On successful deployment, the script updates the env files setup/.env and app/.env
 # The env files are updated with env variables to represent the newly created objects
 
-# dir of smart contract
-MOVE_PACKAGE_PATH="../smart-contract/iot_data_management/"
+# dir of smart contract (resolve relative to script location)
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+MOVE_PACKAGE_PATH="${SCRIPT_DIR}/../smart-contract/iot_data_management/"
 PUBLISH_GAS_BUDGET=900000000
 
 # check this is being run from the right location
@@ -16,7 +17,7 @@ PUBLISH_GAS_BUDGET=900000000
 
 # check dependencies are available
 for dep in jq curl sui; do
-	if !command -V ${i} 2>/dev/null; then
+	if ! command -V ${dep} 2>/dev/null; then
 		echo "Please install lib ${dep}"
 		exit 1
 	fi
@@ -114,28 +115,40 @@ if [ "$NETWORK_ALIAS" == "devnet" ] || [ "$NETWORK_ALIAS" == "local" ] || [ "$NE
 	WITH_UNPUBLISHED_DEPENDENCIES="--with-unpublished-dependencies"
 fi
 
-# Do actual puslish
+# Remove Published.toml to allow fresh publish
+PUBLISHED_TOML="${MOVE_PACKAGE_PATH}Published.toml"
+if [ -f "$PUBLISHED_TOML" ]; then
+	echo "Removing Published.toml for fresh publish"
+	rm "$PUBLISHED_TOML"
+fi
+
+# Do actual publish
 echo "Publishing"
-PUBLISH_RES=$(sui client publish --skip-dependency-verification ${WITH_UNPUBLISHED_DEPENDENCIES} --json ${MOVE_PACKAGE_PATH})
+PUBLISH_RES_RAW_FILE="$(mktemp)"
+sui client publish --skip-dependency-verification ${WITH_UNPUBLISHED_DEPENDENCIES} --json ${MOVE_PACKAGE_PATH} > "$PUBLISH_RES_RAW_FILE" 2>&1
+
+# Strip non-JSON build output (e.g. "INCLUDING DEPENDENCY...BUILDING...") before the JSON
+# Delete all lines before the first line starting with '{'
+sed -i '' '1,/^{/{/^{/!d;}' "$PUBLISH_RES_RAW_FILE"
 
 echo "Writing publish result to .publish.res.json"
-echo ${PUBLISH_RES} >.publish.res.json
+cp "$PUBLISH_RES_RAW_FILE" .publish.res.json
 
-# Check if the command succeeded (exit status 0) and for success in text
-if [[ "$PUBLISH_RES" =~ "error" && "$PUBLISH_RES" != *"Success"* ]]; then
-	# If yes, print the error message and exit the script
-	echo "Error during move contract publishing. Details : $PUBLISH_RES"
+# Check if the command succeeded
+if ! jq -e '.objectChanges' .publish.res.json > /dev/null 2>&1; then
+	echo "Error during move contract publishing. Details:"
+	cat .publish.res.json
+	rm -f "$PUBLISH_RES_RAW_FILE"
 	exit 1
 fi
 
 # Publish success
 echo "Publish successful"
 echo "Creating new env variables"
-PUBLISH_OBJECTS=$(echo "$PUBLISH_RES" | jq -r '.objectChanges[] | select(.type == "published")')
-PACKAGE_ID=$(echo "$PUBLISH_OBJECTS" | jq -r '.packageId')
-CREATED_OBJS=$(echo "$PUBLISH_RES" | jq -r '.objectChanges[] | select(.type == "created")')
-UPGRADE_CAP=$(echo "$CREATED_OBJS" | jq -r 'select (.objectType == "0x2::package::UpgradeCap").objectId')
-REGISTRY=$(echo "$CREATED_OBJS" | jq -r 'select (.objectType | contains("registry::Registry")).objectId')
+PACKAGE_ID=$(jq -r '.objectChanges[] | select(.type == "published") | .packageId' .publish.res.json)
+UPGRADE_CAP=$(jq -r '.objectChanges[] | select(.type == "created") | select(.objectType == "0x2::package::UpgradeCap") | .objectId' .publish.res.json)
+REGISTRY=$(jq -r '.objectChanges[] | select(.type == "created") | select(.objectType | contains("registry::Registry")) | .objectId' .publish.res.json)
+rm -f "$PUBLISH_RES_RAW_FILE"
 ADMIN=$(sui client active-address)
 
 EXPORT_RESP=$(sui keytool export --key-identity $ADMIN --json)
