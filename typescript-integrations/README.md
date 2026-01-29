@@ -38,6 +38,7 @@ pnpm demo-2    # See 60-snapshot verification demo
 - `pnpm demo-2` - Run 60-snapshot verification demo
 - `pnpm check-all` - Run all checks (typecheck + build + test + coverage)
 - `pnpm clean` - Remove dist directory
+- `pnpm sync-env` - Sync env variables to `vercel-app/.env.local`
 
 ## Quick Start
 
