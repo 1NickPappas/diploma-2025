@@ -27,7 +27,9 @@ interface AddDeviceDialogProps {
 
 export function AddDeviceDialog({ trigger }: AddDeviceDialogProps) {
   const [open, setOpen] = useState(false);
-  const [deviceAddress, setDeviceAddress] = useState("");
+  const [deviceAddress, setDeviceAddress] = useState(
+    process.env.NEXT_PUBLIC_IOT_DEVICE_ADDRESS || ""
+  );
   const [deviceName, setDeviceName] = useState("");
   const [selectedSensors, setSelectedSensors] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -83,7 +85,7 @@ export function AddDeviceDialog({ trigger }: AddDeviceDialogProps) {
             alert(`Device added successfully! Transaction: ${result.digest}`);
 
             // Reset form and close dialog
-            setDeviceAddress("");
+            setDeviceAddress(process.env.NEXT_PUBLIC_IOT_DEVICE_ADDRESS || "");
             setDeviceName("");
             setSelectedSensors([]);
             setOpen(false);
