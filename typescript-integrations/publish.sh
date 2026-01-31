@@ -52,7 +52,7 @@ fi
 echo "Switching to publisher address"
 sui client switch --address iot-admin
 
-echo "Checking if enough GAS is available for moviepass-admin"
+echo "Checking if enough GAS is available for iot-admin"
 GAS=$(sui client gas --json)
 AVAILABLE_GAS=$(echo "$GAS" | jq --argjson min_gas $PUBLISH_GAS_BUDGET '.[] | select(.mistBalance > $min_gas).gasCoinId')
 if [ -z "$AVAILABLE_GAS" ]; then
