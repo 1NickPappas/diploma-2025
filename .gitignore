@@ -101,3 +101,10 @@ LOVABLE.md
 # Slidev exports
 *-export.pptx
 *-export.pdf
+
+# Publish artifacts
+.publish.res.json
+**/Published.toml
+
+# Generated mermaid figures
+thesis/**/mermaid-figure-*.png
