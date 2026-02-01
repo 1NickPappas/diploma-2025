@@ -4,6 +4,10 @@ Privacy-preserving IoT data marketplace built on Sui blockchain with SEAL thresh
 
 > **Master's Thesis Project** - Diploma thesis on blockchain-based IoT data management with cryptographic privacy guarantees.
 
+## Demo
+
+<video src="dipl-demo.mp4" controls width="100%"></video>
+
 ## Overview
 
 This system enables secure IoT device data sharing through:
