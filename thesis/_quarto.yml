@@ -28,6 +28,7 @@ format:
     include-in-header:
       text: |
         \usepackage{pdfpages}
+        \renewcommand{\maketitle}{}
     include-before-body:
       text: |
         \includepdf[pages=-]{assets/first-pages.pdf}
