@@ -135,7 +135,7 @@ SEAL (Secure Encryption and Access in Ledgers) is Mysten Labs' decentralized sec
 : Official documentation
 
 **SEAL SDK**
-: [@mysten/seal](https://www.npmjs.com/package/@mysten/seal)
+: [mysten/seal](https://www.npmjs.com/package/@mysten/seal)
 : npm package
 
 **Launch Blog**
@@ -408,7 +408,7 @@ The architecture presented in this thesis stores encrypted data batches on-chain
 : Technical whitepaper
 
 **Walrus SDK**
-: [@mysten/walrus](https://www.npmjs.com/package/@mysten/walrus)
+: [mysten/walrus](https://www.npmjs.com/package/@mysten/walrus)
 : npm package
 
 ## Glossary of Terms {#sec-appendix-glossary}

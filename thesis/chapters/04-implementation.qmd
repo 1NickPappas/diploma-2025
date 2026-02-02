@@ -515,8 +515,8 @@ The frontend leverages modern Web3 technologies:
 
 - **Framework**: Next.js 14 with App Router
 - **UI Components**: TailwindCSS, shadcn/ui
-- **Blockchain SDK**: @mysten/sui, @mysten/dapp-kit
-- **Encryption**: @mysten/seal
+- **Blockchain SDK**: `@mysten/sui`, `@mysten/dapp-kit`
+- **Encryption**: `@mysten/seal`
 - **Charts**: Recharts for sensor data visualization
 
 ### Homepage and Wallet Connection
