@@ -1,6 +1,7 @@
 # Quarto output
 _output/
 *.pdf
+!assets/*.pdf
 *.html
 
 # LaTeX intermediate files

@@ -17,10 +17,20 @@ book:
     - chapters/05-evaluation.qmd
     - chapters/06-conclusion.qmd
     - references.qmd
+  appendices:
+    - appendices/appendix-a-technology-guide.qmd
 
 format:
   pdf:
     documentclass: report
+
+    # Include cover pages from external PDF
+    include-in-header:
+      text: |
+        \usepackage{pdfpages}
+    include-before-body:
+      text: |
+        \includepdf[pages=-]{assets/first-pages.pdf}
 
     # Academic formatting
     geometry:
