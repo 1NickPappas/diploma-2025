@@ -1,0 +1,533 @@
+# Technology Stack Guide {#sec-appendix-tech}
+
+This appendix provides a comprehensive guide to the technologies used in this thesis, intended as a reference for researchers and developers who wish to understand, extend, or replicate the IoT data marketplace implementation. All sections are written in English to maximize accessibility for the international research community.
+
+## Introduction
+
+The privacy-preserving IoT data marketplace presented in this thesis integrates several cutting-edge technologies from the Sui blockchain ecosystem. Understanding these technologies requires familiarity with distributed systems, cryptography, and modern web development. This appendix serves three purposes:
+
+1. **Quick Reference:** Concise summaries of each technology's purpose and key concepts
+2. **Resource Guide:** Curated links to official documentation, tutorials, and academic papers
+3. **Learning Path:** Recommended order for studying these technologies based on prerequisites
+
+**Target Audience.** This guide assumes familiarity with:
+
+- Basic blockchain concepts (transactions, consensus, smart contracts)
+- Programming experience in TypeScript/JavaScript
+- Fundamental cryptography (symmetric/asymmetric encryption, hash functions)
+
+Readers new to these areas should consult the Additional Resources section for introductory materials.
+
+## Sui Blockchain Ecosystem {#sec-appendix-sui}
+
+### Overview
+
+Sui is a Layer 1 blockchain developed by Mysten Labs, launched on mainnet in May 2023. It introduces novel architectural concepts including an object-centric data model, the Move programming language, and the Mysticeti consensus protocol. Sui is designed for high-throughput, low-latency applications requiring complex programmable assets.
+
+### Official Documentation Resources
+
+**Sui Docs**
+: [docs.sui.io](https://docs.sui.io)
+: Comprehensive official documentation
+
+**Sui SDK**
+: [sdk.mystenlabs.com](https://sdk.mystenlabs.com)
+: TypeScript SDK documentation
+
+**Move Book**
+: [move-book.com](https://move-book.com)
+: Complete Move language guide
+
+**Sui Examples**
+: [github.com/MystenLabs/sui](https://github.com/MystenLabs/sui)
+: Official code examples (see `examples/` directory)
+
+### Development Environment Setup
+
+**Prerequisites:**
+
+- Rust toolchain (for Move compiler): Install via [rustup.rs](https://rustup.rs)
+- Node.js 18+ (for TypeScript SDK): Install via [nodejs.org](https://nodejs.org)
+- pnpm package manager: `npm install -g pnpm`
+
+**Installing Sui CLI:**
+
+```bash
+# Install Sui CLI via Homebrew (macOS)
+brew install sui
+
+# Or via Cargo (cross-platform)
+cargo install --locked \
+  --git https://github.com/MystenLabs/sui.git \
+  sui
+
+# Verify installation
+sui --version
+```
+
+**Network Configuration:**
+
+```bash
+# Switch to testnet for development
+sui client switch --env testnet
+
+# Request testnet SUI tokens from faucet
+sui client faucet
+
+# Check balance
+sui client gas
+```
+
+### Essential Concepts Quick Reference
+
+**Objects:** The fundamental unit of storage in Sui. Every asset, token, or piece of data is an object with a unique ID, type, and owner. Objects can be owned (by an address or another object), shared (accessible by any transaction), or immutable.
+
+**Move Modules:** Smart contracts on Sui are organized as Move modules, which define struct types (objects) and functions that operate on them. Modules are published as packages with unique on-chain addresses.
+
+**Transactions:** All state changes occur through transactions. Sui supports simple transactions (single function call) and Programmable Transaction Blocks (PTBs) containing up to 1,024 commands.
+
+**Dynamic Fields:** A mechanism to attach arbitrary key-value data to objects at runtime, without modifying the object's type definition. Essential for flexible data storage patterns.
+
+**Epochs:** Sui time is divided into epochs (approximately 24 hours). Validator sets, gas prices, and staking rewards are updated at epoch boundaries.
+
+## SEAL Encryption System {#sec-appendix-seal}
+
+### What is SEAL?
+
+SEAL (Secure Encryption and Access in Ledgers) is Mysten Labs' decentralized secrets management system built on Sui [@seal2025docs]. It enables on-chain access control for encrypted data without trusting any single party. SEAL combines Identity-Based Encryption (IBE) with threshold cryptography to create a programmable, decentralized key management infrastructure.
+
+### Core Cryptographic Concepts
+
+**Identity-Based Encryption (IBE):** A public-key encryption scheme where any string (email, wallet address, device ID) serves as a public key. Eliminates the need for public key certificates and simplifies key distribution. SEAL uses the Boneh-Franklin IBE scheme with BLS12-381 elliptic curve.
+
+**Threshold Cryptography:** Distributes cryptographic operations across multiple parties. In a $(k, n)$ threshold scheme, at least $k$ of $n$ parties must cooperate to perform the operation. SEAL typically uses $(2, 3)$ or $(3, 5)$ configurations for its key servers.
+
+**Blockchain-Gated Decryption:** SEAL key servers verify on-chain access policies before releasing decryption key shares. The smart contract's `seal_approve` function determines whether a user can decrypt specific data, creating programmable access control.
+
+### Architecture Overview
+
+```
+┌─────────────┐     ┌──────────────┐     ┌─────────────┐
+│  Encryptor  │────▶│ SEAL Service │────▶│  Encrypted  │
+│  (Client)   │     │  (SDK)       │     │    Data     │
+└─────────────┘     └──────────────┘     └─────────────┘
+                           │
+                           ▼
+┌─────────────────────────────────────────────────────┐
+│                  Key Servers (2-of-3)               │
+├─────────────┬─────────────────────┬─────────────────┤
+│ Ruby Nodes  │     NodeInfra       │     Enoki       │
+└─────────────┴─────────────────────┴─────────────────┘
+                           │
+                           ▼
+┌─────────────────────────────────────────────────────┐
+│              Sui Blockchain                         │
+│  ┌─────────────────────────────────────────────┐   │
+│  │  Smart Contract with seal_approve function  │   │
+│  └─────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────┘
+```
+
+### Official Resources
+
+**SEAL Docs**
+: [docs.sui.io/.../seal](https://docs.sui.io/guides/developer/cryptography/seal)
+: Official documentation
+
+**SEAL SDK**
+: [@mysten/seal](https://www.npmjs.com/package/@mysten/seal)
+: npm package
+
+**Launch Blog**
+: [blog.sui.io](https://blog.sui.io/seal-decentralized-secrets-management/)
+: Introduction and use cases
+
+**Example App**
+: [github.com/MystenLabs/seal-example](https://github.com/MystenLabs/seal-example)
+: Reference implementation
+
+### Key Server Selection
+
+SEAL operates with multiple independent key server providers. When encrypting data, you specify which key servers to use. Current mainnet providers include:
+
+- **Ruby Nodes:** Enterprise-grade infrastructure provider
+- **NodeInfra:** Decentralized validator network
+- **Enoki:** Mysten Labs' managed service (suitable for testing)
+
+For production applications, select key servers from different organizations to maximize decentralization and fault tolerance.
+
+## Move Language Quick Reference {#sec-appendix-move}
+
+### Syntax Overview
+
+Move is a statically-typed language with Rust-like syntax. Key syntactic elements:
+
+```move
+// Module definition
+module package_address::module_name {
+    // Imports
+    use sui::object::{Self, UID};
+    use sui::transfer;
+    use sui::tx_context::TxContext;
+
+    // Struct definition (becomes an object type)
+    public struct MyObject has key, store {
+        id: UID,
+        value: u64,
+        owner: address,
+    }
+
+    // Public function
+    public fun create(ctx: &mut TxContext): MyObject {
+        MyObject {
+            id: object::new(ctx),
+            value: 0,
+            owner: tx_context::sender(ctx),
+        }
+    }
+
+    // Entry function (callable from transactions)
+    public entry fun transfer_object(
+        obj: MyObject,
+        recipient: address,
+    ) {
+        transfer::public_transfer(obj, recipient);
+    }
+}
+```
+
+### Key Patterns
+
+**One-Time Witness (OTW):** Ensures initialization code runs exactly once. The witness type has the same name as the module (uppercase) and is passed to the `init` function.
+
+```move
+module package::my_token {
+    public struct MY_TOKEN has drop {}
+
+    fun init(witness: MY_TOKEN, ctx: &mut TxContext) {
+        // Initialization logic
+    }
+}
+```
+
+**Dynamic Fields:** Attach arbitrary data to objects at runtime.
+
+```move
+use sui::dynamic_field as df;
+
+// Add a dynamic field
+df::add(&mut obj.id, key, value);
+
+// Read a dynamic field
+let value = df::borrow<KeyType, ValueType>(&obj.id, key);
+
+// Remove a dynamic field
+let value = df::remove<KeyType, ValueType>(
+    &mut obj.id, key
+);
+```
+
+**Capability Pattern:** Use objects as unforgeable permission tokens.
+
+```move
+public struct AdminCap has key, store {
+    id: UID,
+}
+
+public fun admin_only_action(
+    _cap: &AdminCap,  // Proves caller has admin capability
+    // ... other params
+) {
+    // Only holders of AdminCap can call this
+}
+```
+
+### Testing
+
+Move includes a built-in testing framework:
+
+```move
+#[test]
+fun test_create_object() {
+    let ctx = &mut tx_context::dummy();
+    let obj = create(ctx);
+    assert!(obj.value == 0, 0);
+    // Clean up
+    transfer::public_transfer(obj, @0x0);
+}
+```
+
+Run tests with:
+
+```bash
+sui move test
+```
+
+### Learning Resources
+
+1. **The Move Book** ([move-book.com](https://move-book.com)):
+   Comprehensive language guide
+2. **Sui Move Examples** ([examples.sui.io](https://examples.sui.io)):
+   Interactive examples
+3. **Move Patterns** (see MystenLabs/sui repo `examples/move/`):
+   Advanced patterns
+
+## TypeScript Integration {#sec-appendix-typescript}
+
+### Sui TypeScript SDK
+
+The `@mysten/sui` package provides a comprehensive TypeScript interface for Sui blockchain interaction [@sui_typescript_sdk].
+
+**Installation:**
+
+```bash
+pnpm add @mysten/sui
+```
+
+**Basic Usage:**
+
+```typescript
+import {
+  SuiClient,
+  getFullnodeUrl
+} from '@mysten/sui/client';
+import { Transaction } from '@mysten/sui/transactions';
+
+// Create client
+const client = new SuiClient({
+  url: getFullnodeUrl('testnet')
+});
+
+// Query object
+const object = await client.getObject({
+  id: '0x...',
+  options: { showContent: true }
+});
+
+// Build transaction
+const tx = new Transaction();
+tx.moveCall({
+  target: '0xPACKAGE::module::function',
+  arguments: [tx.pure.address('0x...')],
+});
+```
+
+### dApp Kit
+
+The `@mysten/dapp-kit` package provides React components and hooks for building Sui dApps [@sui_dapp_kit].
+
+**Key Components:**
+
+```typescript
+import {
+  ConnectButton,
+  useCurrentAccount,
+  useSignAndExecuteTransaction,
+  useSuiClient,
+} from '@mysten/dapp-kit';
+
+function MyComponent() {
+  const account = useCurrentAccount();
+  const { mutate: signAndExecute } =
+    useSignAndExecuteTransaction();
+
+  return (
+    <div>
+      <ConnectButton />
+      {account && (
+        <p>Connected: {account.address}</p>
+      )}
+    </div>
+  );
+}
+```
+
+### SEAL SDK
+
+The `@mysten/seal` package integrates SEAL encryption with the Sui SDK.
+
+```typescript
+import { Seal } from '@mysten/seal';
+
+// Initialize SEAL client
+const seal = new Seal({
+  suiClient: client,
+  keyServers: [
+    { url: 'https://ks1.example.com', name: 'Server1' },
+    { url: 'https://ks2.example.com', name: 'Server2' },
+    { url: 'https://ks3.example.com', name: 'Server3' },
+  ],
+  threshold: 2,  // 2-of-3 configuration
+});
+
+// Encrypt data
+const encrypted = await seal.encrypt({
+  data: new TextEncoder().encode('secret data'),
+  packageId: '0xPACKAGE',
+  policyId: '0xPOLICY',
+});
+
+// Decrypt data (requires wallet signature)
+const decrypted = await seal.decrypt({
+  encryptedData: encrypted,
+  signTransaction: async (tx) =>
+    signAndExecute({ transaction: tx }),
+});
+```
+
+## Walrus Decentralized Storage {#sec-appendix-walrus}
+
+### Overview
+
+Walrus is a decentralized blob storage protocol developed by Mysten Labs, designed to work seamlessly with Sui blockchain [@walrus_docs]. It uses "Red Stuff" erasure coding to provide highly available, cost-efficient storage with only 4-5x replication factor.
+
+### Key Features
+
+- **Blob Storage:** Store arbitrary binary data (images, documents, encrypted payloads)
+- **Erasure Coding:** Data remains available even if 2/3 of storage nodes fail
+- **On-Chain References:** Blob metadata stored on Sui for verification
+- **Cost Efficiency:** Significantly cheaper than on-chain storage for large files
+
+### Integration with IoT Marketplace
+
+The architecture presented in this thesis stores encrypted data batches on-chain as dynamic fields. For larger-scale deployments, Walrus provides a cost-effective alternative:
+
+1. Encrypt IoT data batches using SEAL
+2. Store encrypted blobs in Walrus
+3. Store Merkle roots and Walrus blob IDs on Sui
+4. Consumers retrieve blobs from Walrus and verify against on-chain roots
+
+### Resources
+
+**Walrus Docs**
+: [docs.wal.app](https://docs.wal.app)
+: Official documentation
+
+**Walrus Paper**
+: [docs.wal.app/walrus.pdf](https://docs.wal.app/walrus.pdf)
+: Technical whitepaper
+
+**Walrus SDK**
+: [@mysten/walrus](https://www.npmjs.com/package/@mysten/walrus)
+: npm package
+
+## Glossary of Terms {#sec-appendix-glossary}
+
+**BLS12-381:** An elliptic curve used for pairing-based cryptography, employed by SEAL for identity-based encryption.
+
+**DAG (Directed Acyclic Graph):** A graph structure where edges have direction and no cycles exist. Mysticeti organizes validator proposals in a DAG rather than a linear chain.
+
+**Dynamic Field:** A Sui mechanism for attaching arbitrary key-value pairs to objects at runtime.
+
+**Epoch:** A time period in Sui (approximately 24 hours) during which the validator set remains fixed.
+
+**IBE (Identity-Based Encryption):** A public-key encryption scheme where arbitrary strings serve as public keys.
+
+**Merkle Tree:** A binary tree of cryptographic hashes used for efficient data integrity verification.
+
+**Move:** A resource-oriented programming language used for Sui smart contracts.
+
+**Mysticeti:** Sui's DAG-based Byzantine consensus protocol achieving sub-second finality.
+
+**Object:** The fundamental unit of storage in Sui, with a unique ID, type, and ownership.
+
+**OTW (One-Time Witness):** A Move pattern ensuring initialization code executes exactly once.
+
+**PTB (Programmable Transaction Block):** A Sui transaction containing multiple atomic commands.
+
+**SEAL:** Secure Encryption and Access in Ledgers; Sui's decentralized secrets management system.
+
+**SUI:** The native token of the Sui blockchain, used for gas fees and staking.
+
+**Threshold Cryptography:** Distributing cryptographic operations across multiple parties with a minimum cooperation threshold.
+
+**UID:** Unique identifier for Sui objects, a 32-byte value derived from the creating transaction.
+
+**Walrus:** A decentralized blob storage protocol for the Sui ecosystem.
+
+## Recommended Learning Path {#sec-appendix-learning-path}
+
+### For Blockchain Beginners
+
+1. **Blockchain Fundamentals** (1-2 weeks)
+   - Bitcoin whitepaper [@nakamoto2008bitcoin]
+   - Ethereum yellow paper introduction [@wood2014ethereum]
+   - Consensus mechanisms overview
+
+2. **Sui Basics** (1 week)
+   - Sui documentation: Concepts section
+   - Object model tutorial
+   - First Move module
+
+3. **Move Programming** (2-3 weeks)
+   - The Move Book: Chapters 1-8
+   - Official examples
+   - Build practice projects
+
+4. **Advanced Topics** (ongoing)
+   - SEAL encryption
+   - PTB patterns
+   - Walrus integration
+
+### For Experienced Blockchain Developers
+
+1. **Sui Object Model** (2-3 days)
+   - Focus on owned vs. shared objects
+   - Dynamic fields patterns
+   - Parallel execution implications
+
+2. **Move Differences from Solidity** (3-5 days)
+   - Resource safety and linear types
+   - Capability-based access control
+   - Module system and visibility
+
+3. **Sui-Specific Features** (1 week)
+   - PTBs for complex atomic operations
+   - SEAL for decentralized encryption
+   - Walrus for blob storage
+
+4. **Production Considerations** (ongoing)
+   - Gas optimization
+   - Upgrade patterns
+   - Testing strategies
+
+## Additional Resources {#sec-appendix-resources}
+
+### Academic Papers
+
+- Mysticeti consensus: Babel et al. [@mysticeti2024ndss]
+- Move language: Blackshear et al. [@blackshear2019move]
+- Walrus storage: Danezis et al. [@walrus2024]
+- Boneh-Franklin IBE: Boneh and Franklin [@boneh2001ibe]
+
+### Community Resources
+
+**Sui Discord**
+: [discord.gg/sui](https://discord.gg/sui)
+: Developer community
+
+**Sui Forums**
+: [forums.sui.io](https://forums.sui.io)
+: Technical discussions
+
+**GitHub**
+: [github.com/MystenLabs/sui](https://github.com/MystenLabs/sui)
+: Source code and issues
+
+**Stack Overflow**
+: [stackoverflow.com/questions/tagged/sui](https://stackoverflow.com/questions/tagged/sui)
+: Q&A
+
+### Tutorials and Courses
+
+**Sui Move Intro Course**
+: [github.com/sui-foundation/sui-move-intro-course](https://github.com/sui-foundation/sui-move-intro-course)
+
+**Move Language Tutorial**
+: [move-book.com/your-first-move](https://move-book.com/your-first-move)
+
+### Development Tools
+
+- **Sui Explorer:** [suiscan.xyz](https://suiscan.xyz) - Block explorer
+- **Move Analyzer:** VS Code extension for Move syntax highlighting and analysis
+- **Sui CLI:** Command-line interface for all Sui operations
