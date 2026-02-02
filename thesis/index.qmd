@@ -27,11 +27,11 @@ This thesis explores the development of a privacy-preserving IoT data marketplac
 # ΕΚΤΕΤΑΜΕΝΗ ΕΛΛΗΝΙΚΗ ΠΕΡΙΛΗΨΗ {.unnumbered .unlisted}
 
 \begin{center}
-\textbf{Privacy-Preserving IoT Data Marketplace with Blockchain and Threshold Encryption}
+\textbf{ΙΔΙΩΤΙΚΗ ΑΓΟΡΑ ΔΕΔΟΜΕΝΩΝ IOT ΜΕ BLOCKCHAIN ΚΑΙ ΚΡΥΠΤΟΓΡΑΦΗΣΗ ΚΑΤΩΦΛΙΟΥ}
 
 \vspace{0.5em}
 
-NIKOLAOS PAPPAS \hfill DENAZIS SPYRIDON
+ΝΙΚΟΛΑΟΣ ΠΑΠΠΑΣ \hfill ΣΠΥΡΙΔΩΝ ΔΕΝΑΖΗΣ
 \end{center}
 
 ### Εισαγωγή και Κίνητρα {.unnumbered .unlisted}
