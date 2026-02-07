@@ -57,14 +57,16 @@ University of Patras
 
 ## Why IoT Data Marketplaces Matter
 
-<br>
+<div class="mt-8">
 
 - **IoT proliferation**: Devices transforming data collection across domains
 - **Valuable data streams**: Real-time decision-making & predictive analytics
 - **Traditional marketplaces**: Rely on centralized cloud platforms
 - **Critical challenges**: Privacy, integrity verification, access control
 
-<br>
+</div>
+
+<div class="mt-8">
 
 <v-click>
 
@@ -75,6 +77,8 @@ University of Patras
 </div>
 
 </v-click>
+
+</div>
 
 ---
 
@@ -89,31 +93,27 @@ University of Patras
 | **Opaque Access Control** | Limited transparency or auditability |
 | **Data Integrity Concerns** | No cryptographic verification of tampering |
 
-<br>
+<div class="mt-6">
 
 <v-click>
 
 <div class="bg-red-50 p-4 rounded-lg border-l-4 border-red-500">
 
-> Existing IoT marketplaces require trusting **trusted intermediaries** with sensitive data
+> Existing IoT marketplaces require **trusted intermediaries** to handle sensitive data
 
 </div>
 
 </v-click>
 
+</div>
+
+---
+layout: statement
 ---
 
 # Research Question
 
-<br>
-
-<div class="bg-blue-50 p-6 rounded-lg border-l-4 border-blue-500 text-lg">
-
-> How can we design a decentralized IoT data marketplace that provides **strong privacy guarantees**, **verifiable data integrity**, and **programmable access control** while maintaining **practical performance** and minimizing **architectural complexity**?
-
-</div>
-
-<br>
+How can we design a decentralized IoT data marketplace that provides **strong privacy guarantees**, **verifiable data integrity**, and **programmable access control** while maintaining **practical performance** and minimizing **architectural complexity**?
 
 <v-click>
 
@@ -134,7 +134,7 @@ University of Patras
 | **Encryption-only Solutions** | Key management is centralized |
 | **Hybrid Approaches** | Often lack integrity verification |
 
-<br>
+<div class="mt-6">
 
 <v-click>
 
@@ -145,6 +145,8 @@ University of Patras
 </div>
 
 </v-click>
+
+</div>
 
 ---
 layout: two-cols
@@ -168,17 +170,19 @@ layout: two-cols
 - Blockchain-gated decryption
 - Mysten Labs infrastructure
 
-<br>
+<div class="mt-6">
 
 <v-click>
 
-<div class="bg-green-50 p-3 rounded-lg text-center">
+<div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
 
 **Key Insight**: SEAL key servers check smart contract approval before decrypting
 
 </div>
 
 </v-click>
+
+</div>
 
 ---
 
@@ -192,17 +196,19 @@ layout: two-cols
 | Integrity | **Cumulative Merkle Roots** | Chained hashes detect any tampering |
 | Single Point of Failure | **Sui Blockchain** | Decentralized, immutable storage |
 
-<br>
+<div class="mt-6">
 
 <v-click>
 
-<div class="bg-green-50 p-3 rounded-lg text-center">
+<div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
 
 **Key Insight**: Combine **blockchain-gated** decryption with threshold encryption for true decentralization
 
 </div>
 
 </v-click>
+
+</div>
 
 ---
 zoom: 0.9
@@ -235,7 +241,7 @@ architecture-beta
 
 </div>
 
-<div class="bg-yellow-50 p-3 rounded-lg mt-4 text-center">
+<div class="bg-yellow-50 p-4 rounded-lg mt-4 text-center">
 
 **Serverless**: No backend API, no database - all data on-chain
 
@@ -255,7 +261,7 @@ architecture-beta
 
 </v-clicks>
 
-<br>
+<div class="mt-6">
 
 <v-click>
 
@@ -266,6 +272,8 @@ architecture-beta
 </div>
 
 </v-click>
+
+</div>
 
 ---
 
@@ -286,7 +294,7 @@ architecture-beta
 
 **Problem**: Standard Merkle trees verify batches, not history
 
-<br>
+<div class="mt-6">
 
 **Solution** (inspired by Git's commit chaining):
 
@@ -296,15 +304,27 @@ $$\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$$
 
 </div>
 
+</div>
+
 ---
 
 # Cumulative Merkle Root Chaining
 
 ## Benefits
 
+Chaining Merkle roots provides three critical guarantees:
+
+<div class="bg-green-50 p-6 rounded-lg">
+
+<v-clicks>
+
 - Detects insertion, deletion, and reordering attacks
 - Any tampering invalidates all subsequent roots
 - Provides append-only guarantee for sensor data streams
+
+</v-clicks>
+
+</div>
 
 ---
 zoom: 0.9
@@ -321,7 +341,7 @@ iot_data_management/
 └── device_history.move # Merkle roots + batches
 ```
 
-<br>
+<div class="mt-4">
 
 **Key function - SEAL policy enforcement:**
 
@@ -338,13 +358,15 @@ entry fun seal_approve(
 
 <v-click>
 
-<div class="bg-yellow-50 p-3 rounded-lg mt-4">
+<div class="bg-yellow-50 p-4 rounded-lg mt-4">
 
 SEAL key servers call this function to verify access before decrypting
 
 </div>
 
 </v-click>
+
+</div>
 
 ---
 
@@ -364,10 +386,18 @@ SEAL key servers call this function to verify access before decrypting
 
 ## Consumer Flow
 
+<div class="bg-blue-50 p-6 rounded-lg">
+
+<v-clicks>
+
 1. Request decryption from SEAL key servers
 2. Key servers call `seal_approve` on-chain
 3. If approved: Data decrypted and returned
 4. Verify Merkle root matches on-chain root
+
+</v-clicks>
+
+</div>
 
 ---
 layout: two-cols
@@ -420,7 +450,7 @@ zoom: 0.9
 | **Move Contracts** | 35 | **95.90%** |
 | **TypeScript Utils** | 57 | **92%** |
 
-<br>
+<div class="mt-4">
 
 <div class="grid grid-cols-2 gap-4">
 
@@ -442,6 +472,8 @@ zoom: 0.9
 
 </div>
 
+</div>
+
 ---
 zoom: 0.9
 ---
@@ -458,7 +490,7 @@ zoom: 0.9
 | Grant Access | $0.001 |
 | Submit Batch | **$0.016** |
 
-<br>
+<div class="mt-4">
 
 <v-click>
 
@@ -474,7 +506,7 @@ zoom: 0.9
 
 <v-click>
 
-<div class="bg-green-50 p-3 rounded-lg mt-4">
+<div class="bg-green-50 p-4 rounded-lg mt-4">
 
 **Economically viable** for real-world IoT deployments
 
@@ -482,8 +514,8 @@ zoom: 0.9
 
 </v-click>
 
----
-zoom: 0.9
+</div>
+
 ---
 
 # Security Analysis
@@ -503,10 +535,18 @@ zoom: 0.9
 
 ## Threat Mitigation
 
+<div class="bg-red-50 p-6 rounded-lg">
+
+<v-clicks>
+
 - **External attacker**: Only sees encrypted blobs on-chain
 - **Malicious consumer**: Blocked by smart contract whitelist
 - **Compromised key server**: 2-of-3 threshold protects
 - **Blockchain observer**: Metadata visible, but no plaintext
+
+</v-clicks>
+
+</div>
 
 ---
 
@@ -553,11 +593,19 @@ zoom: 0.9
 
 ## Future Directions
 
+<div class="bg-purple-50 p-6 rounded-lg">
+
+<v-clicks>
+
 - **Walrus Integration**: Decentralized storage for large sensor data
 - **Walrus Sites**: Fully decentralized frontend hosting
 - **NFT-Gated Access**: Kiosk Standard for tradeable access rights
 - **Payment Integration**: Subscriptions and regulated coins
 - **PTB Batching**: Transaction batching for cost optimization
+
+</v-clicks>
+
+</div>
 
 ---
 layout: section
