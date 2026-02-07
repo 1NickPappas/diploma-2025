@@ -205,9 +205,146 @@ The next section compares smart contract platforms, examining why Sui blockchain
 
 ## Smart Contract Platforms Comparison
 
-Selecting an appropriate blockchain platform is critical for IoT data marketplace applications. The platform must support programmable access control through smart contracts, provide sufficient throughput for frequent sensor data submissions, maintain reasonable transaction costs, and offer data structures suitable for IoT device representation. This section compares Ethereum, the dominant smart contract platform, with Sui, a next-generation blockchain designed for high-throughput applications.
+Selecting an appropriate blockchain platform is critical for IoT data marketplace applications. The platform must support programmable access control through smart contracts, provide sufficient throughput for frequent sensor data submissions, maintain reasonable transaction costs, and offer data structures suitable for IoT device representation. This section first provides a comprehensive overview of Sui blockchain's architecture, then compares it with Ethereum, the dominant smart contract platform.
 
-### Ethereum Limitations for IoT
+### Sui Blockchain Architecture {#sec-sui-architecture}
+
+Sui is a next-generation Layer 1 blockchain developed by Mysten Labs, designed from the ground up to address the scalability, latency, and programmability limitations of earlier blockchain platforms [@sui2024docs]. Unlike account-based blockchains such as Ethereum, Sui introduces a fundamentally different data model and consensus approach that enables parallel transaction processing and sub-second finality. This section examines Sui's core architectural innovations that make it particularly suitable for IoT data marketplace applications.
+
+#### Object-Centric Data Model
+
+The most distinctive feature of Sui's architecture is its **object-centric data model**, which replaces the traditional account-based model used by Ethereum and most other smart contract platforms [@sui_object_model]. In Sui, every piece of data—whether a token, an NFT, a smart contract's state, or an IoT device record—is represented as an independent **Move object** with a globally unique identifier.
+
+Each object in Sui has three fundamental properties:
+
+1. **Unique Identifier (UID):** A 32-byte identifier derived from the transaction that created the object, ensuring global uniqueness across the entire blockchain.
+
+2. **Type Information:** Every object has a Move struct type that defines its fields, methods, and capabilities. The type system enforces what operations can be performed on the object.
+
+3. **Ownership:** Objects have one of four ownership types that determine how they can be accessed and modified:
+   - **Address-owned:** Owned by a specific blockchain address; only that address can use the object in transactions
+   - **Object-owned:** Owned by another object, enabling hierarchical composition
+   - **Shared:** Accessible by any transaction; requires consensus for ordering
+   - **Immutable:** Permanently frozen; can be read but never modified
+
+This object-centric model has profound implications for transaction processing. In account-based systems like Ethereum, all transactions potentially touch global state (account balances, contract storage), requiring sequential execution to maintain consistency. In Sui, transactions on different owned objects are completely independent—there is no shared state to synchronize. This independence enables **parallel transaction execution** where multiple validator threads process non-conflicting transactions simultaneously.
+
+For IoT applications, the object model provides a natural mapping: each IoT device becomes a Move object containing its metadata, access whitelist, and data batch history. Two devices submitting data simultaneously operate on independent objects, enabling parallel processing without contention. This is precisely the access pattern needed for scalable IoT data marketplaces.
+
+**Comparison with Account-Based Models.** In Ethereum's account model, a smart contract managing multiple IoT devices would store all device data in a single contract's storage (using nested mappings). Every device interaction touches this shared contract state, creating a serialization bottleneck. Even if two devices have no logical relationship, their transactions must be ordered because they modify the same contract. Sui's object model eliminates this artificial coupling by making each device an independent entity in the blockchain's state.
+
+#### Mysticeti Consensus Protocol
+
+Sui employs **Mysticeti** [@mysticeti2024ndss], a cutting-edge DAG-based Byzantine fault-tolerant consensus protocol that achieves theoretical lower bounds for consensus latency. Mysticeti represents a significant advancement over previous consensus protocols, delivering sub-second finality in wide-area network deployments.
+
+**DAG-Based Architecture.** Unlike traditional blockchain consensus where validators agree on a linear chain of blocks, Mysticeti organizes proposals in a Directed Acyclic Graph (DAG). Validators continuously propose blocks containing transactions, referencing previous blocks they have received. This DAG structure allows multiple blocks to exist at the same "height," enabling higher throughput than linear chain protocols.
+
+**Uncertified DAG Innovation.** Mysticeti's key innovation is the **uncertified DAG** approach. Previous DAG-based protocols (like DAG-Rider and Bullshark) required explicit certification of each block before it could be committed, adding communication rounds and latency. Mysticeti eliminates this requirement by deriving commitment rules directly from the DAG structure. A block is considered committed when sufficient subsequent blocks reference it (directly or indirectly), without requiring explicit acknowledgment messages.
+
+**Latency Performance.** Mysticeti achieves consensus in the theoretical minimum of **3 message rounds**, compared to 4+ rounds for previous protocols. In production deployments, this translates to:
+
+- **~400ms finality** for shared object transactions requiring consensus
+- **Sub-second confirmation** for most transactions
+- **30x improvement** over Ethereum's 12-13 minute finality time
+
+**Fast Path for Owned Objects.** For transactions involving only owned objects (the common case for IoT device data submissions), Sui can bypass the full Mysticeti consensus entirely. Since owned objects can only be used by their owner, there is no possibility of conflicting transactions—the owner's signature serves as sufficient proof of transaction validity. This **fast path** achieves even lower latency than consensus-based transactions, making Sui especially efficient for the ownership patterns typical in IoT applications.
+
+**Byzantine Fault Tolerance.** Mysticeti tolerates up to $f$ Byzantine (malicious) validators in a network of $3f + 1$ total validators. This provides strong security guarantees while maintaining high performance. The protocol ensures safety (no conflicting transactions are committed) and liveness (valid transactions eventually commit) under the standard Byzantine fault model.
+
+#### Move Programming Language on Sui {#sec-move-language}
+
+Sui smart contracts are written in **Move**, a resource-oriented programming language originally developed for the Diem blockchain project [@blackshear2019move; @move_book]. Move was designed with security as a primary concern, incorporating features that prevent entire classes of vulnerabilities common in Solidity and other smart contract languages.
+
+**Resource-Oriented Programming.** Move's central concept is the **resource**—a special type that cannot be copied or implicitly discarded, only moved between storage locations. This property, enforced by the Move compiler and virtual machine, prevents:
+
+- **Duplication attacks:** Resources cannot be copied, preventing double-spending without explicit clone operations
+- **Loss of assets:** Resources cannot be accidentally dropped or forgotten; they must be explicitly stored or destroyed
+- **Unauthorized access:** Resources can only be manipulated by functions defined in their declaring module
+
+For IoT applications, this means device objects, access tokens, and encrypted data batches are guaranteed to maintain integrity—they cannot be duplicated, and their ownership transfers are explicit and auditable.
+
+**Linear Types and Borrowing.** Move implements **linear types** through its borrow checker, similar to Rust. References to objects are either exclusive (`&mut`) or shared (`&`), with the compiler ensuring no data races or dangling references. This eliminates common memory safety issues that have plagued smart contract platforms.
+
+**Sui-Specific Extensions.** Sui extends the base Move language with several features tailored for blockchain applications:
+
+- **Object System:** Native support for the object-centric model with `UID`, ownership transfer, and object capabilities
+- **Dynamic Fields:** Attach arbitrary key-value pairs to objects at runtime without redeploying contracts (discussed further below)
+- **One-Time Witness (OTW):** A pattern for ensuring code runs exactly once, used for initializing singletons and creating unique tokens
+- **Transfer-to-Object:** Objects can be transferred to other objects, enabling composition and hierarchical ownership
+
+**Comparison with Solidity.** @tbl-move-solidity-comparison contrasts Move and Solidity across security-relevant dimensions.
+
+| Aspect | Solidity | Move |
+|--------|----------|------|
+| Type System | Weak types, implicit conversions | Strong linear types |
+| Asset Safety | Manual (prone to reentrancy) | Compiler-enforced resources |
+| Arithmetic | Unchecked (pre-0.8) | Checked by default |
+| Storage Model | Global contract storage | Object-based with explicit ownership |
+| Access Control | Modifier patterns | Capability-based |
+| Upgradeability | Proxy patterns (complex) | Native package upgrades |
+
+: Move vs Solidity Security Comparison {#tbl-move-solidity-comparison}
+
+Move's security guarantees are particularly valuable for IoT data marketplaces where access control correctness is critical. Bugs in access control logic can lead to unauthorized data access or loss of payment—consequences that Move's type system helps prevent.
+
+#### Programmable Transaction Blocks
+
+**Programmable Transaction Blocks (PTBs)** are a unique Sui feature that enables complex, atomic operations within a single transaction [@sui_ptb]. A PTB can contain up to **1,024 individual commands** that execute sequentially, with outputs from earlier commands serving as inputs to later commands.
+
+**PTB Capabilities.** Within a single PTB, developers can:
+
+- Call multiple Move functions across different packages
+- Transfer objects between addresses
+- Split and merge coins
+- Create, modify, and destroy objects
+- Publish new Move packages
+
+All commands in a PTB execute **atomically**—either all succeed or all fail together. This atomicity is crucial for complex operations like "pay for data access AND grant whitelist permission AND record the transaction."
+
+**Composability.** PTBs enable **composability** without requiring custom smart contract integration. In Ethereum, combining multiple protocols requires either: (a) those protocols to explicitly support each other, or (b) deploying custom aggregator contracts. In Sui, any user can compose arbitrary Move function calls in a PTB, treating the entire blockchain as a library of composable functions.
+
+**IoT Marketplace Applications.** For the IoT data marketplace, PTBs enable atomic operations such as:
+
+```
+1. Transfer payment from consumer to provider
+2. Add consumer to device whitelist
+3. Emit access granted event
+4. Return access token to consumer
+```
+
+If any step fails (insufficient payment, device not found, etc.), the entire transaction reverts, ensuring consistency between payment and access state.
+
+#### Gas Model and Tokenomics {#sec-gas-model}
+
+Sui's gas model differs significantly from Ethereum's auction-based fee market, providing predictable costs essential for IoT applications with frequent transactions [@sui_gas_tokenomics].
+
+**Reference Gas Price.** Rather than a dynamic fee market where users bid for block space, Sui validators agree on a **reference gas price** through on-chain governance at epoch boundaries (approximately every 24 hours). This reference price provides predictable transaction costs regardless of current network load.
+
+**Computation vs. Storage Costs.** Sui's gas model separates two types of costs:
+
+1. **Computation Gas:** Pays for CPU cycles to execute the transaction, charged based on instruction complexity and execution time
+
+2. **Storage Gas:** Pays for persistent on-chain storage, charged based on the size of objects created or expanded
+
+This separation is important for IoT applications that store data on-chain. Storage costs reflect the ongoing burden on validators to maintain data, while computation costs reflect one-time execution overhead.
+
+**Storage Fund and Rebates.** Sui implements a unique **storage fund** mechanism that makes data storage economically sustainable:
+
+- When an object is created, the transaction pays storage fees into a global storage fund
+- The storage fund generates staking rewards that compensate validators for storing data
+- When an object is deleted, the creator receives a **storage rebate**—a refund of most of the original storage fee
+
+This mechanism creates an economic incentive to delete unused data, preventing blockchain bloat. For IoT applications, old data batches that are no longer needed can be deleted (with appropriate access control), recovering storage fees.
+
+**Cost Predictability for IoT.** At current Sui mainnet prices (2024), typical transaction costs are:
+
+- Simple transfer: ~$0.001
+- Complex Move function call: ~$0.002-$0.005
+- Object creation with moderate data: ~$0.01
+
+For an IoT device submitting data every 10 minutes (144 transactions per day), annual transaction costs would be approximately $50-70—economically viable for commercial IoT deployments. Compare this with Ethereum, where a single transaction during network congestion can exceed $50.
+
+### Ethereum Architecture and Limitations {#sec-ethereum-limitations}
 
 Ethereum [@wood2014ethereum] pioneered general-purpose smart contract platforms through the Ethereum Virtual Machine (EVM) and Solidity programming language. However, several architectural characteristics make Ethereum suboptimal for IoT applications handling frequent data submissions from multiple devices.
 
@@ -223,31 +360,19 @@ Ethereum [@wood2014ethereum] pioneered general-purpose smart contract platforms 
 
 **EVM Constraints.** The EVM imposes constraints including stack depth limits (1024), gas limits per transaction, and the lack of native support for advanced cryptographic operations (such as BLS signatures or pairing-based cryptography used in IBE). While possible through precompiled contracts or libraries, these operations incur significant gas costs that make them impractical for frequent use.
 
-### Sui Blockchain Advantages
+### Sui Advantages for IoT Applications {#sec-sui-advantages}
 
-Sui is a next-generation blockchain developed by Mysten Labs specifically addressing throughput, latency, and programmability limitations of earlier platforms [@sui2023whitepaper]. Several architectural innovations make Sui particularly suitable for IoT data marketplace applications.
+Building on the architectural foundations described in @sec-sui-architecture, this section summarizes why Sui's design makes it particularly suitable for IoT data marketplace applications compared to Ethereum.
 
-**Object-Centric Data Model.** Sui's core innovation is replacing the account-based model with an object-centric model. Every asset, data structure, or entity on Sui is represented as an independent Move object with a unique identifier. Each object has an owner (address, another object, or shared/immutable status), type information, and mutable fields. For IoT applications, each device naturally maps to a Move object containing its metadata, whitelist, and data batch history as dynamic fields.
+**Parallel Transaction Processing.** Sui's object-centric model enables parallel execution of transactions on different objects. For IoT marketplaces where each device is an independent Move object, device data submissions execute concurrently without contention. Benchmark results demonstrate throughput exceeding 100,000 TPS for independent transactions on owned objects [@sui2023whitepaper], sufficient for marketplaces with thousands of devices submitting data at regular intervals.
 
-This object-centric model enables **parallel transaction processing**: transactions operating on different objects (e.g., two devices submitting data simultaneously) execute concurrently without conflicts. Only transactions touching the same shared objects require consensus ordering, while independent transactions proceed in parallel.
+**Sub-Second Finality.** The Mysticeti consensus protocol delivers ~400ms finality for shared object transactions, with even faster confirmation for owned-object transactions that bypass consensus entirely. This enables responsive IoT applications where devices receive confirmation quickly, unlike Ethereum's 12-13 minute finality.
 
-**Mysticeti Consensus for Low Latency.** Sui employs the Mysticeti consensus protocol [@mysticeti2023], a DAG-based Byzantine consensus mechanism achieving sub-second finality. Mysticeti-C reaches the theoretical lower bound of 3 message rounds for consensus, delivering ~400ms latency in wide-area network deployments. This represents a 30x improvement over Ethereum's finality time, enabling responsive IoT applications where devices receive confirmation quickly after data submission.
+**Predictable and Low Transaction Costs.** Sui's reference gas price mechanism provides cost predictability regardless of network load. At ~$0.001-$0.002 per transaction, a device submitting data every 10 minutes incurs approximately $50-70 in annual transaction costs—economically viable for commercial deployments. Ethereum's variable fees can spike to $50+ per transaction during congestion, making frequent IoT submissions cost-prohibitive.
 
-Importantly, Mysticeti distinguishes between owned-object transactions (operated on by a single owner) and shared-object transactions (requiring consensus). For the common case of devices submitting encrypted batches to their own device objects, Sui uses fast-path execution without full consensus, achieving even lower latency.
+**Resource Safety and Security.** Move's linear type system prevents duplication, loss, and unauthorized access to resources at compile time. This eliminates reentrancy attacks, integer overflows (with checked arithmetic), and other vulnerabilities that have plagued Solidity contracts. For access control in IoT marketplaces, these guarantees are critical.
 
-**Throughput Scalability.** Sui's parallel execution model enables horizontal scalability. Benchmark results demonstrate throughput exceeding 100,000 TPS for independent transactions on owned objects, with graceful degradation for workloads involving shared objects. This throughput is sufficient for IoT marketplaces with thousands of devices, each submitting data at 60-second intervals, without network congestion.
-
-**Predictable and Low Transaction Costs.** Sui's gas mechanism uses a reference gas price updated through on-chain governance. Transaction costs remain consistently low (~$0.001-$0.002 per transaction) regardless of network load. This predictability enables IoT device operators to budget operational costs accurately, unlike Ethereum's volatile fee market. For devices submitting 1,440 times per day (every 60 seconds), annual costs would be approximately $2-$3 per device—economically viable for commercial deployments.
-
-**Move Language and Resource Safety.** Sui uses the Move programming language [@blackshear2019move], designed with resource-oriented semantics. Move's type system enforces that resources (e.g., currency, access tokens, device objects) cannot be duplicated or accidentally destroyed—they can only be moved between storage locations. This prevents entire classes of vulnerabilities common in Solidity, such as reentrancy attacks, integer overflows (with checked arithmetic), and unintended state corruption.
-
-Move's module system and generics enable expressive contract design without sacrificing safety. The language includes features particularly useful for IoT applications:
-
-- **Dynamic fields:** Attach arbitrary key-value pairs to objects without redeploying contracts, enabling flexible whitelist storage and batch indexing
-- **Object wrapping and ownership:** Create complex ownership hierarchies where objects own other objects
-- **Capabilities pattern:** Type-safe representation of permissions and access rights
-
-**Dynamic Fields for Flexible Storage.** Unlike Solidity's mappings, Sui's dynamic fields provide native support for attaching heterogeneous data to objects. For a device object, this means storing both a whitelist (set of authorized users) and encrypted batches (indexed by timestamp) as separate dynamic field types without complex nested mappings. Dynamic fields support efficient iteration and querying, simplifying frontend applications that need to retrieve device history.
+**Dynamic Fields for Flexible Storage.** Sui's dynamic fields enable attaching heterogeneous data to objects without redeploying contracts [@sui_dynamic_fields]. A device object can store both a whitelist (set of authorized users) and encrypted batches (indexed by timestamp) as separate dynamic field types. This flexibility simplifies contract design compared to Ethereum's nested mapping patterns.
 
 ### Decision Rationale
 

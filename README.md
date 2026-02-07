@@ -6,7 +6,7 @@ Privacy-preserving IoT data marketplace built on Sui blockchain with SEAL thresh
 
 ## Demo
 
-<video src="dipl-demo.mp4" controls width="100%"></video>
+[▶️ Watch Demo Video](https://github.com/1NickPappas/diploma-2025/raw/main/dipl-demo.mp4)
 
 ## Overview
 
