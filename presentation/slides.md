@@ -1,6 +1,9 @@
 ---
 theme: default
 title: Privacy-Preserving IoT Data Marketplace
+author: Nikolaos Pappas
+exportFilename: iot-health-sui-presentation
+download: true
 info: |
   ## Master's Thesis Presentation
   Privacy-Preserving IoT Data Marketplace with Blockchain and Threshold Encryption
@@ -16,6 +19,8 @@ colorSchema: light
 fonts:
   sans: 'Inter'
   mono: 'Fira Code'
+---
+layout: cover
 ---
 
 # Privacy-Preserving IoT Data Marketplace
@@ -34,10 +39,6 @@ Department of Electrical and Computer Engineering
 
 University of Patras
 
-<br>
-
-January 2026
-
 ---
 
 # Outline
@@ -48,6 +49,7 @@ January 2026
 4. **Implementation** - Smart Contracts & Application
 5. **Evaluation** - Testing, Performance & Security
 6. **Conclusion** - Contributions & Future Work
+7. **Q&A** - Questions & Answers
 
 ---
 
@@ -57,10 +59,10 @@ January 2026
 
 <br>
 
-- **IoT growth**: Billions of devices generating valuable data
-- **Health monitoring**: Wearables, medical sensors, patient data
-- **Data monetization**: Providers want to sell, consumers want to buy
-- **Trust gap**: How can parties transact without trusting each other?
+- **IoT proliferation**: Devices transforming data collection across domains
+- **Valuable data streams**: Real-time decision-making & predictive analytics
+- **Traditional marketplaces**: Rely on centralized cloud platforms
+- **Critical challenges**: Privacy, integrity verification, access control
 
 <br>
 
@@ -68,7 +70,7 @@ January 2026
 
 <div class="bg-blue-50 p-4 rounded-lg">
 
-**Vision**: A marketplace where IoT data can be traded securely, privately, and verifiably
+**Problem**: Centralized platforms require trusting intermediaries with sensitive data
 
 </div>
 
@@ -82,10 +84,10 @@ January 2026
 
 | Challenge | Current State |
 |-----------|---------------|
-| **Privacy** | Plaintext storage = honeypot for attackers |
-| **Single Point of Failure** | One server down = all data inaccessible |
-| **Opaque Access Control** | Must trust platform operators |
-| **Data Integrity** | Tampering goes undetected |
+| **Privacy Risks** | Plaintext data = honeypot for attackers |
+| **Single Points of Failure** | Outages or breaches compromise all data |
+| **Opaque Access Control** | Limited transparency or auditability |
+| **Data Integrity Concerns** | No cryptographic verification of tampering |
 
 <br>
 
@@ -93,7 +95,7 @@ January 2026
 
 <div class="bg-red-50 p-4 rounded-lg border-l-4 border-red-500">
 
-> Existing IoT marketplaces require trusting centralized platforms with sensitive data
+> Existing IoT marketplaces require trusting **trusted intermediaries** with sensitive data
 
 </div>
 
@@ -107,12 +109,7 @@ January 2026
 
 <div class="bg-blue-50 p-6 rounded-lg border-l-4 border-blue-500 text-lg">
 
-> **How can we build a decentralized IoT data marketplace that provides:**
->
-> - Privacy-preserving data storage
-> - Cryptographically enforced access control
-> - Tamper-evident data integrity
-> - No single point of failure
+> How can we design a decentralized IoT data marketplace that provides **strong privacy guarantees**, **verifiable data integrity**, and **programmable access control** while maintaining **practical performance** and minimizing **architectural complexity**?
 
 </div>
 
@@ -143,21 +140,19 @@ January 2026
 
 <div class="bg-yellow-50 p-4 rounded-lg">
 
-**Gap**: No existing solution combines decentralized encryption, blockchain-enforced access control, AND cryptographic integrity verification
+**Gap**: No existing solution combines **threshold encryption**, blockchain-enforced access control, AND **Merkle chaining** for **integrity verification**
 
 </div>
 
 </v-click>
 
 ---
+layout: two-cols
+---
 
 # Technology Background
 
 ## Sui Blockchain + SEAL
-
-<div class="grid grid-cols-2 gap-4">
-
-<div>
 
 **Sui Blockchain**
 - Object-centric data model
@@ -165,19 +160,13 @@ January 2026
 - ~$0.001 per transaction
 - Move smart contracts
 
-</div>
-
-<div>
+::right::
 
 **SEAL (Threshold Encryption)**
-- Identity-Based Encryption (IBE)
+- Boneh-Franklin IBE (BLS12-381)
 - 2-of-3 key server threshold
 - Blockchain-gated decryption
 - Mysten Labs infrastructure
-
-</div>
-
-</div>
 
 <br>
 
@@ -209,12 +198,14 @@ January 2026
 
 <div class="bg-green-50 p-3 rounded-lg text-center">
 
-**Key Insight**: Combine blockchain-verified access control with threshold encryption for true decentralization
+**Key Insight**: Combine **blockchain-gated** decryption with threshold encryption for true decentralization
 
 </div>
 
 </v-click>
 
+---
+zoom: 0.9
 ---
 
 # System Architecture
@@ -270,25 +261,22 @@ architecture-beta
 
 <div class="bg-red-50 p-4 rounded-lg border-l-4 border-red-500">
 
-**Security Guarantee**: Neither smart contracts NOR key servers can decrypt alone. Both must cooperate.
+**Security Guarantee**: Neither smart contracts nor key servers can **unilaterally grant access**. Both must cooperate.
 
 </div>
 
 </v-click>
 
-<v-click>
+---
 
-<div class="mt-4 text-sm">
+# SEAL Threshold Encryption
 
-**Decryption Flow:**
+## Decryption Flow
+
 1. User requests decryption from SEAL key servers
 2. Key servers call `seal_approve` on smart contract
 3. Smart contract checks whitelist → Approved/Denied
 4. If approved: 2-of-3 key shares combined → Decrypted data
-
-</div>
-
-</v-click>
 
 ---
 
@@ -308,25 +296,25 @@ $$\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$$
 
 </div>
 
-<br>
+---
 
-<v-click>
+# Cumulative Merkle Root Chaining
 
-**Benefits:**
+## Benefits
 
 - Detects insertion, deletion, and reordering attacks
 - Any tampering invalidates all subsequent roots
 - Provides append-only guarantee for sensor data streams
 
-</v-click>
-
+---
+zoom: 0.9
 ---
 
 # Smart Contract Design
 
 ## Move Modules Overview
 
-```
+```text
 iot_data_management/
 ├── init.move           # Registry creation
 ├── registry.move       # Device + Access control
@@ -337,7 +325,7 @@ iot_data_management/
 
 **Key function - SEAL policy enforcement:**
 
-```move
+```move {7}
 entry fun seal_approve(
     id: vector<u8>,
     device: address,
@@ -362,9 +350,7 @@ SEAL key servers call this function to verify access before decrypting
 
 # Data Flow
 
-## Device → Blockchain → Consumer
-
-**Provider Flow:**
+## Provider Flow
 
 1. Collect sensor readings (every 10 seconds)
 2. Build Merkle tree from batch (60 snapshots)
@@ -372,9 +358,11 @@ SEAL key servers call this function to verify access before decrypting
 4. Encrypt with SEAL (identity-based encryption)
 5. Submit encrypted batch + cumulative root to Sui
 
-<br>
+---
 
-**Consumer Flow:**
+# Data Flow
+
+## Consumer Flow
 
 1. Request decryption from SEAL key servers
 2. Key servers call `seal_approve` on-chain
@@ -420,6 +408,8 @@ layout: center
 </video>
 
 ---
+zoom: 0.9
+---
 
 # Test Coverage
 
@@ -452,6 +442,8 @@ layout: center
 
 </div>
 
+---
+zoom: 0.9
 ---
 
 # Performance & Costs
@@ -491,6 +483,8 @@ layout: center
 </v-click>
 
 ---
+zoom: 0.9
+---
 
 # Security Analysis
 
@@ -499,21 +493,20 @@ layout: center
 | Property | Mechanism | Protection |
 |----------|-----------|------------|
 | **Confidentiality** | SEAL 2-of-3 threshold | Single server can't decrypt |
-| **Access Control** | `seal_approve` on-chain | Cryptographic enforcement |
-| **Integrity** | Merkle chaining | Detects tampering |
+| **Access Control Integrity** | `seal_approve` on-chain | Cryptographic enforcement |
+| **Data Integrity** | Merkle chaining | Detects insertion, deletion, reordering |
 | **Authentication** | Ed25519 signatures | Only device can submit |
 
-<br>
+---
 
-<v-click>
+# Security Analysis
 
-**Threat Mitigation:**
+## Threat Mitigation
+
 - **External attacker**: Only sees encrypted blobs on-chain
 - **Malicious consumer**: Blocked by smart contract whitelist
 - **Compromised key server**: 2-of-3 threshold protects
 - **Blockchain observer**: Metadata visible, but no plaintext
-
-</v-click>
 
 ---
 
@@ -523,22 +516,22 @@ layout: center
 
 <div class="bg-blue-50 p-4 rounded-lg">
   <h3 class="font-bold text-blue-700">1. Blockchain-Gated Threshold Decryption</h3>
-  <p class="text-sm mt-2">First SEAL + Sui integration for IoT data marketplaces</p>
+  <p class="text-sm mt-2">**First practical integration** of SEAL + Sui with **programmable access control**</p>
 </div>
 
 <div class="bg-green-50 p-4 rounded-lg">
   <h3 class="font-bold text-green-700">2. Cumulative Merkle Root Chaining</h3>
-  <p class="text-sm mt-2">Novel integrity verification for append-only streams</p>
+  <p class="text-sm mt-2">**Verifiable append-only** IoT data streams with novel integrity verification</p>
 </div>
 
 <div class="bg-purple-50 p-4 rounded-lg">
   <h3 class="font-bold text-purple-700">3. Serverless Web3 Architecture</h3>
-  <p class="text-sm mt-2">No backend API, no database - all on-chain</p>
+  <p class="text-sm mt-2">Eliminating traditional backend infrastructure - all on-chain</p>
 </div>
 
 <div class="bg-orange-50 p-4 rounded-lg">
-  <h3 class="font-bold text-orange-700">4. Cost-Effective Implementation</h3>
-  <p class="text-sm mt-2">~$0.016/batch, ~400ms finality</p>
+  <h3 class="font-bold text-orange-700">4. Future-Proof Design</h3>
+  <p class="text-sm mt-2">Walrus-ready architecture for decentralized storage integration</p>
 </div>
 
 </div>
@@ -547,29 +540,36 @@ layout: center
 
 # Limitations & Future Work
 
-## What's Next
+## Current Limitations
 
-**Current Limitations:**
-
-- Single IoT device prototype (scalability not tested at scale)
-- SEAL key servers are trusted third parties
-- No payment integration for data purchases
-
-<br>
-
-<v-click>
-
-**Future Directions:**
-
-- **Walrus Integration**: Decentralized storage for large datasets
-- **NFT-Gated Access**: Tradeable access rights as NFTs
-- **Payment Channels**: Automated micropayments for data access
-- **Multi-Device Scaling**: Performance testing with device fleets
-
-</v-click>
+- 128 KB transaction limit for on-chain data storage
+- SEAL key servers (2-of-3 threshold, collusion risk)
+- Device key storage requires physical security
+- Metadata visibility on-chain (transaction patterns exposed)
 
 ---
-layout: center
+
+# Limitations & Future Work
+
+## Future Directions
+
+- **Walrus Integration**: Decentralized storage for large sensor data
+- **Walrus Sites**: Fully decentralized frontend hosting
+- **NFT-Gated Access**: Kiosk Standard for tradeable access rights
+- **Payment Integration**: Subscriptions and regulated coins
+- **PTB Batching**: Transaction batching for cost optimization
+
+---
+layout: section
+class: text-center
+---
+
+# Q&A
+
+## Questions & Answers
+
+---
+layout: end
 class: text-center
 ---
 
@@ -579,7 +579,7 @@ class: text-center
 
 <div class="bg-gradient-to-br from-blue-100 to-purple-100 p-6 rounded-lg inline-block">
 
-> **Privacy-preserving IoT data marketplaces are technically feasible and economically viable.**
+> **Practical** privacy-preserving IoT data marketplaces are technically feasible and economically viable.
 
 </div>
 
