@@ -40,12 +40,48 @@ January 2026
 
 ---
 
-# The Problem
+# Outline
 
-IoT data marketplaces face fundamental challenges:
+1. **Introduction** - Motivation & Problem Statement
+2. **Related Work** - Existing Solutions & Gaps
+3. **Proposed Solution** - Architecture & Key Innovations
+4. **Implementation** - Smart Contracts & Application
+5. **Evaluation** - Testing, Performance & Security
+6. **Conclusion** - Contributions & Future Work
 
-| Problem | Impact |
-|---------|--------|
+---
+
+# Motivation
+
+## Why IoT Data Marketplaces Matter
+
+<br>
+
+- **IoT growth**: Billions of devices generating valuable data
+- **Health monitoring**: Wearables, medical sensors, patient data
+- **Data monetization**: Providers want to sell, consumers want to buy
+- **Trust gap**: How can parties transact without trusting each other?
+
+<br>
+
+<v-click>
+
+<div class="bg-blue-50 p-4 rounded-lg">
+
+**Vision**: A marketplace where IoT data can be traded securely, privately, and verifiably
+
+</div>
+
+</v-click>
+
+---
+
+# Problem Statement
+
+## Four Key Challenges
+
+| Challenge | Current State |
+|-----------|---------------|
 | **Privacy** | Plaintext storage = honeypot for attackers |
 | **Single Point of Failure** | One server down = all data inaccessible |
 | **Opaque Access Control** | Must trust platform operators |
@@ -53,17 +89,113 @@ IoT data marketplaces face fundamental challenges:
 
 <br>
 
-<div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+<v-click>
 
-> **Research Question**: How can we build a decentralized IoT data marketplace with privacy, integrity, and programmable access control?
+<div class="bg-red-50 p-4 rounded-lg border-l-4 border-red-500">
+
+> Existing IoT marketplaces require trusting centralized platforms with sensitive data
 
 </div>
 
+</v-click>
+
 ---
 
-# Our Solution Overview
+# Research Question
 
-Three technologies solving three problems:
+<br>
+
+<div class="bg-blue-50 p-6 rounded-lg border-l-4 border-blue-500 text-lg">
+
+> **How can we build a decentralized IoT data marketplace that provides:**
+>
+> - Privacy-preserving data storage
+> - Cryptographically enforced access control
+> - Tamper-evident data integrity
+> - No single point of failure
+
+</div>
+
+<br>
+
+<v-click>
+
+**Approach**: Combine blockchain technology with threshold encryption
+
+</v-click>
+
+---
+
+# Related Work
+
+## Existing Solutions & Their Gaps
+
+| Approach | Limitation |
+|----------|------------|
+| **Traditional Marketplaces** | Centralized trust, privacy risks |
+| **Blockchain-only Solutions** | On-chain data = no privacy |
+| **Encryption-only Solutions** | Key management is centralized |
+| **Hybrid Approaches** | Often lack integrity verification |
+
+<br>
+
+<v-click>
+
+<div class="bg-yellow-50 p-4 rounded-lg">
+
+**Gap**: No existing solution combines decentralized encryption, blockchain-enforced access control, AND cryptographic integrity verification
+
+</div>
+
+</v-click>
+
+---
+
+# Technology Background
+
+## Sui Blockchain + SEAL
+
+<div class="grid grid-cols-2 gap-4">
+
+<div>
+
+**Sui Blockchain**
+- Object-centric data model
+- ~400ms finality
+- ~$0.001 per transaction
+- Move smart contracts
+
+</div>
+
+<div>
+
+**SEAL (Threshold Encryption)**
+- Identity-Based Encryption (IBE)
+- 2-of-3 key server threshold
+- Blockchain-gated decryption
+- Mysten Labs infrastructure
+
+</div>
+
+</div>
+
+<br>
+
+<v-click>
+
+<div class="bg-green-50 p-3 rounded-lg text-center">
+
+**Key Insight**: SEAL key servers check smart contract approval before decrypting
+
+</div>
+
+</v-click>
+
+---
+
+# Solution Overview
+
+## Three Technologies Solving Three Problems
 
 | Problem | Technology | How It Solves |
 |---------|------------|---------------|
@@ -86,6 +218,8 @@ Three technologies solving three problems:
 ---
 
 # System Architecture
+
+## Four-Layer Design
 
 <div class="flex justify-center">
 
@@ -118,32 +252,9 @@ architecture-beta
 
 ---
 
-# Sui Blockchain - Why Not Ethereum?
-
-| Feature | Ethereum | Sui |
-|---------|----------|-----|
-| **Finality** | 12-13 min | **~400ms** |
-| **Cost** | $0.50-$50+ | **~$0.001** |
-| **Throughput** | 15-30 TPS | **100,000+ TPS** |
-| **Data Model** | Account-based | **Object-centric** |
-
-<br>
-
-<v-click>
-
-<div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
-
-**Key Insight**: Each IoT device = independent on-chain object. No contention, parallel processing enabled.
-
-</div>
-
-</v-click>
-
----
-
 # SEAL Threshold Encryption
 
-**How it works:**
+## How It Works
 
 <v-clicks>
 
@@ -173,7 +284,7 @@ architecture-beta
 1. User requests decryption from SEAL key servers
 2. Key servers call `seal_approve` on smart contract
 3. Smart contract checks whitelist → Approved/Denied
-4. If approved: 2-of-3 key shares combined → Decrypted data returned
+4. If approved: 2-of-3 key shares combined → Decrypted data
 
 </div>
 
@@ -182,6 +293,8 @@ architecture-beta
 ---
 
 # Cumulative Merkle Root Chaining
+
+## The Key Innovation for Integrity
 
 **Problem**: Standard Merkle trees verify batches, not history
 
@@ -204,7 +317,6 @@ $$\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$$
 - Detects insertion, deletion, and reordering attacks
 - Any tampering invalidates all subsequent roots
 - Provides append-only guarantee for sensor data streams
-- O(n) client-side verification
 
 </v-click>
 
@@ -212,7 +324,7 @@ $$\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$$
 
 # Smart Contract Design
 
-**Move modules:**
+## Move Modules Overview
 
 ```
 iot_data_management/
@@ -250,23 +362,24 @@ SEAL key servers call this function to verify access before decrypting
 
 # Data Flow
 
-**Device → Blockchain:**
+## Device → Blockchain → Consumer
+
+**Provider Flow:**
 
 1. Collect sensor readings (every 10 seconds)
 2. Build Merkle tree from batch (60 snapshots)
 3. Chain with previous root: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H_{\text{batch}})$
 4. Encrypt with SEAL (identity-based encryption)
-5. Submit encrypted batch + cumulative root to Sui blockchain
+5. Submit encrypted batch + cumulative root to Sui
 
 <br>
 
-**Consumer → Data:**
+**Consumer Flow:**
 
 1. Request decryption from SEAL key servers
 2. Key servers call `seal_approve` on-chain
-3. Smart contract checks whitelist: Approved/Denied
-4. If approved: 2-of-3 key shares combined → Data decrypted
-5. Verify Merkle root matches on-chain root
+3. If approved: Data decrypted and returned
+4. Verify Merkle root matches on-chain root
 
 ---
 layout: two-cols
@@ -274,11 +387,11 @@ layout: two-cols
 
 # Application Demo
 
-<img src="../thesis/images/implementation/03-dashboard.png" class="h-44 rounded shadow" />
+<img src="/images/implementation/03-dashboard.png" class="h-44 rounded shadow" />
 
 **Dashboard**: Device cards with status
 
-<img src="../thesis/images/implementation/04-device-registration.png" class="h-44 rounded shadow mt-4" />
+<img src="/images/implementation/04-device-registration.png" class="h-44 rounded shadow mt-4" />
 
 **Device Registration**: Address, name, sensors
 
@@ -286,19 +399,31 @@ layout: two-cols
 
 <div class="ml-4">
 
-<img src="../thesis/images/implementation/09-sensor-charts.png" class="h-44 rounded shadow" />
+<img src="/images/implementation/09-sensor-charts.png" class="h-44 rounded shadow" />
 
 **Sensor Charts**: Decrypted time-series data
 
-<img src="../thesis/images/implementation/10-merkle-verification.png" class="h-44 rounded shadow mt-4" />
+<img src="/images/implementation/10-merkle-verification.png" class="h-44 rounded shadow mt-4" />
 
 **Merkle Verification**: Computed vs on-chain root
 
 </div>
 
 ---
+layout: center
+---
+
+# Live Demo
+
+<video controls class="rounded shadow" style="max-height: 70vh;">
+  <source src="/dipl-demo.mp4" type="video/mp4">
+</video>
+
+---
 
 # Test Coverage
+
+## Move + TypeScript Tests
 
 | Category | Tests | Coverage |
 |----------|-------|----------|
@@ -321,7 +446,7 @@ layout: two-cols
 
 <div>
 
-<img src="../thesis/images/evaluation/move-test-output.png" class="rounded shadow h-48" />
+<img src="/images/evaluation/move-test-output.png" class="rounded shadow h-48" />
 
 </div>
 
@@ -329,7 +454,9 @@ layout: two-cols
 
 ---
 
-# Gas Costs & Economics
+# Performance & Costs
+
+## Gas Costs & Economics
 
 **Transaction costs (Mainnet estimates):**
 
@@ -365,7 +492,9 @@ layout: two-cols
 
 ---
 
-# Security Properties
+# Security Analysis
+
+## Threat Model & Protections
 
 | Property | Mechanism | Protection |
 |----------|-----------|------------|
@@ -414,9 +543,30 @@ layout: two-cols
 
 </div>
 
+---
+
+# Limitations & Future Work
+
+## What's Next
+
+**Current Limitations:**
+
+- Single IoT device prototype (scalability not tested at scale)
+- SEAL key servers are trusted third parties
+- No payment integration for data purchases
+
 <br>
 
-**Future Work:** Walrus decentralized storage, NFT-gated access rights, payment integration
+<v-click>
+
+**Future Directions:**
+
+- **Walrus Integration**: Decentralized storage for large datasets
+- **NFT-Gated Access**: Tradeable access rights as NFTs
+- **Payment Channels**: Automated micropayments for data access
+- **Multi-Device Scaling**: Performance testing with device fleets
+
+</v-click>
 
 ---
 layout: center
