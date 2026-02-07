@@ -156,7 +156,7 @@ This thesis makes the following contributions:
 
 3. **SEAL Integration**: Practical demonstration of identity-based threshold encryption for IoT data sharing with programmable on-chain access control policies
 
-4. **Full Implementation**: A complete working system with:
+4. **Full Implementation**: A complete working system, publicly available at [github.com/1NickPappas/diploma-2025](https://github.com/1NickPappas/diploma-2025), with:
    - Move smart contracts with comprehensive unit test coverage to ensure correctness and facilitate future development
    - TypeScript utilities for Merkle trees and SEAL integration
    - Next.js frontend with Sui dApp Kit integration
