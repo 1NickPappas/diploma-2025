@@ -281,10 +281,14 @@ architecture-beta
 
 ## Decryption Flow
 
+<v-clicks>
+
 1. User requests decryption from SEAL key servers
 2. Key servers call `seal_approve` on smart contract
 3. Smart contract checks whitelist → Approved/Denied
 4. If approved: 2-of-3 key shares combined → Decrypted data
+
+</v-clicks>
 
 ---
 
@@ -293,6 +297,8 @@ architecture-beta
 ## The Key Innovation for Integrity
 
 **Problem**: Standard Merkle trees verify batches, not history
+
+<v-click>
 
 <div class="mt-6">
 
@@ -305,6 +311,8 @@ $$\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$$
 </div>
 
 </div>
+
+</v-click>
 
 ---
 
@@ -374,11 +382,15 @@ SEAL key servers call this function to verify access before decrypting
 
 ## Provider Flow
 
+<v-clicks>
+
 1. Collect sensor readings (every 10 seconds)
 2. Build Merkle tree from batch (60 snapshots)
 3. Chain with previous root: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H_{\text{batch}})$
 4. Encrypt with SEAL (identity-based encryption)
 5. Submit encrypted batch + cumulative root to Sui
+
+</v-clicks>
 
 ---
 
@@ -582,10 +594,14 @@ zoom: 0.9
 
 ## Current Limitations
 
+<v-clicks>
+
 - 128 KB transaction limit for on-chain data storage
 - SEAL key servers (2-of-3 threshold, collusion risk)
 - Device key storage requires physical security
 - Metadata visibility on-chain (transaction patterns exposed)
+
+</v-clicks>
 
 ---
 
