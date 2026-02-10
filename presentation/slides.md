@@ -392,11 +392,7 @@ SEAL key servers call this function to verify access before decrypting
 
 </v-clicks>
 
----
-
-# Data Flow — Provider
-
-## Batch Submission Pipeline
+<div class="flex justify-center mt-8">
 
 ```mermaid {theme: 'neutral', scale: 0.8}
 stateDiagram-v2
@@ -415,6 +411,8 @@ stateDiagram-v2
     Submit: Submit to Sui
 ```
 
+</div>
+
 ---
 
 # Data Flow
@@ -431,6 +429,24 @@ stateDiagram-v2
 4. Verify Merkle root matches on-chain root
 
 </v-clicks>
+
+</div>
+
+<div class="flex justify-center mt-8">
+
+```mermaid {theme: 'neutral', scale: 0.8}
+stateDiagram-v2
+    direction LR
+    [*] --> Request
+    Request --> Approve
+    Approve --> Decrypt
+    Decrypt --> Verify
+
+    Request: Request Decryption
+    Approve: seal_approve On-Chain
+    Decrypt: Decrypt Data
+    Verify: Verify Merkle Root
+```
 
 </div>
 
@@ -466,9 +482,9 @@ layout: two-cols
 layout: center
 ---
 
-# Live Demo
+# Demo
 
-<video controls class="rounded shadow" style="max-height: 70vh;">
+<video controls class="rounded shadow" style="max-height: 50vh;">
   <source src="/dipl-demo.mp4" type="video/mp4">
 </video>
 
@@ -476,34 +492,92 @@ layout: center
 zoom: 0.9
 ---
 
-# Test Coverage
+# Testing Strategy
 
-## Move + TypeScript Tests
+## Why Testing Matters
 
-| Category | Tests | Coverage |
-|----------|-------|----------|
-| **Move Contracts** | 35 | **95.90%** |
-| **TypeScript Utils** | 57 | **92%** |
+- **Smart contracts are immutable after deployment** — bugs cannot be patched, making pre-deployment verification a critical security practice
+- **Integration tests validate end-to-end goals** — they confirm the system behaves as expected under realistic conditions, from encryption to on-chain storage
+- **Tests enable safe evolution** — when refactoring or extending functionality, existing tests ensure untouched code continues to work correctly
+- **Tests serve as living documentation** — a new developer can read the test suite to understand expected behavior and navigate the codebase faster
 
-<div class="mt-4">
+<div class="mt-6">
 
-<div class="grid grid-cols-2 gap-4">
+**This thesis includes two layers of testing:**
+
+| Layer | Framework | Tests | Coverage |
+|-------|-----------|-------|----------|
+| Smart Contracts | Move Test | 35 | **95.90%** |
+| TypeScript Utilities | Jest | 57 | **92%** |
+
+</div>
+
+---
+zoom: 0.9
+---
+
+# Move Smart Contract Tests
+
+## 35 Tests · 95.90% Coverage
+
+<div class="grid grid-cols-2 gap-6 mt-4">
 
 <div>
 
-**Move Test Categories:**
-- Init Tests: 2
-- Registry Tests: 9
-- Device History Tests: 5
-- E2E Tests: 19
+| Module | Coverage | Tests |
+|--------|----------|-------|
+| `init` | 100.00% | 2 |
+| `registry` | 95.83% | 9 |
+| `device_history` | 95.70% | 5 |
+| **E2E scenarios** | — | 19 |
+
+<div class="mt-4 text-sm">
+
+All error codes tested with `#[expected_failure]` annotations
+
+</div>
 
 </div>
 
 <div>
 
-<img src="/images/evaluation/move-test-output.png" class="rounded shadow h-48" />
+<img src="/images/evaluation/move-test-output.png" class="rounded shadow" style="max-height: 28rem;" />
 
 </div>
+
+</div>
+
+---
+zoom: 0.9
+---
+
+# TypeScript Integration Tests
+
+## 57 Tests · 92% Coverage
+
+<div class="grid grid-cols-2 gap-6 mt-4">
+
+<div>
+
+| Category | Tests |
+|----------|-------|
+| Cryptography | 12 |
+| Merkle Trees | 15 |
+| Device Processor | 10 |
+| SEAL Encryption | 8 |
+| Smart Contract Integration | 12 |
+
+<div class="mt-4 text-sm">
+
+Integration tests run against Sui testnet with real transactions
+
+</div>
+
+</div>
+
+<div>
+
+<img src="/images/evaluation/jest-test-output.png" class="rounded shadow" />
 
 </div>
 
