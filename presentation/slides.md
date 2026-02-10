@@ -14,7 +14,7 @@ mermaid:
 highlighter: shiki
 drawings:
   persist: false
-transition: slide-left
+transition: none
 colorSchema: light
 fonts:
   sans: 'Inter'
@@ -391,6 +391,29 @@ SEAL key servers call this function to verify access before decrypting
 5. Submit encrypted batch + cumulative root to Sui
 
 </v-clicks>
+
+---
+
+# Data Flow — Provider
+
+## Batch Submission Pipeline
+
+```mermaid {theme: 'neutral', scale: 0.8}
+stateDiagram-v2
+    direction LR
+    [*] --> Collect
+    Collect --> Merkle
+    Merkle --> Chain
+    Chain --> Encrypt
+    Encrypt --> Submit
+    Submit --> Collect
+
+    Collect: Collect Readings
+    Merkle: Build Merkle Tree
+    Chain: Chain Root
+    Encrypt: SEAL Encrypt
+    Submit: Submit to Sui
+```
 
 ---
 
