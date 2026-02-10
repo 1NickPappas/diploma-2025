@@ -587,11 +587,9 @@ Integration tests run against Sui testnet with real transactions
 zoom: 0.9
 ---
 
-# Performance & Costs
+# Gas Costs
 
-## Gas Costs & Economics
-
-**Transaction costs (Mainnet estimates):**
+## Transaction Costs (Mainnet Estimates)
 
 | Operation | Cost (USD) |
 |-----------|------------|
@@ -599,11 +597,19 @@ zoom: 0.9
 | Grant Access | $0.001 |
 | Submit Batch | **$0.016** |
 
-<div class="mt-4">
+<div class="mt-6 text-sm">
 
-<v-click>
+Costs measured on Sui mainnet — all operations under **$0.02**
 
-**Monthly cost projection:**
+</div>
+
+---
+zoom: 0.9
+---
+
+# Monthly Cost Projections
+
+## Scaling with Hourly Batches
 
 | Scenario | Cost |
 |----------|------|
@@ -611,17 +617,28 @@ zoom: 0.9
 | 10 devices, hourly | ~$113.40 |
 | 100 devices, hourly | ~$1,134 |
 
-</v-click>
+<div class="mt-6 text-sm">
 
-<v-click>
-
-<div class="bg-green-50 p-4 rounded-lg mt-4">
-
-**Economically viable** for real-world IoT deployments
+Based on Submit Batch ($0.016) × 24 hrs × 30 days per device
 
 </div>
 
-</v-click>
+---
+zoom: 0.9
+---
+
+# Economic Viability
+
+## Why This Works in Practice
+
+- **Sub-cent access control** — granting or revoking data access costs $0.001, enabling fine-grained policies without economic friction
+- **Predictable costs** — batch submission is the dominant expense and scales linearly, making budgeting straightforward
+- **Competitive with centralized alternatives** — cloud IoT platforms (AWS IoT, Azure IoT) charge similar per-message fees but without the decentralization and privacy guarantees
+- **No infrastructure overhead** — Sui validators handle consensus and storage; there are no servers to maintain or scale
+
+<div class="bg-green-50 p-4 rounded-lg mt-6">
+
+**Economically viable** for real-world IoT deployments
 
 </div>
 
