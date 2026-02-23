@@ -769,7 +769,6 @@ zoom: 0.9
 <v-clicks>
 
 - 128 KB transaction limit for on-chain data storage
-- SEAL key servers (2-of-3 threshold, collusion risk)
 - Device key storage requires physical security
 - Metadata visibility on-chain (transaction patterns exposed)
 
