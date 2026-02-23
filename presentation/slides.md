@@ -20,8 +20,6 @@ fonts:
   sans: 'Inter'
   mono: 'Fira Code'
 ---
-layout: cover
----
 
 # Privacy-Preserving IoT Data Marketplace
 
@@ -793,15 +791,6 @@ zoom: 0.9
 </v-clicks>
 
 </div>
-
----
-layout: section
-class: text-center
----
-
-# Q&A
-
-## Questions & Answers
 
 ---
 layout: end
