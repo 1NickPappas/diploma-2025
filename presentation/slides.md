@@ -442,11 +442,11 @@ SEAL key servers call this function to verify access before decrypting
 
 <v-clicks>
 
-1. Collect sensor readings (every 10 seconds)
-2. Build Merkle tree from batch (60 snapshots)
-3. Chain with previous root: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H_{\text{batch}})$
-4. Encrypt with SEAL (identity-based encryption)
-5. Submit encrypted batch + cumulative root to Sui
+1. Collect sensor readings every **10 seconds** (1 snapshot = all sensors at one timestamp)
+2. After **60 seconds**, batch all **6 snapshots × 4 sensors = 24 readings**
+3. Build Merkle tree from the 24 leaves → single root hash
+4. Chain with previous root: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H_{\text{batch}})$
+5. Encrypt with SEAL + submit cumulative root to Sui
 
 </v-clicks>
 
