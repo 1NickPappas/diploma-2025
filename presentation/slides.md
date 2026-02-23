@@ -299,9 +299,9 @@ architecture-beta
 
 </div>
 
-<div class="bg-yellow-50 p-4 rounded-lg mt-4 text-center">
+<div class="bg-yellow-50 px-3 py-2 rounded-lg mt-2 text-center text-sm">
 
-**Serverless**: No backend API, no database - all data on-chain
+**Serverless**: No backend API, no database — all data on-chain
 
 </div>
 
