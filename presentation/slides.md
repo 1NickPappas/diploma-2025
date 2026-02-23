@@ -691,7 +691,7 @@ zoom: 0.9
 
 - **Sub-cent access control** — granting or revoking data access costs $0.001, enabling fine-grained policies without economic friction
 - **Predictable costs** — batch submission is the dominant expense and scales linearly, making budgeting straightforward
-- **Competitive with centralized alternatives** — cloud IoT platforms (AWS IoT, Azure IoT) charge similar per-message fees but without the decentralization and privacy guarantees
+- **Path to cost competitiveness** — currently higher than centralized alternatives, but offloading data to decentralized storage (Walrus/IPFS) and the steady decline of blockchain gas fees provide a clear trajectory toward cost parity
 - **No infrastructure overhead** — Sui validators handle consensus and storage; there are no servers to maintain or scale
 
 <div class="bg-green-50 p-4 rounded-lg mt-6">
