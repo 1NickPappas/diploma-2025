@@ -149,12 +149,70 @@ How can we design a decentralized IoT data marketplace that provides **strong pr
 </div>
 
 ---
-layout: two-cols
+zoom: 0.9
 ---
 
-# Technology Background
+# What is Blockchain?
 
-## Sui Blockchain + SEAL
+A **distributed ledger** shared across a network of computers
+
+- **Blocks** — groups of transactions linked together cryptographically
+- **Decentralized** — no single authority controls the data
+- **Immutable** — once recorded, data cannot be altered without detection
+- **Consensus** — nodes agree on the state of the ledger
+
+<div class="bg-blue-50 p-4 rounded-lg mt-6">
+
+Every participant holds a copy — tampering with one copy is rejected by the network
+
+</div>
+
+---
+zoom: 0.9
+---
+
+# What is Threshold Encryption?
+
+Data is encrypted so that **multiple key servers** must cooperate to decrypt
+
+- **Split keys** — no single server holds the full decryption key
+- **Threshold (t-of-n)** — e.g. 2-of-3 servers must agree before decryption
+- **Fault tolerant** — system works even if some servers are offline
+- **No single point of failure** — compromising one server reveals nothing
+
+<div class="bg-blue-50 p-4 rounded-lg mt-6">
+
+Even the platform operator cannot decrypt data without meeting the threshold
+
+</div>
+
+---
+zoom: 0.9
+---
+
+# What are Merkle Tree Proofs?
+
+A **hash tree** that verifies data integrity with a single root hash
+
+- **Leaf nodes** — hashes of individual data items
+- **Internal nodes** — hashes of their children, building upward
+- **Root hash** — one value that represents all the data
+- **Proof** — a short path from any leaf to the root, proving inclusion
+
+<div class="bg-blue-50 p-4 rounded-lg mt-6">
+
+Store only the root on-chain — verify any data item without revealing the rest
+
+</div>
+
+---
+zoom: 0.9
+---
+
+# Technology Background — Sui Blockchain + SEAL
+
+<div class="grid grid-cols-2 gap-8">
+<div>
 
 **Sui Blockchain**
 - Object-centric data model
@@ -162,7 +220,8 @@ layout: two-cols
 - ~$0.001 per transaction
 - Move smart contracts
 
-::right::
+</div>
+<div>
 
 **SEAL (Threshold Encryption)**
 - Boneh-Franklin IBE (BLS12-381)
@@ -170,19 +229,18 @@ layout: two-cols
 - Blockchain-gated decryption
 - Mysten Labs infrastructure
 
-<div class="mt-6">
+</div>
+</div>
 
 <v-click>
 
-<div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+<div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500 mt-6">
 
 **Key Insight**: SEAL key servers check smart contract approval before decrypting
 
 </div>
 
 </v-click>
-
-</div>
 
 ---
 
