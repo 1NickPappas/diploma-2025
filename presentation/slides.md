@@ -270,34 +270,126 @@ zoom: 0.9
 
 # User Personas
 
-<div class="grid grid-cols-2 gap-8 mt-4">
+<div class="grid grid-cols-2 gap-6">
 
-<div class="bg-blue-50 p-5 rounded-lg border-l-4 border-blue-500">
+<div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
 
 ### IoT Device Owner
 
-<v-clicks>
+<div v-click="1">
 
 - Register IoT device on-chain
-- Add consumers to decryption whitelist
-- Remove consumers from whitelist
 
-</v-clicks>
+</div>
+<div v-click="2">
+
+- Add consumers to decryption whitelist
+
+</div>
+<div v-click="3">
+
+- Remove consumers from whitelist
 
 </div>
 
-<div class="bg-purple-50 p-5 rounded-lg border-l-4 border-purple-500">
+</div>
+
+<div class="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
 
 ### Data Consumer
 
-<v-clicks>
+<div v-click="4">
 
 - Decrypt sensor data from a device
-- Confirm data integrity and authenticity
-
-</v-clicks>
 
 </div>
+<div v-click="5">
+
+- Confirm data integrity and authenticity
+
+</div>
+
+</div>
+
+</div>
+
+<div v-click="[1,2]" class="absolute bottom-8 left-0 right-0 flex justify-center">
+
+```mermaid {scale: 0.55}
+sequenceDiagram
+    actor O as Owner
+    participant W as Web App
+    participant B as Sui Blockchain
+    O->>W: Register new device
+    W->>B: add_device()
+    B-->>W: DeviceHistory + Whitelist created
+    W-->>O: Device registered
+```
+
+</div>
+
+<div v-click="[2,3]" class="absolute bottom-8 left-0 right-0 flex justify-center">
+
+```mermaid {scale: 0.55}
+sequenceDiagram
+    actor O as Owner
+    participant W as Web App
+    participant B as Sui Blockchain
+    O->>W: Add consumer address
+    W->>B: grant_device_access()
+    B-->>W: Whitelist updated
+    W-->>O: Consumer can now decrypt
+```
+
+</div>
+
+<div v-click="[3,4]" class="absolute bottom-8 left-0 right-0 flex justify-center">
+
+```mermaid {scale: 0.55}
+sequenceDiagram
+    actor O as Owner
+    participant W as Web App
+    participant B as Sui Blockchain
+    O->>W: Remove consumer address
+    W->>B: revoke_device_access()
+    B-->>W: Whitelist updated
+    W-->>O: Consumer access revoked
+```
+
+</div>
+
+<div v-click="[4,5]" class="absolute bottom-8 left-0 right-0 flex justify-center">
+
+```mermaid {scale: 0.4}
+sequenceDiagram
+    actor C as Consumer
+    participant W as Web App
+    participant S as SEAL Servers
+    participant B as Sui Blockchain
+    C->>W: Request device data
+    W->>B: Fetch encrypted batch
+    W->>S: Request decryption
+    S->>B: seal_approve (check whitelist)
+    B-->>S: Access approved
+    S-->>W: Decrypted data
+    W-->>C: Display sensor readings
+```
+
+</div>
+
+<div v-click="5" class="absolute bottom-8 left-0 right-0 flex justify-center">
+
+```mermaid {scale: 0.5}
+sequenceDiagram
+    actor C as Consumer
+    participant W as Web App
+    participant B as Sui Blockchain
+    C->>W: Verify data integrity
+    W->>B: Fetch on-chain Merkle root
+    W->>W: Rebuild Merkle tree from data
+    W->>W: Compare roots
+    W-->>C: Integrity confirmed
+```
 
 </div>
 
