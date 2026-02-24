@@ -304,6 +304,122 @@ architecture-beta
 </div>
 
 ---
+zoom: 0.9
+---
+
+# IoT Device
+
+<div class="absolute top-4 right-4 w-96" style="transform: scale(0.70); transform-origin: top right;">
+
+```mermaid
+architecture-beta
+    group iot_layer(cloud)[IoT Layer]
+    group platform_layer(cloud)[Platform Layer]
+    group blockchain_layer(cloud)[Blockchain Layer]
+    group key_layer(cloud)[Key Management]
+
+    service iot_device(server)[IoT Device] in iot_layer
+    service web_app(internet)[Web Application] in platform_layer
+    service sui_blockchain(database)[Sui Blockchain] in blockchain_layer
+    service seal_servers(server)[SEAL Key Servers] in key_layer
+
+    iot_device:R --> L:sui_blockchain
+    iot_device:B --> T:seal_servers
+    web_app:B --> T:sui_blockchain
+    web_app:R --> L:seal_servers
+    seal_servers:B --> T:sui_blockchain
+```
+
+</div>
+
+---
+zoom: 0.9
+---
+
+# Web Application
+
+<div class="absolute top-4 right-4 w-96" style="transform: scale(0.70); transform-origin: top right;">
+
+```mermaid
+architecture-beta
+    group iot_layer(cloud)[IoT Layer]
+    group platform_layer(cloud)[Platform Layer]
+    group blockchain_layer(cloud)[Blockchain Layer]
+    group key_layer(cloud)[Key Management]
+
+    service iot_device(server)[IoT Device] in iot_layer
+    service web_app(internet)[Web Application] in platform_layer
+    service sui_blockchain(database)[Sui Blockchain] in blockchain_layer
+    service seal_servers(server)[SEAL Key Servers] in key_layer
+
+    iot_device:R --> L:sui_blockchain
+    iot_device:B --> T:seal_servers
+    web_app:B --> T:sui_blockchain
+    web_app:R --> L:seal_servers
+    seal_servers:B --> T:sui_blockchain
+```
+
+</div>
+
+---
+zoom: 0.9
+---
+
+# Sui Blockchain
+
+<div class="absolute top-4 right-4 w-96" style="transform: scale(0.70); transform-origin: top right;">
+
+```mermaid
+architecture-beta
+    group iot_layer(cloud)[IoT Layer]
+    group platform_layer(cloud)[Platform Layer]
+    group blockchain_layer(cloud)[Blockchain Layer]
+    group key_layer(cloud)[Key Management]
+
+    service iot_device(server)[IoT Device] in iot_layer
+    service web_app(internet)[Web Application] in platform_layer
+    service sui_blockchain(database)[Sui Blockchain] in blockchain_layer
+    service seal_servers(server)[SEAL Key Servers] in key_layer
+
+    iot_device:R --> L:sui_blockchain
+    iot_device:B --> T:seal_servers
+    web_app:B --> T:sui_blockchain
+    web_app:R --> L:seal_servers
+    seal_servers:B --> T:sui_blockchain
+```
+
+</div>
+
+---
+zoom: 0.9
+---
+
+# SEAL Key Servers
+
+<div class="absolute top-4 right-4 w-96" style="transform: scale(0.70); transform-origin: top right;">
+
+```mermaid
+architecture-beta
+    group iot_layer(cloud)[IoT Layer]
+    group platform_layer(cloud)[Platform Layer]
+    group blockchain_layer(cloud)[Blockchain Layer]
+    group key_layer(cloud)[Key Management]
+
+    service iot_device(server)[IoT Device] in iot_layer
+    service web_app(internet)[Web Application] in platform_layer
+    service sui_blockchain(database)[Sui Blockchain] in blockchain_layer
+    service seal_servers(server)[SEAL Key Servers] in key_layer
+
+    iot_device:R --> L:sui_blockchain
+    iot_device:B --> T:seal_servers
+    web_app:B --> T:sui_blockchain
+    web_app:R --> L:seal_servers
+    seal_servers:B --> T:sui_blockchain
+```
+
+</div>
+
+---
 
 # SEAL Threshold Encryption
 
