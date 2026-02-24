@@ -319,9 +319,9 @@ architecture-beta
     group key_layer(cloud)[Key Management]
 
     service iot_device(server)[IoT Device] in iot_layer
-    service web_app(internet)[Web Application] in platform_layer
-    service sui_blockchain(database)[Sui Blockchain] in blockchain_layer
-    service seal_servers(server)[SEAL Key Servers] in key_layer
+    service web_app(blank)[Web Application] in platform_layer
+    service sui_blockchain(blank)[Sui Blockchain] in blockchain_layer
+    service seal_servers(blank)[SEAL Key Servers] in key_layer
 
     iot_device:R --> L:sui_blockchain
     iot_device:B --> T:seal_servers
@@ -347,10 +347,10 @@ architecture-beta
     group blockchain_layer(cloud)[Blockchain Layer]
     group key_layer(cloud)[Key Management]
 
-    service iot_device(server)[IoT Device] in iot_layer
+    service iot_device(blank)[IoT Device] in iot_layer
     service web_app(internet)[Web Application] in platform_layer
-    service sui_blockchain(database)[Sui Blockchain] in blockchain_layer
-    service seal_servers(server)[SEAL Key Servers] in key_layer
+    service sui_blockchain(blank)[Sui Blockchain] in blockchain_layer
+    service seal_servers(blank)[SEAL Key Servers] in key_layer
 
     iot_device:R --> L:sui_blockchain
     iot_device:B --> T:seal_servers
@@ -376,10 +376,10 @@ architecture-beta
     group blockchain_layer(cloud)[Blockchain Layer]
     group key_layer(cloud)[Key Management]
 
-    service iot_device(server)[IoT Device] in iot_layer
-    service web_app(internet)[Web Application] in platform_layer
+    service iot_device(blank)[IoT Device] in iot_layer
+    service web_app(blank)[Web Application] in platform_layer
     service sui_blockchain(database)[Sui Blockchain] in blockchain_layer
-    service seal_servers(server)[SEAL Key Servers] in key_layer
+    service seal_servers(blank)[SEAL Key Servers] in key_layer
 
     iot_device:R --> L:sui_blockchain
     iot_device:B --> T:seal_servers
@@ -405,9 +405,9 @@ architecture-beta
     group blockchain_layer(cloud)[Blockchain Layer]
     group key_layer(cloud)[Key Management]
 
-    service iot_device(server)[IoT Device] in iot_layer
-    service web_app(internet)[Web Application] in platform_layer
-    service sui_blockchain(database)[Sui Blockchain] in blockchain_layer
+    service iot_device(blank)[IoT Device] in iot_layer
+    service web_app(blank)[Web Application] in platform_layer
+    service sui_blockchain(blank)[Sui Blockchain] in blockchain_layer
     service seal_servers(server)[SEAL Key Servers] in key_layer
 
     iot_device:R --> L:sui_blockchain
