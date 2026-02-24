@@ -360,7 +360,7 @@ sequenceDiagram
 
 <div v-click="[4,5]" class="absolute bottom-8 left-0 right-0 flex justify-center">
 
-```mermaid {scale: 0.4}
+```mermaid {scale: 0.46}
 sequenceDiagram
     actor C as Consumer
     participant W as Web App
