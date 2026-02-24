@@ -267,6 +267,41 @@ zoom: 0.9
 </div>
 
 ---
+
+# User Personas
+
+<div class="grid grid-cols-2 gap-8 mt-4">
+
+<div class="bg-blue-50 p-5 rounded-lg border-l-4 border-blue-500">
+
+### IoT Device Owner
+
+<v-clicks>
+
+- Register IoT device on-chain
+- Add consumers to decryption whitelist
+- Remove consumers from whitelist
+
+</v-clicks>
+
+</div>
+
+<div class="bg-purple-50 p-5 rounded-lg border-l-4 border-purple-500">
+
+### Data Consumer
+
+<v-clicks>
+
+- Decrypt sensor data from a device
+- Confirm data integrity and authenticity
+
+</v-clicks>
+
+</div>
+
+</div>
+
+---
 zoom: 0.9
 ---
 
