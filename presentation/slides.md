@@ -628,46 +628,6 @@ Integration tests run against Sui testnet with real transactions
 zoom: 0.9
 ---
 
-# Gas Costs
-
-## Transaction Costs (Mainnet Estimates)
-
-| Operation | Cost (USD) |
-|-----------|------------|
-| Add Device | $0.015 |
-| Grant Access | $0.001 |
-| Submit Batch | **$0.016** |
-
-<div class="mt-6 text-sm">
-
-Costs measured on Sui mainnet — all operations under **$0.02**
-
-</div>
-
----
-zoom: 0.9
----
-
-# Monthly Cost Projections
-
-## Scaling with Hourly Batches
-
-| Scenario | Cost |
-|----------|------|
-| 1 device, hourly batches | **~$11.40** |
-| 10 devices, hourly | ~$113.40 |
-| 100 devices, hourly | ~$1,134 |
-
-<div class="mt-6 text-sm">
-
-Based on Submit Batch ($0.016) × 24 hrs × 30 days per device
-
-</div>
-
----
-zoom: 0.9
----
-
 # Economic Viability
 
 ## Why This Works in Practice
@@ -695,25 +655,6 @@ zoom: 0.9
 | **Access Control Integrity** | `seal_approve` on-chain | Cryptographic enforcement |
 | **Data Integrity** | Merkle chaining | Detects insertion, deletion, reordering |
 | **Authentication** | Ed25519 signatures | Only device can submit |
-
----
-
-# Security Analysis
-
-## Threat Mitigation
-
-<div class="bg-red-50 p-6 rounded-lg">
-
-<v-clicks>
-
-- **External attacker**: Only sees encrypted blobs on-chain
-- **Malicious consumer**: Blocked by smart contract whitelist
-- **Compromised key server**: 2-of-3 threshold protects
-- **Blockchain observer**: Metadata visible, but no plaintext
-
-</v-clicks>
-
-</div>
 
 ---
 
