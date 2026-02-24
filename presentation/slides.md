@@ -459,6 +459,7 @@ architecture-beta
 
 </div>
 
+<div class="mt-16 text-xl">
 <v-clicks>
 
 - Collects multi-sensor readings every 10 seconds
@@ -468,6 +469,7 @@ architecture-beta
 - Submits encrypted batches + cumulative roots to blockchain
 
 </v-clicks>
+</div>
 
 ---
 zoom: 0.9
@@ -498,6 +500,7 @@ architecture-beta
 
 </div>
 
+<div class="mt-16 text-xl">
 <v-clicks>
 
 - Device registration and management interface
@@ -507,6 +510,7 @@ architecture-beta
 - Built with Next.js, Sui dApp Kit, and SEAL SDK
 
 </v-clicks>
+</div>
 
 ---
 zoom: 0.9
@@ -537,6 +541,7 @@ architecture-beta
 
 </div>
 
+<div class="mt-16 text-xl">
 <v-clicks>
 
 - Stores encrypted batch data as on-chain objects
@@ -546,6 +551,7 @@ architecture-beta
 - Provides immutable audit trail of all device history
 
 </v-clicks>
+</div>
 
 ---
 zoom: 0.9
@@ -576,6 +582,7 @@ architecture-beta
 
 </div>
 
+<div class="mt-16 text-xl">
 <v-clicks>
 
 - Identity-based encryption (Boneh-Franklin IBE, BLS12-381)
@@ -585,6 +592,7 @@ architecture-beta
 - Encrypts data at the device, decrypts at the consumer
 
 </v-clicks>
+</div>
 
 ---
 
