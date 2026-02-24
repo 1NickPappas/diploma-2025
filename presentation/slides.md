@@ -333,21 +333,6 @@ architecture-beta
 
 ---
 
-# SEAL Threshold Encryption
-
-## Decryption Flow
-
-<v-clicks>
-
-1. User requests decryption from SEAL key servers
-2. Key servers call `seal_approve` on smart contract
-3. Smart contract checks whitelist → Approved/Denied
-4. If approved: 2-of-3 key shares combined → Decrypted data
-
-</v-clicks>
-
----
-
 # Cumulative Merkle Root Chaining
 
 ## The Key Innovation for Integrity
@@ -383,7 +368,6 @@ Chaining Merkle roots provides three critical guarantees:
 <v-clicks>
 
 - Detects insertion, deletion, and reordering attacks
-- Any tampering invalidates all subsequent roots
 - Provides append-only guarantee for sensor data streams
 
 </v-clicks>
@@ -394,7 +378,7 @@ Chaining Merkle roots provides three critical guarantees:
 zoom: 0.9
 ---
 
-# Smart Contract Design
+# Sui Blockchain — Smart Contract Design
 
 ## Move Modules Overview
 
@@ -436,7 +420,7 @@ SEAL key servers call this function to verify access before decrypting
 
 # Data Flow
 
-## Provider Flow
+## Device Flow
 
 <v-clicks>
 
@@ -444,7 +428,8 @@ SEAL key servers call this function to verify access before decrypting
 2. After **60 seconds**, batch all **6 snapshots × 4 sensors = 24 readings**
 3. Build Merkle tree from the 24 leaves → single root hash
 4. Chain with previous root: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H_{\text{batch}})$
-5. Encrypt with SEAL + submit cumulative root to Sui
+5. Encrypt with SEAL (identity-based encryption)
+6. Submit cumulative root + encrypted data on Sui blockchain
 
 </v-clicks>
 
@@ -793,36 +778,8 @@ zoom: 0.9
 </div>
 
 ---
-layout: end
+layout: center
 class: text-center
 ---
 
-# Thank You
-
-<div class="mt-6">
-
-<div class="bg-gradient-to-br from-blue-100 to-purple-100 p-6 rounded-lg inline-block">
-
-> **Practical** privacy-preserving IoT data marketplaces are technically feasible and economically viable.
-
-</div>
-
-</div>
-
-<br>
-
-## Questions?
-
-<br>
-
-**Nikolaos Pappas**
-
-npappas@ece.upatras.gr
-
-<br>
-
-<div class="text-sm text-gray-500">
-
-Department of Electrical and Computer Engineering | University of Patras
-
-</div>
+# Q&A
