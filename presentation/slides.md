@@ -459,6 +459,16 @@ architecture-beta
 
 </div>
 
+<v-clicks>
+
+- Collects multi-sensor readings every 10 seconds
+- Batches 60 snapshots into 10-minute cycles
+- Builds Merkle trees for data integrity
+- Encrypts data with SEAL before transmission
+- Submits encrypted batches + cumulative roots to blockchain
+
+</v-clicks>
+
 ---
 zoom: 0.9
 ---
@@ -487,6 +497,16 @@ architecture-beta
 ```
 
 </div>
+
+<v-clicks>
+
+- Device registration and management interface
+- Access control — grant/revoke whitelist permissions
+- SEAL decryption of encrypted sensor data
+- Merkle root verification for data integrity
+- Built with Next.js, Sui dApp Kit, and SEAL SDK
+
+</v-clicks>
 
 ---
 zoom: 0.9
@@ -517,6 +537,16 @@ architecture-beta
 
 </div>
 
+<v-clicks>
+
+- Stores encrypted batch data as on-chain objects
+- Maintains cumulative Merkle roots per device
+- Enforces ownership and whitelist access control
+- Executes `seal_approve` for decryption authorization
+- Provides immutable audit trail of all device history
+
+</v-clicks>
+
 ---
 zoom: 0.9
 ---
@@ -546,118 +576,15 @@ architecture-beta
 
 </div>
 
----
-
-# SEAL Threshold Encryption
-
-## How It Works
-
 <v-clicks>
 
-- **Identity-Based Encryption** (Boneh-Franklin IBE) using BLS12-381 curve
-- **2-of-3 threshold**: Any 2 key servers can cooperate to decrypt
-- **Blockchain-gated**: Smart contract must approve access first
+- Identity-based encryption (Boneh-Franklin IBE, BLS12-381)
+- Threshold encryption — 2-of-3 servers needed to decrypt
+- No single point of failure for key management
+- Validates access policies via smart contract checks
+- Encrypts data at the device, decrypts at the consumer
 
 </v-clicks>
-
-<div class="mt-6">
-
-<v-click>
-
-<div class="bg-red-50 p-4 rounded-lg border-l-4 border-red-500">
-
-**Security Guarantee**: Neither smart contracts nor key servers can **unilaterally grant access**. Both must cooperate.
-
-</div>
-
-</v-click>
-
-</div>
-
----
-
-# Cumulative Merkle Root Chaining
-
-## The Key Innovation for Integrity
-
-**Problem**: Standard Merkle trees verify batches, not history
-
-<v-click>
-
-<div class="mt-6">
-
-**Solution** (inspired by Git's commit chaining):
-
-<div class="bg-gray-100 p-4 rounded-lg font-mono text-lg text-center">
-
-$$\text{Root}_n = H(\text{Root}_{n-1} \parallel H(\text{Batch}_n))$$
-
-</div>
-
-</div>
-
-</v-click>
-
----
-
-# Cumulative Merkle Root Chaining
-
-## Benefits
-
-Chaining Merkle roots provides three critical guarantees:
-
-<div class="bg-green-50 p-6 rounded-lg">
-
-<v-clicks>
-
-- Detects insertion, deletion, and reordering attacks
-- Provides append-only guarantee for sensor data streams
-
-</v-clicks>
-
-</div>
-
----
-zoom: 0.9
----
-
-# Sui Blockchain — Smart Contract Design
-
-## Move Modules Overview
-
-```text
-iot_data_management/
-├── init.move           # Registry creation
-├── registry.move       # Device + Access control
-└── device_history.move # Merkle roots + batches
-```
-
-<div class="mt-4">
-
-**Key function - SEAL policy enforcement:**
-
-```move {7}
-entry fun seal_approve(
-    id: vector<u8>,
-    device: address,
-    registry: &Registry,
-    ctx: &TxContext
-) {
-    assert!(check_policy(ctx.sender(), device, id, registry), ENoAccess);
-}
-```
-
-<v-click>
-
-<div class="bg-yellow-50 p-4 rounded-lg mt-4">
-
-SEAL key servers call this function to verify access before decrypting
-
-</div>
-
-</v-click>
-
-</div>
 
 ---
 
