@@ -51,32 +51,69 @@ University of Patras
 
 ---
 
-# Motivation
+# What We Built
 
-## Why IoT Data Marketplaces Matter
+## A Privacy-Preserving IoT Data Marketplace
 
-<div class="mt-8">
+<div class="mt-8 text-lg">
 
-- **IoT proliferation**: Devices transforming data collection across domains
-- **Valuable data streams**: Real-time decision-making & predictive analytics
-- **Traditional marketplaces**: Rely on centralized cloud platforms
-- **Critical challenges**: Privacy, integrity verification, access control
+A decentralized platform where IoT devices store **encrypted** sensor data on the **Sui blockchain**, and device owners control who can decrypt it — with no trusted intermediary.
 
 </div>
 
-<div class="mt-8">
-
-<v-click>
+<div class="mt-6 grid grid-cols-3 gap-4 text-center">
 
 <div class="bg-blue-50 p-4 rounded-lg">
 
-**Problem**: Centralized platforms require trusting intermediaries with sensitive data
+**IoT Device**
+
+1 device, 3 sensors — submits encrypted batches every 60s
+
+</div>
+
+<div class="bg-green-50 p-4 rounded-lg">
+
+**Device Owner**
+
+Registers device, grants or revokes decryption access
+
+</div>
+
+<div class="bg-purple-50 p-4 rounded-lg">
+
+**Data Consumer**
+
+Requests access, decrypts data only if whitelisted
+
+</div>
+
+</div>
+
+<div class="mt-6">
+<v-click>
+
+<div class="bg-gray-50 p-3 rounded-lg text-center">
+
+**Key idea**: Data is encrypted *at the device*, stored on-chain, and can only be decrypted through distributed key servers — no single entity ever sees plaintext
 
 </div>
 
 </v-click>
-
 </div>
+
+---
+layout: statement
+---
+
+# Research Question
+
+How can we design a decentralized IoT data marketplace that provides **strong privacy guarantees**, **verifiable data integrity**, and **programmable access control** while maintaining **practical performance** and minimizing **architectural complexity**?
+
+<v-click>
+
+**Approach**: Combine blockchain technology with threshold encryption
+
+</v-click>
 
 ---
 
@@ -104,20 +141,6 @@ University of Patras
 </v-click>
 
 </div>
-
----
-layout: statement
----
-
-# Research Question
-
-How can we design a decentralized IoT data marketplace that provides **strong privacy guarantees**, **verifiable data integrity**, and **programmable access control** while maintaining **practical performance** and minimizing **architectural complexity**?
-
-<v-click>
-
-**Approach**: Combine blockchain technology with threshold encryption
-
-</v-click>
 
 ---
 
@@ -596,9 +619,11 @@ architecture-beta
 
 ---
 
-# Data Flow
+# Data Flows (1/2)
 
-## Device Flow
+## Device
+
+<div class="bg-blue-50 p-6 rounded-lg">
 
 <v-clicks>
 
@@ -610,6 +635,8 @@ architecture-beta
 6. Submit cumulative root + encrypted data on Sui blockchain
 
 </v-clicks>
+
+</div>
 
 <div class="flex justify-center mt-8">
 
@@ -634,9 +661,9 @@ stateDiagram-v2
 
 ---
 
-# Data Flow
+# Data Flows (2/2)
 
-## Consumer Flow
+## Consumer
 
 <div class="bg-blue-50 p-6 rounded-lg">
 
