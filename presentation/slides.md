@@ -105,13 +105,13 @@ fonts:
 layout: statement
 ---
 
-# Research Question
+# Ερευνητικό Ερώτημα
 
-How can we design a decentralized IoT data marketplace that provides **strong privacy guarantees**, **verifiable data integrity**, and **programmable access control** while maintaining **practical performance** and minimizing **architectural complexity**?
+Πώς μπορούμε να σχεδιάσουμε μια αποκεντρωμένη αγορά δεδομένων IoT που να παρέχει **ισχυρές εγγυήσεις ιδιωτικότητας**, **επαληθεύσιμη ακεραιότητα δεδομένων** και **προγραμματιζόμενο έλεγχο πρόσβασης**, διατηρώντας παράλληλα **πρακτική απόδοση** και ελάχιστη **αρχιτεκτονική πολυπλοκότητα**;
 
 <v-click>
 
-**Approach**: Combine blockchain technology with threshold encryption
+**Προσέγγιση**: Συνδυασμός τεχνολογίας blockchain με κρυπτογράφηση κατωφλίου
 
 </v-click>
 
