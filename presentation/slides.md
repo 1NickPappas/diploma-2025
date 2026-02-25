@@ -39,25 +39,25 @@ fonts:
 
 ---
 
-# Outline
+# Περίγραμμα
 
-1. **Introduction** - What We Built, Research Question & Problem Statement
-2. **Related Work** - Existing Solutions & Gaps
-3. **Proposed Solution** - Architecture & Key Innovations
-4. **Implementation** - Smart Contracts & Application
-5. **Evaluation** - Testing, Performance & Security
-6. **Conclusion** - Contributions & Future Work
-7. **Q&A** - Questions & Answers
+1. **Εισαγωγή** - Τι κατασκευάσαμε, Ερευνητικό Ερώτημα & Πρόβλημα
+2. **Σχετικές Εργασίες** - Υπάρχουσες Λύσεις & Κενά
+3. **Προτεινόμενη Λύση** - Αρχιτεκτονική & Καινοτομίες
+4. **Υλοποίηση** - Έξυπνα Συμβόλαια & Εφαρμογή
+5. **Αξιολόγηση** - Δοκιμές, Απόδοση & Ασφάλεια
+6. **Συμπεράσματα** - Συνεισφορά & Μελλοντική Εργασία
+7. **Ερωτήσεις** - Ερωτήσεις & Απαντήσεις
 
 ---
 
-# What We Built
+# Τι Κατασκευάσαμε
 
-## A Privacy-Preserving IoT Data Marketplace
+## Μια Αγορά Δεδομένων IoT με Προστασία Ιδιωτικότητας
 
 <div class="mt-8 text-lg">
 
-A decentralized platform where IoT devices store **encrypted** sensor data on the **Sui blockchain**, and device owners control who can decrypt it — with no trusted intermediary.
+Μια αποκεντρωμένη πλατφόρμα όπου οι συσκευές IoT αποθηκεύουν **κρυπτογραφημένα** δεδομένα αισθητήρων στο **Sui blockchain**. Οι ιδιοκτήτες των συσκευών ελέγχουν ποιος μπορεί να τα αποκρυπτογραφήσει — χωρίς την ανάγκη έμπιστου ενδιάμεσου.
 
 </div>
 
@@ -65,36 +65,36 @@ A decentralized platform where IoT devices store **encrypted** sensor data on th
 
 <div class="bg-blue-50 p-4 rounded-lg">
 
-**IoT Device**
+**Συσκευή IoT**
 
-1 device, 3 sensors — submits encrypted batches every 60s
+1 συσκευή, 3 αισθητήρες — υποβάλλει κρυπτογραφημένες παρτίδες κάθε 60 δευτερόλεπτα
 
 </div>
 
 <div class="bg-green-50 p-4 rounded-lg">
 
-**Device Owner**
+**Ιδιοκτήτης Συσκευής**
 
-Registers device, grants or revokes decryption access
+Καταχωρεί τη συσκευή, παρέχει ή ανακαλεί την πρόσβαση αποκρυπτογράφησης
 
 </div>
 
 <div class="bg-purple-50 p-4 rounded-lg">
 
-**Data Consumer**
+**Καταναλωτής Δεδομένων**
 
-Requests access, decrypts data only if whitelisted
-
-</div>
+Αιτείται πρόσβαση, αποκρυπτογραφεί δεδομένα μόνο αν βρίσκεται στη λίστα (whitelist)
 
 </div>
 
-<div class="mt-6">
+</div>
+
+<div class="mt-4">
 <v-click>
 
-<div class="bg-gray-50 p-3 rounded-lg text-center">
+<div class="bg-gray-50 p-2 rounded-lg text-center text-sm">
 
-**Key idea**: Data is encrypted *at the device*, stored on-chain, and can only be decrypted through distributed key servers — no single entity ever sees plaintext
+**Κεντρική ιδέα**: Τα δεδομένα κρυπτογραφούνται *στη συσκευή*, αποθηκεύονται on-chain και αποκρυπτογραφούνται μέσω κατανεμημένων εξυπηρετητών κλειδιών — καμία οντότητα δεν βλέπει ποτέ το αρχικό κείμενο.
 
 </div>
 
