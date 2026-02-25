@@ -192,18 +192,18 @@ zoom: 0.9
 zoom: 0.9
 ---
 
-# What is Threshold Encryption?
+# Τι είναι η Κατωφλική Κρυπτογράφηση;
 
-Data is encrypted so that **multiple key servers** must cooperate to decrypt
+Τα δεδομένα κρυπτογραφούνται έτσι ώστε **πολλαπλοί εξυπηρετητές κλειδιών** να πρέπει να συνεργαστούν για την αποκρυπτογράφηση.
 
-- **Split keys** — no single server holds the full decryption key
-- **Threshold (t-of-n)** — e.g. 2-of-3 servers must agree before decryption
-- **Fault tolerant** — system works even if some servers are offline
-- **No single point of failure** — compromising one server reveals nothing
+- **Διαμοιρασμένα κλειδιά** — κανένας εξυπηρετητής δεν κατέχει ολόκληρο το κλειδί.
+- **Κατώφλι (t-of-n)** — π.χ. 2-από-3 εξυπηρετητές πρέπει να συμφωνήσουν για την αποκρυπτογράφηση.
+- **Ανοχή σε σφάλματα** — το σύστημα λειτουργεί ακόμα και αν κάποιοι εξυπηρετητές είναι εκτός σύνδεσης.
+- **Όχι μοναδικό σημείο αποτυχίας** — η παραβίαση ενός εξυπηρετητή δεν αποκαλύπτει τίποτα.
 
 <div class="bg-blue-50 p-4 rounded-lg mt-6">
 
-Even the platform operator cannot decrypt data without meeting the threshold
+Ακόμα και ο διαχειριστής της πλατφόρμας δεν μπορεί να αποκρυπτογραφήσει δεδομένα χωρίς να ικανοποιηθεί το κατώφλι.
 
 </div>
 
@@ -211,18 +211,18 @@ Even the platform operator cannot decrypt data without meeting the threshold
 zoom: 0.9
 ---
 
-# What are Merkle Tree Proofs?
+# Τι είναι οι Αποδείξεις Δέντρου Merkle;
 
-A **hash tree** that verifies data integrity with a single root hash
+Ένα **δέντρο κατακερματισμού** (hash tree) που επαληθεύει την ακεραιότητα δεδομένων με μια ενιαία ρίζα (root hash).
 
-- **Leaf nodes** — hashes of individual data items
-- **Internal nodes** — hashes of their children, building upward
-- **Root hash** — one value that represents all the data
-- **Proof** — a short path from any leaf to the root, proving inclusion
+- **Φύλλα (Leaf nodes)** — hashes μεμονωμένων στοιχείων δεδομένων.
+- **Εσωτερικοί κόμβοι** — hashes των παιδιών τους, χτίζοντας προς τα πάνω.
+- **Ρίζα (Root hash)** — μια τιμή που αντιπροσωπεύει το σύνολο των δεδομένων.
+- **Απόδειξη (Proof)** — μια σύντομη διαδρομή από ένα φύλλο στη ρίζα, που αποδεικνύει τη συμπερίληψη.
 
 <div class="bg-blue-50 p-4 rounded-lg mt-6">
 
-Store only the root on-chain — verify any data item without revealing the rest
+Αποθηκεύουμε μόνο το root hash on-chain — επαληθεύουμε οποιοδήποτε στοιχείο χωρίς να αποκαλύπτουμε τα υπόλοιπα.
 
 </div>
 
