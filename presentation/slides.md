@@ -418,17 +418,17 @@ sequenceDiagram
 
 ---
 
-# User Personas 2/2
+# Ρόλοι Χρηστών 2/2
 
 <div class="flex justify-center mt-8">
 <div class="bg-amber-50 p-6 rounded-lg border-l-4 border-amber-500 w-3/4">
 
-### Platform Deployer
+### Δημιουργός Πλατφόρμας (Platform Deployer)
 
 <v-clicks>
 
-- Publish Move smart contracts to Sui blockchain
-- Host the web application (Vercel / self-hosted)
+- Δημοσίευση έξυπνων συμβολαίων Move στο Sui blockchain
+- Φιλοξενία της διαδικτυακής εφαρμογής (Vercel / self-hosted)
 
 </v-clicks>
 
@@ -439,7 +439,7 @@ sequenceDiagram
 
 <div class="bg-yellow-50 p-4 rounded-lg mt-8 text-center">
 
-After deployment, the deployer has **no ownership or admin privileges** over the smart contract — it is fully decentralized
+Μετά τη δημοσίευση, ο δημιουργός **δεν έχει προνόμια ιδιοκτησίας** πάνω στο έξυπνο συμβόλαιο — είναι πλήρως αποκεντρωμένο.
 
 </div>
 
@@ -449,9 +449,9 @@ After deployment, the deployer has **no ownership or admin privileges** over the
 zoom: 0.9
 ---
 
-# System Architecture
+# Αρχιτεκτονική Συστήματος
 
-## Four-Layer Design
+## Σχεδιασμός Τεσσάρων Επιπέδων
 
 <div class="flex justify-center">
 
@@ -478,7 +478,7 @@ architecture-beta
 
 <div class="bg-yellow-50 px-3 py-2 rounded-lg mt-2 text-center text-sm">
 
-**Serverless**: No backend API, no database — all data on-chain
+**Serverless**: Χωρίς backend API, χωρίς βάση δεδομένων — όλα τα δεδομένα βρίσκονται on-chain.
 
 </div>
 
@@ -486,7 +486,7 @@ architecture-beta
 zoom: 0.9
 ---
 
-# IoT Device 1/2
+# Συσκευή IoT 1/2
 
 <div class="absolute top-4 right-4 w-96" style="transform: scale(0.70); transform-origin: top right;">
 
@@ -514,9 +514,9 @@ architecture-beta
 <div class="mt-16 text-xl">
 <v-clicks>
 
-- 3 sensors: **temp** (20–35 °C), **co2** (400–1000 ppm), **humidity** (30–70 %)
-- Collects readings every 10 seconds, batches 6 snapshots per 60-second cycle
-- Builds Merkle trees, encrypts with SEAL, submits to blockchain
+- 3 αισθητήρες: **temp** (20–35 °C), **co2** (400–1000 ppm), **humidity** (30–70 %)
+- Συλλογή μετρήσεων κάθε 10'', ομαδοποίηση 6 στιγμιοτύπων ανά κύκλο 60''
+- Κατασκευή δέντρων Merkle, κρυπτογράφηση SEAL, υποβολή στο blockchain
 
 </v-clicks>
 </div>
@@ -524,15 +524,15 @@ architecture-beta
 <v-click>
 
 ```
-Reading 0: {"timestamp":1769894816947, "temp":29.62, "co2":805.61, "humidity":59.89}
+Μέτρηση 0: {"timestamp":1769894816947, "temp":29.62, "co2":805.61, "humidity":59.89}
 ...
 ...
-Reading 5: {"timestamp":1769894866947, "temp":26.67, "co2":652.49, "humidity":58.75}
+Μέτρηση 5: {"timestamp":1769894866947, "temp":26.67, "co2":652.49, "humidity":58.75}
 
-Batch root:      9f0e2280d7ac2dee...
-Cumulative root: a3b1f4e809c6d2a7...
+Ρίζα παρτίδας:  9f0e2280d7ac2dee...
+Σωρευτική ρίζα: a3b1f4e809c6d2a7...
 
-Encrypted: 0x7a4f2e91c8b03d5f6e1a9284b7c5d03e8f6a2b41...
+Κρυπτογραφημένο: 0x7a4f2e91c8b03d5f6e1a9284b7c5d03e8f6a2b41...
 ```
 
 </v-click>
@@ -551,7 +551,7 @@ zoom: 0.9
 zoom: 0.9
 ---
 
-# Web Application
+# Διαδικτυακή Εφαρμογή (1/2)
 
 <div class="absolute top-4 right-4 w-96" style="transform: scale(0.70); transform-origin: top right;">
 
@@ -579,13 +579,41 @@ architecture-beta
 <div class="mt-16 text-xl">
 <v-clicks>
 
-- Device registration and management interface
-- Access control — grant/revoke whitelist permissions
-- SEAL decryption of encrypted sensor data
-- Merkle root verification for data integrity
-- Built with Next.js, Sui dApp Kit, and SEAL SDK
+- Διεπαφή εγγραφής και διαχείρισης συσκευών
+- Έλεγχος πρόσβασης — παροχή/ανάκληση δικαιωμάτων λίστας (whitelist)
+- Αποκρυπτογράφηση SEAL για δεδομένα αισθητήρων
+- Επαλήθευση ρίζας Merkle για ακεραιότητα δεδομένων
+- Υλοποίηση με Next.js, Sui dApp Kit, και SEAL SDK
 
 </v-clicks>
+</div>
+
+---
+layout: two-cols
+---
+
+# Διαδικτυακή Εφαρμογή (2/2)
+
+<img src="/images/implementation/03-dashboard.png" class="h-40 rounded shadow" />
+
+**Dashboard**: Κάρτες συσκευών με κατάσταση
+
+<img src="/images/implementation/04-device-registration.png" class="h-40 rounded shadow mt-2" />
+
+**Εγγραφή**: Διεύθυνση, όνομα, αισθητήρες
+
+::right::
+
+<div class="ml-4">
+
+<img src="/images/implementation/09-sensor-charts.png" class="h-40 rounded shadow" />
+
+**Διαγράμματα**: Αποκρυπτογραφημένα δεδομένα
+
+<img src="/images/implementation/10-merkle-verification.png" class="h-40 rounded shadow mt-2" />
+
+**Επαλήθευση Merkle**: Υπολογισμένη έναντι On-chain
+
 </div>
 
 ---
@@ -620,11 +648,11 @@ architecture-beta
 <div class="mt-16 text-xl">
 <v-clicks>
 
-- Stores encrypted batch data as on-chain objects
-- Maintains cumulative Merkle roots per device
-- Enforces ownership and whitelist access control
-- Executes `seal_approve` for decryption authorization
-- Provides immutable audit trail of all device history
+- Αποθήκευση κρυπτογραφημένων παρτίδων ως on-chain αντικείμενα
+- Διατήρηση σωρευτικών ριζών Merkle ανά συσκευή
+- Επιβολή ελέγχου πρόσβασης και ιδιοκτησίας
+- Εκτέλεση `seal_approve` για εξουσιοδότηση αποκρυπτογράφησης
+- Παροχή αμετάβλητου ιστορικού ελέγχου για όλες τις συσκευές
 
 </v-clicks>
 </div>
@@ -633,7 +661,7 @@ architecture-beta
 zoom: 0.9
 ---
 
-# SEAL Key Servers
+# Εξυπηρετητές Κλειδιών SEAL
 
 <div class="absolute top-4 right-4 w-96" style="transform: scale(0.70); transform-origin: top right;">
 
@@ -661,31 +689,31 @@ architecture-beta
 <div class="mt-16 text-xl">
 <v-clicks>
 
-- Identity-based encryption (Boneh-Franklin IBE, BLS12-381)
-- Threshold encryption — 2-of-3 servers needed to decrypt
-- No single point of failure for key management
-- Validates access policies via smart contract checks
-- Encrypts data at the device, decrypts at the consumer
+- Κρυπτογράφηση βάσει ταυτότητας (Boneh-Franklin IBE, BLS12-381)
+- Κατωφλική κρυπτογράφηση — 2-από-3 κόμβοι για αποκρυπτογράφηση
+- Εξάλειψη μοναδικού σημείου αποτυχίας στη διαχείριση κλειδιών
+- Επικύρωση πολιτικών πρόσβασης μέσω του έξυπνου συμβολαίου
+- Κρυπτογράφηση στη συσκευή, αποκρυπτογράφηση στον καταναλωτή
 
 </v-clicks>
 </div>
 
 ---
 
-# Data Flows (1/2)
+# Ροές Δεδομένων (1/2)
 
-## Device
+## Συσκευή
 
 <div class="bg-blue-50 p-6 rounded-lg">
 
 <v-clicks>
 
-1. Collect sensor readings every **10 seconds** (1 snapshot = all sensors at one timestamp)
-2. After **60 seconds**, batch all **6 snapshots × 3 sensors = 18 readings**
-3. Build Merkle tree from the 18 leaves → single root hash
-4. Chain with previous root: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H_{\text{batch}})$
-5. Encrypt with SEAL (identity-based encryption)
-6. Submit cumulative root + encrypted data on Sui blockchain
+1. Συλλογή μετρήσεων αισθητήρων κάθε **10 δευτερόλεπτα**
+2. Μετά από **60 δευτερόλεπτα**, ομαδοποίηση **6 στιγμιοτύπων × 3 αισθητήρες = 18 μετρήσεις**
+3. Κατασκευή δέντρου Merkle από τα 18 φύλλα → παραγωγή ρίζας παρτίδας
+4. Διασύνδεση με την προηγούμενη ρίζα: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H_{\text{batch}})$
+5. Κρυπτογράφηση με SEAL (identity-based encryption)
+6. Υποβολή σωρευτικής ρίζας + κρυπτογραφημένων δεδομένων στο Sui blockchain
 
 </v-clicks>
 
@@ -714,18 +742,18 @@ stateDiagram-v2
 
 ---
 
-# Data Flows (2/2)
+# Ροές Δεδομένων (2/2)
 
-## Consumer
+## Καταναλωτής
 
 <div class="bg-blue-50 p-6 rounded-lg">
 
 <v-clicks>
 
-1. Request decryption from SEAL key servers
-2. Key servers call `seal_approve` on-chain
-3. If approved: Data decrypted and returned
-4. Verify Merkle root matches on-chain root
+1. Αίτημα αποκρυπτογράφησης προς τους εξυπηρετητές SEAL
+2. Οι εξυπηρετητές καλούν τη συνάρτηση `seal_approve` on-chain
+3. Αν εγκριθεί: Τα δεδομένα αποκρυπτογραφούνται και επιστρέφονται
+4. Επαλήθευση ότι η ρίζα Merkle ταυτίζεται με την on-chain ρίζα
 
 </v-clicks>
 
@@ -746,34 +774,6 @@ stateDiagram-v2
     Decrypt: Decrypt Data
     Verify: Verify Merkle Root
 ```
-
-</div>
-
----
-layout: two-cols
----
-
-# Application Demo
-
-<img src="/images/implementation/03-dashboard.png" class="h-44 rounded shadow" />
-
-**Dashboard**: Device cards with status
-
-<img src="/images/implementation/04-device-registration.png" class="h-44 rounded shadow mt-4" />
-
-**Device Registration**: Address, name, sensors
-
-::right::
-
-<div class="ml-4">
-
-<img src="/images/implementation/09-sensor-charts.png" class="h-44 rounded shadow" />
-
-**Sensor Charts**: Decrypted time-series data
-
-<img src="/images/implementation/10-merkle-verification.png" class="h-44 rounded shadow mt-4" />
-
-**Merkle Verification**: Computed vs on-chain root
 
 </div>
 
