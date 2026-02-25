@@ -41,7 +41,7 @@ University of Patras
 
 # Outline
 
-1. **Introduction** - Motivation & Problem Statement
+1. **Introduction** - What We Built, Research Question & Problem Statement
 2. **Related Work** - Existing Solutions & Gaps
 3. **Proposed Solution** - Architecture & Key Innovations
 4. **Implementation** - Smart Contracts & Application
