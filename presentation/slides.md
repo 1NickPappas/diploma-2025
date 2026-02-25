@@ -173,18 +173,18 @@ layout: statement
 zoom: 0.9
 ---
 
-# What is Blockchain?
+# Τι είναι το Blockchain;
 
-A **distributed ledger** shared across a network of computers
+Ένα **κατανεμημένο καθολικό** (distributed ledger) που μοιράζεται σε ένα δίκτυο υπολογιστών.
 
-- **Blocks** — groups of transactions linked together cryptographically
-- **Decentralized** — no single authority controls the data
-- **Immutable** — once recorded, data cannot be altered without detection
-- **Consensus** — nodes agree on the state of the ledger
+- **Blocks** — ομάδες συναλλαγών συνδεδεμένες κρυπτογραφικά.
+- **Αποκεντρωμένο** — καμία κεντρική αρχή δεν ελέγχει τα δεδομένα.
+- **Αμετάβλητο** — μετά την καταγραφή, τα δεδομένα δεν μπορούν να αλλοιωθούν χωρίς ανίχνευση.
+- **Συναίνεση (Consensus)** — οι κόμβοι συμφωνούν για την κατάσταση του καθολικού.
 
 <div class="bg-blue-50 p-4 rounded-lg mt-6">
 
-Every participant holds a copy — tampering with one copy is rejected by the network
+Κάθε συμμετέχων διατηρεί ένα αντίγραφο — η παραποίηση ενός αντιγράφου απορρίπτεται από το δίκτυο.
 
 </div>
 
