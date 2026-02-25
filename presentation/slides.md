@@ -487,12 +487,26 @@ architecture-beta
 
 - 3 sensors: **temp** (20–35 °C), **co2** (400–1000 ppm), **humidity** (30–70 %)
 - Collects readings every 10 seconds, batches 6 snapshots per 60-second cycle
-- Builds Merkle trees for data integrity
-- Encrypts data with SEAL before transmission
-- Submits encrypted batches + cumulative roots to blockchain
+- Builds Merkle trees, encrypts with SEAL, submits to blockchain
 
 </v-clicks>
 </div>
+
+<v-click>
+
+```
+Reading 0: {"timestamp":1769894816947, "temp":29.62, "co2":805.61, "humidity":59.89}
+...
+...
+Reading 5: {"timestamp":1769894866947, "temp":26.67, "co2":652.49, "humidity":58.75}
+
+Batch root:      9f0e2280d7ac2dee...
+Cumulative root: a3b1f4e809c6d2a7...
+
+Encrypted: 0x7a4f2e91c8b03d5f6e1a9284b7c5d03e8f6a2b41...
+```
+
+</v-click>
 
 ---
 zoom: 0.9
