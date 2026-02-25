@@ -485,8 +485,8 @@ architecture-beta
 <div class="mt-16 text-xl">
 <v-clicks>
 
-- Collects multi-sensor readings every 10 seconds
-- Batches 60 snapshots into 10-minute cycles
+- 3 sensors: **temp** (20–35 °C), **co2** (400–1000 ppm), **humidity** (30–70 %)
+- Collects readings every 10 seconds, batches 6 snapshots per 60-second cycle
 - Builds Merkle trees for data integrity
 - Encrypts data with SEAL before transmission
 - Submits encrypted batches + cumulative roots to blockchain
@@ -638,8 +638,8 @@ architecture-beta
 <v-clicks>
 
 1. Collect sensor readings every **10 seconds** (1 snapshot = all sensors at one timestamp)
-2. After **60 seconds**, batch all **6 snapshots × 4 sensors = 24 readings**
-3. Build Merkle tree from the 24 leaves → single root hash
+2. After **60 seconds**, batch all **6 snapshots × 3 sensors = 18 readings**
+3. Build Merkle tree from the 18 leaves → single root hash
 4. Chain with previous root: $\text{Root}_n = H(\text{Root}_{n-1} \parallel H_{\text{batch}})$
 5. Encrypt with SEAL (identity-based encryption)
 6. Submit cumulative root + encrypted data on Sui blockchain
