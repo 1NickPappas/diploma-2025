@@ -117,16 +117,16 @@ layout: statement
 
 ---
 
-# Problem Statement
+# Ορισμός Προβλήματος
 
-## Four Key Challenges
+## Τέσσερις Βασικές Προκλήσεις
 
-| Challenge | Current State |
+| Πρόκληση | Τρέχουσα Κατάσταση |
 |-----------|---------------|
-| **Privacy Risks** | Plaintext data = honeypot for attackers |
-| **Single Points of Failure** | Outages or breaches compromise all data |
-| **Opaque Access Control** | Limited transparency or auditability |
-| **Data Integrity Concerns** | No cryptographic verification of tampering |
+| **Κίνδυνοι Ιδιωτικότητας** | Δεδομένα σε απλή μορφή = "honeypot" για επιτιθέμενους |
+| **Μοναδικά Σημεία Αποτυχίας** | Διακοπές ή παραβιάσεις εκθέτουν το σύνολο των δεδομένων |
+| **Αδιαφανής Έλεγχος Πρόσβασης** | Περιορισμένη διαφάνεια ή δυνατότητα ελέγχου |
+| **Ακεραιότητα Δεδομένων** | Έλλειψη κρυπτογραφικής επαλήθευσης παραποίησης |
 
 <div class="mt-6">
 
@@ -134,7 +134,7 @@ layout: statement
 
 <div class="bg-red-50 p-4 rounded-lg border-l-4 border-red-500">
 
-> Existing IoT marketplaces require **trusted intermediaries** to handle sensitive data
+> Οι υπάρχουσες αγορές IoT απαιτούν **έμπιστους ενδιάμεσους** για τη διαχείριση ευαίσθητων δεδομένων
 
 </div>
 
@@ -144,16 +144,16 @@ layout: statement
 
 ---
 
-# Related Work
+# Σχετικές Εργασίες
 
-## Existing Solutions & Their Gaps
+## Υπάρχουσες Λύσεις & τα Κενά τους
 
-| Approach | Limitation |
+| Προσέγγιση | Περιορισμός |
 |----------|------------|
-| **Traditional Marketplaces** | Centralized trust, privacy risks |
-| **Blockchain-only Solutions** | On-chain data = no privacy |
-| **Encryption-only Solutions** | Key management is centralized |
-| **Hybrid Approaches** | Often lack integrity verification |
+| **Παραδοσιακές Αγορές** | Κεντρική εμπιστοσύνη, κίνδυνοι ιδιωτικότητας |
+| **Λύσεις μόνο με Blockchain** | Δεδομένα on-chain = μηδενική ιδιωτικότητα |
+| **Λύσεις μόνο με Κρυπτογράφηση** | Κεντρική διαχείριση κλειδιών |
+| **Υβριδικές Προσεγγίσεις** | Συχνά στερούνται επαλήθευσης ακεραιότητας |
 
 <div class="mt-6">
 
@@ -161,7 +161,7 @@ layout: statement
 
 <div class="bg-yellow-50 p-4 rounded-lg">
 
-**Gap**: No existing solution combines **threshold encryption**, blockchain-enforced access control, AND **Merkle chaining** for **integrity verification**
+**Το Κενό**: Καμία υπάρχουσα λύση δεν συνδυάζει **κρυπτογράφηση κατωφλίου**, έλεγχο πρόσβασης μέσω blockchain ΚΑΙ **Merkle Roots** για **επαλήθευση ακεραιότητας**
 
 </div>
 
