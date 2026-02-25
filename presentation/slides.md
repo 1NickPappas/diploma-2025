@@ -230,15 +230,15 @@ zoom: 0.9
 zoom: 0.9
 ---
 
-# Technology Background — Sui Blockchain + SEAL
+# Τεχνολογικό Υπόβαθρο — Sui Blockchain + SEAL
 
 <div class="grid grid-cols-2 gap-8">
 <div>
 
 **Sui Blockchain**
 - Object-centric data model
-- ~400ms finality
-- ~$0.001 per transaction
+- Οριστικοποίηση (finality) σε ~400ms
+- ~$0.001 ανά συναλλαγή
 - Move smart contracts
 
 </div>
@@ -246,9 +246,9 @@ zoom: 0.9
 
 **SEAL (Threshold Encryption)**
 - Boneh-Franklin IBE (BLS12-381)
-- 2-of-3 key server threshold
-- Blockchain-gated decryption
-- Mysten Labs infrastructure
+- Κατώφλι 2-από-3 εξυπηρετητών
+- Αποκρυπτογράφηση ελεγχόμενη από το blockchain
+- Υποδομή Mysten Labs
 
 </div>
 </div>
@@ -257,7 +257,7 @@ zoom: 0.9
 
 <div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500 mt-6">
 
-**Key Insight**: SEAL key servers check smart contract approval before decrypting
+**Κεντρική Ιδέα**: Οι εξυπηρετητές SEAL ελέγχουν την έγκριση του έξυπνου συμβολαίου πριν την αποκρυπτογράφηση.
 
 </div>
 
