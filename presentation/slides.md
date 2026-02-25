@@ -457,7 +457,7 @@ architecture-beta
 zoom: 0.9
 ---
 
-# IoT Device
+# IoT Device 1/2
 
 <div class="absolute top-4 right-4 w-96" style="transform: scale(0.70); transform-origin: top right;">
 
@@ -492,6 +492,16 @@ architecture-beta
 - Submits encrypted batches + cumulative roots to blockchain
 
 </v-clicks>
+</div>
+
+---
+zoom: 0.9
+---
+
+# IoT Device 2/2
+
+<div class="flex justify-center items-center h-4/5">
+  <img src="/images/moc_iot.png" class="max-h-full rounded-lg shadow-lg" />
 </div>
 
 ---
