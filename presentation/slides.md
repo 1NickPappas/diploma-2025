@@ -291,7 +291,7 @@ zoom: 0.9
 
 ---
 
-# User Personas
+# User Personas 1/2
 
 <div class="grid grid-cols-2 gap-6">
 
@@ -415,6 +415,35 @@ sequenceDiagram
 ```
 
 </div>
+
+---
+
+# User Personas 2/2
+
+<div class="flex justify-center mt-8">
+<div class="bg-amber-50 p-6 rounded-lg border-l-4 border-amber-500 w-3/4">
+
+### Platform Deployer
+
+<v-clicks>
+
+- Publish Move smart contracts to Sui blockchain
+- Host the web application (Vercel / self-hosted)
+
+</v-clicks>
+
+</div>
+</div>
+
+<v-click>
+
+<div class="bg-yellow-50 p-4 rounded-lg mt-8 text-center">
+
+After deployment, the deployer has **no ownership or admin privileges** over the smart contract — it is fully decentralized
+
+</div>
+
+</v-click>
 
 ---
 zoom: 0.9
