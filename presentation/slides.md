@@ -1,14 +1,14 @@
 ---
 theme: default
-title: Privacy-Preserving IoT Data Marketplace
-author: Nikolaos Pappas
+title: Αγορά Δεδομένων IoT με Προστασία Ιδιωτικότητας
+author: Νικόλαος Παππάς
 exportFilename: iot-health-sui-presentation
 download: true
 info: |
-  ## Master's Thesis Presentation
-  Privacy-Preserving IoT Data Marketplace with Blockchain and Threshold Encryption
+  ## Παρουσίαση Διπλωματικής Εργασίας
+  Αγορά Δεδομένων IoT με Προστασία Ιδιωτικότητας χρησιμοποιώντας Blockchain και Κατωφλική Κρυπτογράφηση
 
-  Nikolaos Pappas
+  Νικόλαος Παππάς
 mermaid:
   theme: 'default'
 highlighter: shiki
@@ -21,21 +21,21 @@ fonts:
   mono: 'Fira Code'
 ---
 
-# Privacy-Preserving IoT Data Marketplace
+# Αγορά Δεδομένων IoT με Προστασία Ιδιωτικότητας
 
-## with Blockchain and Threshold Encryption
-
-<br>
-
-**Nikolaos Pappas**
-
-Supervisor: Denazis Spyridon
+## χρησιμοποιώντας Blockchain και Κατωφλική Κρυπτογράφηση
 
 <br>
 
-Department of Electrical and Computer Engineering
+**Νικόλαος Παππάς**
 
-University of Patras
+Επιβλέπων: Δενάζης Σπυρίδων
+
+<br>
+
+Τμήμα Ηλεκτρολόγων Μηχανικών και Τεχνολογίας Υπολογιστών
+
+Πανεπιστήμιο Πατρών
 
 ---
 
