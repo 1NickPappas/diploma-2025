@@ -265,15 +265,15 @@ zoom: 0.9
 
 ---
 
-# Solution Overview
+# Επισκόπηση Λύσης
 
-## Three Technologies Solving Three Problems
+## Τρεις Τεχνολογίες που Επιλύουν Τρία Προβλήματα
 
-| Problem | Technology | How It Solves |
+| Πρόβλημα | Τεχνολογία | Τρόπος Επίλυσης |
 |---------|------------|---------------|
-| Privacy + Access | **SEAL Threshold Encryption** | Data encrypted; 2-of-3 servers needed to decrypt |
-| Integrity | **Cumulative Merkle Roots** | Chained hashes detect any tampering |
-| Single Point of Failure | **Sui Blockchain** | Decentralized, immutable storage |
+| Ιδιωτικότητα + Πρόσβαση | **SEAL Threshold Encryption** | Κρυπτογραφημένα δεδομένα. Απαιτούνται 2-από-3 κόμβοι |
+| Ακεραιότητα | **Σωρευτικές Ρίζες Merkle** | Αλυσιδωτά hashes ανιχνεύουν κάθε παραποίηση |
+| Μοναδικό Σημείο Αποτυχίας | **Sui Blockchain** | Αποκεντρωμένη, αμετάβλητη αποθήκευση |
 
 <div class="mt-6">
 
@@ -281,7 +281,7 @@ zoom: 0.9
 
 <div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
 
-**Key Insight**: Combine **blockchain-gated** decryption with threshold encryption for true decentralization
+**Κεντρική Ιδέα**: Συνδυασμός αποκρυπτογράφησης ελεγχόμενης από το blockchain με κατωφλική κρυπτογράφηση για πραγματική αποκέντρωση.
 
 </div>
 
@@ -291,27 +291,27 @@ zoom: 0.9
 
 ---
 
-# User Personas 1/2
+# Ρόλοι Χρηστών 1/2
 
 <div class="grid grid-cols-2 gap-6">
 
 <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
 
-### IoT Device Owner
+### Ιδιοκτήτης Συσκευής IoT
 
 <div v-click="1">
 
-- Register IoT device on-chain
+- Καταχώρηση συσκευής IoT on-chain
 
 </div>
 <div v-click="2">
 
-- Add consumers to decryption whitelist
+- Προσθήκη καταναλωτών στη λίστα αποκρυπτογράφησης (whitelist)
 
 </div>
 <div v-click="3">
 
-- Remove consumers from whitelist
+- Αφαίρεση καταναλωτών από τη λίστα (whitelist)
 
 </div>
 
@@ -319,16 +319,16 @@ zoom: 0.9
 
 <div class="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
 
-### Data Consumer
+### Καταναλωτής Δεδομένων
 
 <div v-click="4">
 
-- Decrypt sensor data from a device
+- Αποκρυπτογράφηση δεδομένων αισθητήρων από συσκευή
 
 </div>
 <div v-click="5">
 
-- Confirm data integrity and authenticity
+- Επιβεβαίωση ακεραιότητας και αυθεντικότητας δεδομένων
 
 </div>
 
@@ -336,7 +336,7 @@ zoom: 0.9
 
 </div>
 
-<div v-click="[1,2]" class="absolute bottom-8 left-0 right-0 flex justify-center">
+<div v-click="[1,2]" class="absolute bottom-4 left-0 right-0 flex justify-center">
 
 ```mermaid {scale: 0.55}
 sequenceDiagram
@@ -351,7 +351,7 @@ sequenceDiagram
 
 </div>
 
-<div v-click="[2,3]" class="absolute bottom-8 left-0 right-0 flex justify-center">
+<div v-click="[2,3]" class="absolute bottom-4 left-0 right-0 flex justify-center">
 
 ```mermaid {scale: 0.55}
 sequenceDiagram
@@ -366,7 +366,7 @@ sequenceDiagram
 
 </div>
 
-<div v-click="[3,4]" class="absolute bottom-8 left-0 right-0 flex justify-center">
+<div v-click="[3,4]" class="absolute bottom-4 left-0 right-0 flex justify-center">
 
 ```mermaid {scale: 0.55}
 sequenceDiagram
@@ -381,7 +381,7 @@ sequenceDiagram
 
 </div>
 
-<div v-click="[4,5]" class="absolute bottom-8 left-0 right-0 flex justify-center">
+<div v-click="[4,5]" class="absolute -bottom-4 left-0 right-0 flex justify-center">
 
 ```mermaid {scale: 0.46}
 sequenceDiagram
@@ -400,7 +400,7 @@ sequenceDiagram
 
 </div>
 
-<div v-click="5" class="absolute bottom-8 left-0 right-0 flex justify-center">
+<div v-click="5" class="absolute -bottom-4 left-0 right-0 flex justify-center">
 
 ```mermaid {scale: 0.5}
 sequenceDiagram
