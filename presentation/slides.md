@@ -981,4 +981,12 @@ layout: center
 class: text-center
 ---
 
-# Q&A
+# Ερωτήσεις & Απαντήσεις
+
+<div class="flex flex-col items-center mt-6">
+
+<img src="/images/qrcode_github.png" class="h-64 rounded shadow" />
+
+<a href="https://github.com/1NickPappas/diploma-2025" class="mt-4 text-blue-600 text-sm">github.com/1NickPappas/diploma-2025</a>
+
+</div>
